@@ -9,7 +9,7 @@ import { ActionButton } from '@/components/ui/action-button';
 import { Dropdown } from '@/components/ui/dropdown';
 import type { SendRoutineModalProps } from '@/components/modal/send-routine-modal';
 import { DeleteRoutineButton } from '@/components/routine/delete-routine-button';
-import { EditModeToggle } from '@/components/routine/edit-mode';
+import { ShareRoutineButton } from '@/components/routine/share-routine-button';
 import {
     Bookmark,
     CalendarRange,
@@ -41,7 +41,6 @@ export function RoutineOptions({
     onSave,
     send,
     exportHref,
-    editable,
     isPublic,
     setVisibility,
     kind = 'routine',
@@ -66,7 +65,6 @@ export function RoutineOptions({
     send?: Omit<SendRoutineModalProps, 'onClose'>;
     /** Where the plan downloads as a spreadsheet, once it is complete. */
     exportHref?: string;
-    editable: boolean;
     isPublic?: boolean;
     setVisibility?: (isPublic: boolean) => Promise<unknown>;
     /** A workout is handed the same menu, with fewer rows and its own words. */
@@ -132,12 +130,6 @@ export function RoutineOptions({
                             {t('routine.duration')}
                         </button>
                     )}
-                    {editable && (
-                        <EditModeToggle
-                            className={menuItemClass}
-                            onClick={close}
-                        />
-                    )}
                     {send && (
                         <button
                             type="button"
@@ -171,6 +163,12 @@ export function RoutineOptions({
                                 { count: people.count }
                             )}
                         </Link>
+                    )}
+                    {isPublic && (
+                        <ShareRoutineButton
+                            name={name}
+                            onClick={close}
+                        />
                     )}
                     {setVisibility && (
                         <ActionButton

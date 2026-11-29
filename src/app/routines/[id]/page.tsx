@@ -21,15 +21,15 @@ import {
     EditModeBackButton,
     EditModeProvider,
     EditModeToggle,
+    HiddenWhileEditing,
     WhenEditing,
     WhenNotEditing,
 } from '@/components/routine/edit-mode';
 import { EmptyRoutine } from '@/components/routine/empty-routine';
+import { PersonCard } from '@/components/profile/person-card';
 import { HistoryLink } from '@/components/ui/history-link';
 import { RoutineDays } from '@/components/routine/routine-days';
 import { RoutineOptions } from '@/components/routine/routine-options';
-import { ShareRoutineButton } from '@/components/routine/share-routine-button';
-import { Avatar } from '@/components/ui/avatar';
 import { getT } from '@/i18n/server';
 import { currentUser } from '@/lib/auth';
 import { WEEKS } from '@/lib/constants';
@@ -41,14 +41,21 @@ import {
     toKind,
 } from '@/lib/progress';
 import { isMember, retiredExerciseNames, routineDetail } from '@/lib/queries';
-import { badgeClass } from '@/lib/ui';
+import {
+    badgeClass,
+    doneActionClass,
+    finishedActionClass,
+    labelClass,
+    secondaryActionClass,
+    startActionClass,
+    stopActionClass,
+} from '@/lib/ui';
 import {
     isRoutineComplete,
     workoutFaults,
     workoutProblems,
 } from '@/lib/validate';
-import { CircleCheck, Flame } from 'lucide-react';
-import Link from 'next/link';
+import { CircleCheck, Pause, Play } from 'lucide-react';
 import { notFound, redirect } from 'next/navigation';
 
 export default async function RoutinePage({
@@ -95,6 +102,15 @@ export default async function RoutinePage({
         locked || !owner ? undefined : addWorkoutTo.bind(null, routine.id);
     const retired = editable ? await retiredExerciseNames(routine.id) : {};
 
+    // The log is there for anyone who trains the routine, once it has been
+    // trained; the move that starts or pauses it is the owner's, and only
+    // while there is still something left to train.
+    const showHistory = (owner || member) && locked && complete;
+    const showMainAction = owner && complete && !finished;
+    // Where the move would be once there is none left to make: the owner of a
+    // routine that has run its course reads that off the same slot.
+    const showFinished = owner && complete && finished;
+
     const durationFloor = currentWeek(routine.cursor, routine.workouts.length);
     const duration =
         routine.durationWeeks !== null &&
@@ -123,9 +139,19 @@ export default async function RoutinePage({
                                       weeks: routine.durationWeeks,
                                       days: routine.workouts.length,
                                   })}
+                            {/* Whether it is out there is the owner's to read
+                                off the same line: anyone else is only ever
+                                shown a routine already public, or one they
+                                were let into. */}
+                            {owner &&
+                                ` · ${t(
+                                    routine.isPublic
+                                        ? 'routine.public'
+                                        : 'routine.private'
+                                )}`}
                         </p>
                         <div className="flex shrink-0 items-center gap-4">
-                            <WhenNotEditing>
+                            <HiddenWhileEditing>
                                 <RoutineOptions
                                     name={routine.name}
                                     rename={
@@ -194,7 +220,6 @@ export default async function RoutinePage({
                                               )
                                             : undefined
                                     }
-                                    editable={editable}
                                     isPublic={routine.isPublic}
                                     setVisibility={
                                         owner
@@ -205,30 +230,28 @@ export default async function RoutinePage({
                                             : undefined
                                     }
                                 />
-                            </WhenNotEditing>
-                            <WhenEditing>
-                                <EditModeToggle />
-                            </WhenEditing>
+                            </HiddenWhileEditing>
                         </div>
                     </div>
                 </header>
 
-                <div className="flex flex-wrap items-center gap-4">
+                {/* One block: whose it is or what state it is in, the
+                    moves, and the note under them. Nearer each other
+                    than the page’s own rhythm would put them, because
+                    they are one thing to read. */}
+                <div className="space-y-3">
                     {!owner ? (
-                        <>
-                            <Link
-                                href={`/profile/${routine.creatorId}`}
-                                className={`${badgeClass} lift border-line text-muted hover:border-pulse hover:text-pulse max-w-full border-2`}
-                            >
-                                <Avatar
-                                    name={routine.creator.name}
-                                    src={routine.creator.image}
-                                    className="size-[13.2px] text-[8px] md:size-[15.6px] md:text-[9px]"
-                                />
-                                {t('routine.by', {
-                                    name: routine.creator.name,
-                                })}
-                            </Link>
+                        // Whose plan this is, as the person rather than as a line
+                        // of type: it is the first thing worth knowing about a
+                        // routine you did not write, and the way to the rest of
+                        // their work.
+                        <div className="space-y-2">
+                            <p className={labelClass}>{t('routine.by')}</p>
+                            <PersonCard
+                                id={routine.creatorId}
+                                name={routine.creator.name}
+                                image={routine.creator.image}
+                            />
                             {!complete && (
                                 <p
                                     className={`${badgeClass} border-line text-muted border-2 border-dashed`}
@@ -236,88 +259,115 @@ export default async function RoutinePage({
                                     {t('routines.incomplete')}
                                 </p>
                             )}
-                        </>
-                    ) : finished ? (
-                        <p
-                            className={`${badgeClass} border-surge text-surge border-2`}
-                        >
-                            <CircleCheck
-                                size={13}
-                                aria-hidden
-                            />
-                            {t('routines.finished')}
-                        </p>
-                    ) : routine.isActive ? (
-                        <>
-                            <p className={`${badgeClass} bg-volt text-on-volt`}>
-                                <Flame
-                                    size={13}
-                                    aria-hidden
-                                />
-                                {t('routines.active')}
-                            </p>
-                            <WhenNotEditing>
-                                <ActionButton
-                                    action={deactivateRoutine.bind(
-                                        null,
-                                        routine.id
-                                    )}
-                                    success={t('toast.deactivated', {
-                                        name: routine.name,
-                                    })}
-                                    className={`${badgeClass} lift border-line text-muted hover:border-pulse hover:text-pulse border-2`}
-                                >
-                                    {t('routine.deactivate')}
-                                </ActionButton>
-                            </WhenNotEditing>
-                        </>
+                        </div>
                     ) : !complete ? (
                         <p
                             className={`${badgeClass} border-line text-muted border-2 border-dashed`}
                         >
                             {t('routines.incomplete')}
                         </p>
-                    ) : (
-                        <>
+                    ) : null}
+
+                    {/* Everything that can be done with the routine, in one column
+                        under its name: the move it is for at the bottom, where a
+                        thumb lands, and above it the log and the way into editing.
+                        A routine being trained says so by offering the pause
+                        rather than by wearing a badge. Each row outlives the
+                        others — a routine that is over has no move left but keeps
+                        its log, and someone let into one never had either. */}
+                    {(editable ||
+                        showHistory ||
+                        showMainAction ||
+                        showFinished) && (
+                        <div className="flex flex-col gap-3">
                             {editable && (
-                                <WhenEditing>
-                                    <p className="text-pulse flex items-center gap-2 text-sm font-semibold">
-                                        <CircleCheck
-                                            size={16}
-                                            aria-hidden
-                                        />
-                                        {t('validate.ok')}
-                                    </p>
-                                </WhenEditing>
+                                <EditModeToggle
+                                    className={secondaryActionClass}
+                                    editingClassName={doneActionClass}
+                                />
                             )}
                             <WhenNotEditing>
-                                <ActionButton
-                                    action={setActiveRoutine.bind(
-                                        null,
-                                        routine.id
-                                    )}
-                                    success={t('toast.activated', {
-                                        name: routine.name,
-                                    })}
-                                    className={`${badgeClass} lift border-line text-muted hover:border-pulse hover:text-pulse border-2`}
-                                >
-                                    {t('routines.markActive')}
-                                </ActionButton>
+                                {showHistory && (
+                                    <HistoryLink
+                                        routineId={routine.id}
+                                        day={historyDay}
+                                        className={secondaryActionClass}
+                                    />
+                                )}
+                                {showMainAction &&
+                                    (routine.isActive ? (
+                                        <ActionButton
+                                            action={deactivateRoutine.bind(
+                                                null,
+                                                routine.id
+                                            )}
+                                            success={t('toast.deactivated', {
+                                                name: routine.name,
+                                            })}
+                                            className={stopActionClass}
+                                        >
+                                            <Pause
+                                                size={14}
+                                                aria-hidden
+                                            />
+                                            {t('routine.pause')}
+                                        </ActionButton>
+                                    ) : (
+                                        <ActionButton
+                                            action={setActiveRoutine.bind(
+                                                null,
+                                                routine.id
+                                            )}
+                                            success={t('toast.activated', {
+                                                name: routine.name,
+                                            })}
+                                            className={startActionClass}
+                                        >
+                                            <Play
+                                                size={14}
+                                                aria-hidden
+                                            />
+                                            {/* Here `locked` is progress and
+                                                nothing else: the routine is not
+                                                active in this branch, so what
+                                                locked it is a session already
+                                                trained. */}
+                                            {t(
+                                                locked
+                                                    ? 'routine.resume'
+                                                    : 'routine.start'
+                                            )}
+                                        </ActionButton>
+                                    ))}
+                                {/* In the slot the move would be in, and in
+                                    its shape: nothing left to press, so it is
+                                    a readout and not a button. */}
+                                {showFinished && (
+                                    <p className={finishedActionClass}>
+                                        <CircleCheck
+                                            size={14}
+                                            aria-hidden
+                                        />
+                                        {t('routine.finished')}
+                                    </p>
+                                )}
                             </WhenNotEditing>
-                        </>
+                        </div>
                     )}
-                    {routine.isPublic && (
-                        <WhenNotEditing>
-                            <ShareRoutineButton name={routine.name} />
-                        </WhenNotEditing>
-                    )}
-                    {(owner || member) && locked && complete && (
-                        <WhenNotEditing>
-                            <HistoryLink
-                                routineId={routine.id}
-                                day={historyDay}
-                            />
-                        </WhenNotEditing>
+
+                    {/* Under the button, where it reads as a note on it: the plan
+                        is whole, so the one thing left is to train it. Only while
+                        editing — out of edit mode the button says as much. */}
+                    {editable && complete && (
+                        <WhenEditing>
+                            <p className="text-pulse flex items-center gap-2 text-sm font-semibold">
+                                <CircleCheck
+                                    size={16}
+                                    aria-hidden
+                                />
+                                {t('validate.ok')}
+                            </p>
+                        </WhenEditing>
                     )}
                 </div>
                 {routine.workouts.length === 0 && (

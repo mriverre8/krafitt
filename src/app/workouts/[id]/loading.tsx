@@ -1,5 +1,5 @@
 import { BackBar, Bar, Line, Skeleton } from '@/components/ui/skeleton';
-import { cardClass, badgeLine, eyebrowLine } from '@/lib/ui';
+import { cardClass, eyebrowLine } from '@/lib/ui';
 
 /** The routine page's skeleton without its days: a workout has one, and the
     editor draws it with no title of its own. */
@@ -10,14 +10,17 @@ export default function Loading() {
                 <BackBar />
                 <Bar className="mt-5 h-13.5 w-2/3" />
                 <div className="mt-2 flex items-center justify-between gap-3">
-                    <Bar className={`w-40 ${eyebrowLine}`} />
+                    <Bar className={`w-56 ${eyebrowLine}`} />
                     <Bar className="h-5.5 w-16 shrink-0 md:h-[23.6px]" />
                 </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
-                <Bar className={`w-28 ${badgeLine}`} />
-                <Bar className={`w-24 ${badgeLine}`} />
+            {/* The column of moves: the two its owner always lands with — the
+                way into editing, and start or finish — and not the log,
+                which is there only once something has been logged. */}
+            <div className="flex flex-col gap-3">
+                <Bar className="h-11 w-full rounded-md" />
+                <Bar className="h-11 w-full rounded-md" />
             </div>
 
             <div className="space-y-4">

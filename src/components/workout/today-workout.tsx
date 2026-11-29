@@ -21,8 +21,15 @@ import {
     type PreviousLogs,
     type RoutineKind,
 } from '@/lib/progress';
-import { doneClass, ghostClass, primaryClass, stickyBarClass } from '@/lib/ui';
+import {
+    doneClass,
+    ghostClass,
+    primaryClass,
+    secondaryActionClass,
+    barClass,
+} from '@/lib/ui';
 import { HistoryLink } from '@/components/ui/history-link';
+import Link from 'next/link';
 import { ExercisePreview } from '@/components/workout/exercise-preview';
 import { FinishWorkoutButton } from '@/components/workout/finish-workout-button';
 import { ProgressLadder } from '@/components/ui/progress-ladder';
@@ -35,8 +42,7 @@ import {
     SkipForward,
 } from 'lucide-react';
 import { unstable_rethrow, useRouter } from 'next/navigation';
-import { useEffect, useRef, useTransition } from 'react';
-import { useLiftNav } from '@/components/chrome/bottom-nav';
+import { useEffect, useTransition } from 'react';
 import { showModal } from '@/store/modal';
 import { toast } from '@/store/toast';
 import {
@@ -89,8 +95,6 @@ export function TodayWorkout(props: TodayWorkoutProps) {
     const router = useRouter();
     const { logs, hydrate } = useSessionStore();
     const [pending, startTransition] = useTransition();
-    const barRef = useRef<HTMLDivElement>(null);
-    useLiftNav(barRef);
     // A routine's day is read before it is trained, and stays under way until
     // it is finished: the server knows, by the session starting it opened. A
     // workout was started on its page.
@@ -235,67 +239,141 @@ export function TodayWorkout(props: TodayWorkoutProps) {
 
     return (
         <div className="space-y-4">
-            <header className="border-line border-l-volt bg-surface space-y-5 rounded-md border border-l-[6px] p-5">
-                <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0">
-                        <p className="eyebrow text-muted truncate">
-                            {single ? t('today.workoutEyebrow') : routineName}
+            {/* The card is the way to the plan it is training: the workout's
+                own page, or the routine's. Everything inside it is text, so
+                the whole card can be the link. */}
+            <header>
+                <Link
+                    href={
+                        single
+                            ? `/workouts/${routineId}`
+                            : `/routines/${routineId}`
+                    }
+                    className="border-line border-l-volt bg-surface lift hover:border-pulse block space-y-5 rounded-md border border-l-[6px] p-5"
+                >
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                            <p className="eyebrow text-muted truncate">
+                                {single
+                                    ? t('today.workoutEyebrow')
+                                    : routineName}
+                            </p>
+                            <h1 className="display text-ink mt-2 text-6xl">
+                                {workout.name}
+                            </h1>
+                        </div>
+                        <p className="bg-volt text-on-volt figure grid shrink-0 place-items-center rounded-md px-3 py-2 leading-none">
+                            <span className="sr-only">
+                                {single
+                                    ? t('today.run', { n: week })
+                                    : totalWeeks === null
+                                      ? t('today.weekOpen', { week })
+                                      : t('today.week', {
+                                            week,
+                                            total: totalWeeks,
+                                        })}
+                            </span>
+                            <span
+                                aria-hidden
+                                className="text-4xl"
+                            >
+                                {week}
+                            </span>
+                            <span
+                                aria-hidden
+                                className="eyebrow mt-1 opacity-70"
+                            >
+                                {single
+                                    ? t('today.runColumn')
+                                    : totalWeeks === null
+                                      ? t('progress.weekColumn')
+                                      : `/ ${totalWeeks}`}
+                            </span>
                         </p>
-                        <h1 className="display text-ink mt-2 text-6xl">
-                            {workout.name}
-                        </h1>
                     </div>
-                    <p className="bg-volt text-on-volt figure grid shrink-0 place-items-center rounded-md px-3 py-2 leading-none">
-                        <span className="sr-only">
-                            {single
-                                ? t('today.run', { n: week })
-                                : totalWeeks === null
-                                  ? t('today.weekOpen', { week })
-                                  : t('today.week', {
-                                        week,
-                                        total: totalWeeks,
-                                    })}
-                        </span>
-                        <span
-                            aria-hidden
-                            className="text-4xl"
-                        >
-                            {week}
-                        </span>
-                        <span
-                            aria-hidden
-                            className="eyebrow mt-1 opacity-70"
-                        >
-                            {single
-                                ? t('today.runColumn')
-                                : totalWeeks === null
-                                  ? t('progress.weekColumn')
-                                  : `/ ${totalWeeks}`}
-                        </span>
-                    </p>
-                </div>
 
-                <div className="space-y-2">
                     {started && all.length > 0 && (
-                        <ProgressLadder
-                            done={doneSets}
-                            total={all.length}
-                            label={sessionProgress}
-                        />
-                    )}
-                    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                        {started && all.length > 0 && (
+                        <div className="space-y-2">
+                            <ProgressLadder
+                                done={doneSets}
+                                total={all.length}
+                                label={sessionProgress}
+                            />
                             <p className="figure text-muted text-sm">
                                 {sessionProgress}
                             </p>
-                        )}
-                        <HistoryLink
-                            routineId={routineId}
-                            day={day}
-                        />
-                    </div>
-                </div>
+                        </div>
+                    )}
+                </Link>
             </header>
+
+            {/* What is trained, picked above the log and the sets: the day,
+                and the week that is written off. Drawn only when there is one
+                of them to draw — an empty row would still be a gap. */}
+            {(canChangeDay || (!single && idle)) && (
+                <div className="flex items-stretch gap-2">
+                    {canChangeDay && (
+                        <button
+                            type="button"
+                            disabled={pending}
+                            onClick={onChangeDay}
+                            aria-label={changeDayLabel}
+                            title={changeDayLabel}
+                            className={`${ghostClass} relative flex min-w-0 flex-1 items-center justify-center gap-2 px-3!`}
+                        >
+                            <ArrowLeftRight
+                                size={18}
+                                aria-hidden
+                                className="shrink-0"
+                            />
+                            <span className="truncate">
+                                {t('today.changeDay')}
+                            </span>
+                            {pendingDays > 0 && (
+                                <span
+                                    aria-hidden
+                                    className="bg-volt text-on-volt absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.625rem] leading-none"
+                                >
+                                    {pendingDays}
+                                </span>
+                            )}
+                        </button>
+                    )}
+                    {!single && idle && (
+                        <button
+                            type="button"
+                            disabled={pending}
+                            onClick={onSkipWeek}
+                            aria-label={skipWeekLabel}
+                            title={skipWeekLabel}
+                            className={`${ghostClass} flex min-w-0 flex-1 items-center justify-center gap-2 px-3!`}
+                        >
+                            {lastWeek ? (
+                                <Flag
+                                    size={18}
+                                    aria-hidden
+                                    className="shrink-0"
+                                />
+                            ) : (
+                                <SkipForward
+                                    size={18}
+                                    aria-hidden
+                                    className="shrink-0"
+                                />
+                            )}
+                            <span className="truncate">{skipWeekLabel}</span>
+                        </button>
+                    )}
+                </div>
+            )}
+
+            {/* Between the day and the sets of it, where it reads as the way
+                to what came before. */}
+            <HistoryLink
+                routineId={routineId}
+                day={day}
+                className={secondaryActionClass}
+            />
 
             {workout.exercises.length === 0 && (
                 <p className="border-line text-muted rounded-md border-2 border-dashed p-6 text-center text-sm">
@@ -380,55 +458,7 @@ export function TodayWorkout(props: TodayWorkoutProps) {
                     )
                 )}
 
-            <div
-                ref={barRef}
-                className={stickyBarClass}
-            >
-                {canChangeDay && (
-                    <button
-                        type="button"
-                        disabled={pending}
-                        onClick={onChangeDay}
-                        aria-label={changeDayLabel}
-                        title={changeDayLabel}
-                        className={`${ghostClass} relative flex shrink-0 items-center justify-center`}
-                    >
-                        <ArrowLeftRight
-                            size={18}
-                            aria-hidden
-                        />
-                        {pendingDays > 0 && (
-                            <span
-                                aria-hidden
-                                className="bg-volt text-on-volt absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.625rem] leading-none"
-                            >
-                                {pendingDays}
-                            </span>
-                        )}
-                    </button>
-                )}
-                {!single && idle && (
-                    <button
-                        type="button"
-                        disabled={pending}
-                        onClick={onSkipWeek}
-                        aria-label={skipWeekLabel}
-                        title={skipWeekLabel}
-                        className={`${ghostClass} flex shrink-0 items-center justify-center`}
-                    >
-                        {lastWeek ? (
-                            <Flag
-                                size={18}
-                                aria-hidden
-                            />
-                        ) : (
-                            <SkipForward
-                                size={18}
-                                aria-hidden
-                            />
-                        )}
-                    </button>
-                )}
+            <div className={barClass}>
                 {single ? (
                     <FinishWorkoutButton
                         routineId={routineId}
@@ -465,26 +495,9 @@ export function TodayWorkout(props: TodayWorkoutProps) {
                                 aria-hidden
                             />
                         )}
-                        {started ? (
-                            t('today.finish')
-                        ) : (
-                            <>
-                                <span className="sm:hidden">
-                                    {t(
-                                        incomplete
-                                            ? 'today.continueShort'
-                                            : 'today.startShort'
-                                    )}
-                                </span>
-                                <span className="hidden sm:inline">
-                                    {t(
-                                        incomplete
-                                            ? 'today.continue'
-                                            : 'today.start'
-                                    )}
-                                </span>
-                            </>
-                        )}
+                        {started
+                            ? t('today.finish')
+                            : t(incomplete ? 'today.continue' : 'today.start')}
                     </button>
                 )}
             </div>

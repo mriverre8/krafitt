@@ -13,14 +13,14 @@ import {
     EditModeBackButton,
     EditModeProvider,
     EditModeToggle,
+    HiddenWhileEditing,
     WhenEditing,
     WhenNotEditing,
 } from '@/components/routine/edit-mode';
 import { RoutineOptions } from '@/components/routine/routine-options';
-import { ShareRoutineButton } from '@/components/routine/share-routine-button';
 import { ActionButton } from '@/components/ui/action-button';
-import { Avatar } from '@/components/ui/avatar';
 import { HistoryLink } from '@/components/ui/history-link';
+import { PersonCard } from '@/components/profile/person-card';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { FinishWorkoutButton } from '@/components/workout/finish-workout-button';
 import { WorkoutEditor } from '@/components/workout/workout-editor';
@@ -40,17 +40,21 @@ import {
     sessionLogs,
     routineDetail,
 } from '@/lib/queries';
-import { badgeClass, cardClass } from '@/lib/ui';
+import {
+    cardClass,
+    doneActionClass,
+    labelClass,
+    secondaryActionClass,
+    startActionClass,
+    stopActionClass,
+} from '@/lib/ui';
 import {
     isRoutineComplete,
     workoutFaults,
     workoutProblems,
 } from '@/lib/validate';
 import { CircleCheck, Play } from 'lucide-react';
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-
-const actionClass = `${badgeClass} lift border-line text-muted hover:border-pulse hover:text-pulse border-2`;
 
 /**
  * One workout: a routine of a single day, done as many times as one likes,
@@ -113,16 +117,23 @@ export default async function WorkoutPage({
                     <div className="mt-2 flex items-center justify-between gap-3">
                         <p className="eyebrow text-muted min-w-0">
                             {owner
-                                ? t('workouts.meta', {
+                                ? // Whether it is out there is the owner's to
+                                  // read off the same line as the rest: anyone
+                                  // else is only ever shown a public one.
+                                  `${t('workouts.meta', {
                                       exercises: day.exercises.length,
                                       times: workout.cursor,
-                                  })
+                                  })} · ${t(
+                                      workout.isPublic
+                                          ? 'workout.public'
+                                          : 'workout.private'
+                                  )}`
                                 : t('workouts.exercises', {
                                       exercises: day.exercises.length,
                                   })}
                         </p>
                         <div className="flex shrink-0 items-center gap-4">
-                            <WhenNotEditing>
+                            <HiddenWhileEditing>
                                 <RoutineOptions
                                     kind="workout"
                                     name={workout.name}
@@ -155,7 +166,6 @@ export default async function WorkoutPage({
                                             ? undefined
                                             : saveRoutine.bind(null, workout.id)
                                     }
-                                    editable={owner && !inProgress}
                                     isPublic={workout.isPublic}
                                     setVisibility={
                                         owner
@@ -180,109 +190,127 @@ export default async function WorkoutPage({
                                             : undefined
                                     }
                                 />
-                            </WhenNotEditing>
-                            <WhenEditing>
-                                <EditModeToggle />
-                            </WhenEditing>
+                            </HiddenWhileEditing>
                         </div>
                     </div>
                 </header>
 
-                <div className="flex flex-wrap items-center gap-4">
+                {/* One block: whose it is or what state it is in, the
+                    moves, and the note under them. Nearer each other
+                    than the page’s own rhythm would put them, because
+                    they are one thing to read. */}
+                <div className="space-y-3">
                     {!owner ? (
-                        <>
-                            <Link
-                                href={`/profile/${workout.creatorId}`}
-                                className={`${actionClass} max-w-full`}
-                            >
-                                <Avatar
-                                    name={workout.creator.name}
-                                    src={workout.creator.image}
-                                    className="size-[13.2px] text-[8px] md:size-[15.6px] md:text-[9px]"
-                                />
-                                {t('workout.by', {
-                                    name: workout.creator.name,
-                                })}
-                            </Link>
+                        // Whose workout this is, as the person rather than as a
+                        // line of type: it is the first thing worth knowing about
+                        // a workout you did not write, and the way to the rest of
+                        // their work.
+                        <div className="space-y-2">
+                            <p className={labelClass}>{t('workout.by')}</p>
+                            <PersonCard
+                                id={workout.creatorId}
+                                name={workout.creator.name}
+                                image={workout.creator.image}
+                            />
                             {!complete && (
                                 <StatusBadge
                                     status="incomplete"
                                     kind="workout"
                                 />
                             )}
-                        </>
-                    ) : status === 'active' ? (
-                        <>
-                            <StatusBadge
-                                status="active"
-                                kind="workout"
-                            />
-                            <FinishWorkoutButton
-                                routineId={workout.id}
-                                done={filledSets(
-                                    day.exercises,
-                                    toLogs(logged, day.exercises)
-                                )}
-                                total={flatSets(day.exercises).length}
-                                className={actionClass}
-                            />
-                        </>
-                    ) : status === 'incomplete' ? (
+                        </div>
+                    ) : !complete ? (
                         <StatusBadge
                             status="incomplete"
                             kind="workout"
                         />
-                    ) : (
-                        <>
-                            <WhenEditing>
-                                <p className="text-pulse flex items-center gap-2 text-sm font-semibold">
-                                    <CircleCheck
-                                        size={16}
-                                        aria-hidden
-                                    />
-                                    {t('workout.ready')}
-                                </p>
-                            </WhenEditing>
+                    ) : null}
+
+                    {/* Everything the owner can do with the workout, in one column
+                        under its name: the move the page is for at the bottom,
+                        where a thumb lands, and above it the log and the way into
+                        editing. A time under way says so by offering its end
+                        rather than by wearing a badge — and it is the one time
+                        nothing here can be edited. */}
+                    {owner && (
+                        <div className="flex flex-col gap-3">
+                            {!inProgress && (
+                                <EditModeToggle
+                                    className={secondaryActionClass}
+                                    editingClassName={doneActionClass}
+                                />
+                            )}
                             <WhenNotEditing>
-                                <ActionButton
-                                    action={startWorkout.bind(null, workout.id)}
-                                    confirm={
-                                        displaced
-                                            ? {
-                                                  title: t('workout.start'),
-                                                  message: t(
-                                                      'workout.startConfirm',
-                                                      { name: displaced.name }
-                                                  ),
-                                                  confirmLabel:
-                                                      t('workout.start'),
-                                                  danger: false,
-                                              }
-                                            : undefined
-                                    }
-                                    className={actionClass}
-                                >
-                                    <Play
-                                        size={13}
-                                        aria-hidden
-                                    />
-                                    {t('workout.start')}
-                                </ActionButton>
+                                {complete &&
+                                    (inProgress || workout.cursor > 0) && (
+                                        <HistoryLink
+                                            routineId={workout.id}
+                                            className={secondaryActionClass}
+                                        />
+                                    )}
+                                {complete &&
+                                    (inProgress ? (
+                                        <FinishWorkoutButton
+                                            routineId={workout.id}
+                                            done={filledSets(
+                                                day.exercises,
+                                                toLogs(logged, day.exercises)
+                                            )}
+                                            total={flatSets(day.exercises).length}
+                                            className={stopActionClass}
+                                        />
+                                    ) : (
+                                        <ActionButton
+                                            action={startWorkout.bind(
+                                                null,
+                                                workout.id
+                                            )}
+                                            confirm={
+                                                displaced
+                                                    ? {
+                                                          title: t(
+                                                              'workout.start'
+                                                          ),
+                                                          message: t(
+                                                              'workout.startConfirm',
+                                                              {
+                                                                  name: displaced.name,
+                                                              }
+                                                          ),
+                                                          confirmLabel:
+                                                              t('workout.start'),
+                                                          danger: false,
+                                                      }
+                                                    : undefined
+                                            }
+                                            className={startActionClass}
+                                        >
+                                            <Play
+                                                size={14}
+                                                aria-hidden
+                                            />
+                                            {t('workout.start')}
+                                        </ActionButton>
+                                    ))}
                             </WhenNotEditing>
-                        </>
+                        </div>
                     )}
-                    {workout.isPublic && (
-                        <WhenNotEditing>
-                            <ShareRoutineButton name={workout.name} />
-                        </WhenNotEditing>
+
+                    {/* Under the button, where it reads as a note on it: the
+                        workout is whole, so the one thing left is to do it. Only
+                        while editing — out of edit mode the button says as
+                        much. */}
+                    {owner && complete && !inProgress && (
+                        <WhenEditing>
+                            <p className="text-pulse flex items-center gap-2 text-sm font-semibold">
+                                <CircleCheck
+                                    size={16}
+                                    aria-hidden
+                                />
+                                {t('workout.ready')}
+                            </p>
+                        </WhenEditing>
                     )}
-                    {owner &&
-                        complete &&
-                        (inProgress || workout.cursor > 0) && (
-                            <WhenNotEditing>
-                                <HistoryLink routineId={workout.id} />
-                            </WhenNotEditing>
-                        )}
                 </div>
 
                 <WorkoutEditor

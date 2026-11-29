@@ -83,7 +83,7 @@ describe('RoutineCard', () => {
             />
         );
         expect(screen.getByText('Finished')).toBeInTheDocument();
-        expect(screen.queryByText('Active')).not.toBeInTheDocument();
+        expect(screen.queryByText('In progress')).not.toBeInTheDocument();
     });
 
     it('shows the active badge when the routine is the one being trained', () => {
@@ -93,7 +93,7 @@ describe('RoutineCard', () => {
                 isActive
             />
         );
-        expect(screen.getByText('Active')).toBeInTheDocument();
+        expect(screen.getByText('In progress')).toBeInTheDocument();
         expect(screen.queryByText('Pending')).not.toBeInTheDocument();
     });
 });

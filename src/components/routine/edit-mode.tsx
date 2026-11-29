@@ -140,6 +140,30 @@ export function WhenNotEditing({ children }: { children: ReactNode }) {
     return useEditMode() ? null : children;
 }
 
+/**
+ * Its children step aside while editing without giving up the room they take:
+ * out of sight, out of the accessibility tree and out of reach, but still
+ * laying out at their own size.
+ *
+ * For the row that titles a page. Dropping the options menu out of it would
+ * shrink the row to the height of its own type and let the line beside it
+ * re-wrap, so the whole page would jump under the press that started the
+ * edit — and the press that starts an edit is the one that must not move
+ * anything.
+ */
+export function HiddenWhileEditing({ children }: { children: ReactNode }) {
+    const editing = useEditMode();
+    return (
+        <div
+            className={editing ? 'invisible' : undefined}
+            aria-hidden={editing || undefined}
+            inert={editing}
+        >
+            {children}
+        </div>
+    );
+}
+
 /** Its own colour rather than `labelClass`, which ends in a text-muted: two
     text- utilities on one element and the winner comes down to the order
     Tailwind emits them in, not the order they are written. */
@@ -166,18 +190,24 @@ export function EditModeBackButton({ fallback }: { fallback: string }) {
     of routine-level moves — pulse rather than danger: this one breaks nothing
     that was saved. On the way out it turns surge, the green everything else in
     the app finishes on, because by then it is the button that closes the edit.
-    Given a className it is a row of the options menu instead. */
+    Given classes it wears those instead, and the same rule holds: the page
+    hands it one look for the way in and another for the way out. */
 export function EditModeToggle({
     className,
+    editingClassName,
     onClick,
 }: {
     className?: string;
+    /** What it wears once the edit is open. Falls back to `className`, for a
+        caller that means the one look. */
+    editingClassName?: string;
     /** Run after the toggle, for a menu that has to close behind it. */
     onClick?: () => void;
 } = {}) {
     const t = useT();
     const { editing, toggle } = useContext(EditModeContext);
     const label = t(editing ? 'routine.doneEditing' : 'routine.edit');
+    const given = editing ? (editingClassName ?? className) : className;
 
     return (
         <button
@@ -188,7 +218,7 @@ export function EditModeToggle({
             }}
             aria-pressed={editing}
             className={
-                className ??
+                given ??
                 `${toggleClass} ${
                     editing
                         ? 'text-surge hover:text-surge/70'

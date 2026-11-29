@@ -1,8 +1,7 @@
 import {
     EditModeProvider,
     EditModeToggle,
-    WhenEditing,
-    WhenNotEditing,
+    HiddenWhileEditing,
 } from '@/components/routine/edit-mode';
 import { RoutineOptions } from '@/components/routine/routine-options';
 import type { FormAction } from '@/lib/forms';
@@ -42,7 +41,7 @@ function setup({
     renderWithLocale(
         withModals(
             <EditModeProvider>
-                <WhenNotEditing>
+                <HiddenWhileEditing>
                     <RoutineOptions
                         name="Push Pull Legs"
                         rename={!owner || finished ? undefined : rename}
@@ -56,15 +55,14 @@ function setup({
                         onDelete={owner ? onDelete : undefined}
                         onDuplicate={owner ? onDuplicate : undefined}
                         onSave={owner ? undefined : onSave}
-                        editable={owner && editable}
                         exportHref={exportHref ?? undefined}
                         isPublic={isPublic}
                         setVisibility={owner ? setVisibility : undefined}
                     />
-                </WhenNotEditing>
-                <WhenEditing>
-                    <EditModeToggle />
-                </WhenEditing>
+                </HiddenWhileEditing>
+                {/* As the pages stand it: one toggle beside the menu, which
+                    is the Done once the edit is open. */}
+                {owner && editable && <EditModeToggle />}
             </EditModeProvider>
         )
     );
@@ -85,9 +83,12 @@ describe('RoutineOptions', () => {
         setup();
         expect(screen.queryByText('Rename routine')).not.toBeInTheDocument();
 
+        // Editing is not one of them any more: it has a button of its own
+        // beside the menu, in reach without opening anything.
+        expect(screen.getByText('Edit')).toBeInTheDocument();
+
         fireEvent.click(options());
         expect(screen.getByText('Rename routine')).toBeInTheDocument();
-        expect(screen.getByText('Edit')).toBeInTheDocument();
         expect(screen.getByText('Delete routine')).toBeInTheDocument();
     });
 
@@ -128,13 +129,18 @@ describe('RoutineOptions', () => {
         await waitFor(() => expect(setVisibility).toHaveBeenCalledWith(false));
     });
 
+    // The menu keeps the room it takes in the row — dropping it would move
+    // the page under the press that opened the edit — and gives up everything
+    // else: it is out of the accessibility tree and out of reach.
     it('gives way to a bare Done once editing', () => {
         setup();
         fireEvent.click(options());
         fireEvent.click(screen.getByText('Edit'));
 
         expect(screen.queryByRole('button', { name: 'Options' })).toBeNull();
-        expect(screen.queryByText('Delete routine')).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: 'Delete routine' })
+        ).toBeNull();
         expect(screen.getByText('Done')).toBeInTheDocument();
     });
 
@@ -361,7 +367,6 @@ describe('RoutineOptions, for a workout', () => {
                 <RoutineOptions
                     kind="workout"
                     name="Legs"
-                    editable={false}
                     isPublic={false}
                     setVisibility={setVisibility}
                 />
@@ -385,7 +390,6 @@ describe('RoutineOptions, for a workout', () => {
                 <RoutineOptions
                     kind="workout"
                     name="Legs"
-                    editable={false}
                     onSave={onSave}
                 />
             )
