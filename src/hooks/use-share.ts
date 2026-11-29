@@ -13,15 +13,23 @@ import { useState } from 'react';
 export function useShare(title: string) {
     const [copied, setCopied] = useState(false);
 
+    /** Hands back whether the address went to the clipboard, for a caller with
+        nowhere of its own to show `copied` — a menu row that closes behind
+        itself — and has to say so another way. */
     async function share() {
         const url = window.location.href;
         try {
-            if (navigator.share) return await navigator.share({ title, url });
+            if (navigator.share) {
+                await navigator.share({ title, url });
+                return false;
+            }
             await navigator.clipboard.writeText(url);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
+            return true;
         } catch {
             setCopied(false);
+            return false;
         }
     }
 

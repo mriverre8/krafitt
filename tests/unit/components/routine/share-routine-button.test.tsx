@@ -1,11 +1,17 @@
 import { ShareRoutineButton } from '@/components/routine/share-routine-button';
+import { useToastStore } from '@/store/toast';
 import { renderWithLocale, withNavigator } from '../../setup-helpers';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const button = () => screen.getByRole('button', { name: 'Share' });
+const copied = () =>
+    useToastStore.getState().toasts.map((toast) => toast.message);
 
-beforeEach(() => renderWithLocale(<ShareRoutineButton name="Strength" />));
+beforeEach(() => {
+    useToastStore.setState({ toasts: [] });
+    renderWithLocale(<ShareRoutineButton name="Strength" />);
+});
 
 describe('ShareRoutineButton', () => {
     it('hands the routine to the system share sheet where there is one', async () => {
@@ -21,7 +27,7 @@ describe('ShareRoutineButton', () => {
             })
         );
         // The sheet is the confirmation: nothing was copied, so nothing says so.
-        expect(screen.queryByText('Link copied')).not.toBeInTheDocument();
+        expect(copied()).toEqual([]);
     });
 
     it('falls back to the clipboard where there is no sheet', async () => {
@@ -33,11 +39,12 @@ describe('ShareRoutineButton', () => {
         await waitFor(() =>
             expect(writeText).toHaveBeenCalledWith(window.location.href)
         );
-        expect(screen.getByText('Link copied')).toBeInTheDocument();
+        // The menu closes behind the row, so the toast is what says it copied.
+        await waitFor(() => expect(copied()).toEqual(['Link copied']));
     });
 
     // A sheet the user dismissed, or a clipboard the browser refused, must not
-    // leave the button claiming it passed on a link that never went anywhere.
+    // claim a link went somewhere it never went.
     it('claims nothing when the share is refused', async () => {
         withNavigator({
             share: async () => {
@@ -47,9 +54,7 @@ describe('ShareRoutineButton', () => {
 
         fireEvent.click(button());
 
-        await waitFor(() =>
-            expect(screen.queryByText('Link copied')).not.toBeInTheDocument()
-        );
+        await waitFor(() => expect(copied()).toEqual([]));
         expect(button()).toBeInTheDocument();
     });
 });

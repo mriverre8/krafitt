@@ -78,9 +78,19 @@ describe('TodayWorkout', () => {
 
     it('opens the history on the day being trained', () => {
         render(<TodayWorkout {...props} />);
-        expect(screen.getByRole('link')).toHaveAttribute(
+        expect(screen.getByRole('link', { name: 'History' })).toHaveAttribute(
             'href',
             '/progress/r1?currentDay=1'
+        );
+    });
+
+    // The card that says what today is doubles as the way to the plan it
+    // trains: the routine here, the workout itself when it stands alone.
+    it('opens the routine from the card', () => {
+        render(<TodayWorkout {...props} />);
+        expect(screen.getByRole('link', { name: /Push A/ })).toHaveAttribute(
+            'href',
+            '/routines/r1'
         );
     });
 
@@ -541,6 +551,14 @@ describe('TodayWorkout, for a workout', () => {
         });
         useToastStore.setState({ toasts: [] });
         vi.clearAllMocks();
+    });
+
+    it('opens the workout from the card', () => {
+        render(<TodayWorkout {...workout} />);
+        expect(screen.getByRole('link', { name: /Push A/ })).toHaveAttribute(
+            'href',
+            '/workouts/r1'
+        );
     });
 
     // There are no weeks: the badge counts which time this is.

@@ -112,10 +112,16 @@ export const dangerClass =
     'tracking-wide text-on-danger hover:bg-danger/85 disabled:pointer-events-none ' +
     'disabled:opacity-40';
 
-/** The bar a screen's one main move sits in, pinned to the bottom edge so it
-    is in reach however far the page is scrolled. It pins one pixel past the
-    edge so useLiftNav can tell pinned from resting; installed, it clears the
-    home indicator itself. */
+/** The row a screen's one main move sits in, at the end of what it closes.
+    Nothing but the row: resting in the page it needs no rule to be told from
+    what is above it, and no plate of its own — the page is already behind
+    it. */
+export const barClass = 'mt-4 flex items-stretch gap-2';
+
+/** The same row pinned to the bottom edge, for a screen whose move has to stay
+    in reach however far the page is scrolled — an edit, which is not finished
+    until it is saved. Pinned it does need the rule and the plate: the page
+    runs under it. Installed, it clears the home indicator itself. */
 export const stickyBarClass =
     'sticky -bottom-px z-10 -mx-4 mt-4 flex items-stretch gap-2 border-t border-line ' +
     'bg-bg/85 px-4 py-3 backdrop-blur-md ' +
@@ -125,6 +131,46 @@ export const ghostClass =
     'lift rounded-md border-2 border-line px-4 py-2.5 font-display text-sm font-bold uppercase ' +
     'tracking-wide text-muted hover:border-pulse hover:text-pulse ' +
     'disabled:pointer-events-none disabled:opacity-40';
+
+/** The stacked pair at the top of a routine's or a workout's page: the one
+    move the screen is for, and above it the way back to what has been logged.
+    Full width, and one height for both — pinned rather than left to each one's
+    padding, since the ghost carries a 2px border the fills do not.
+
+    Starting is volt, the "go" fill, with the `charged` glow that comes with
+    it. Ending or pausing the time under way is not the same press and must not
+    read as one: it takes draft, the app's one "not finished with this yet"
+    colour, as a fill under `--on-draft` — the only way the palette lets
+    yellow be anything but a rule — and no glow, that shadow being volt's. */
+const stackedAction = 'flex h-11 w-full items-center justify-center gap-2';
+
+/** The `!` on the text size: two text- utilities on one element come down to
+    the order Tailwind emits them in, not the order they are written. */
+export const startActionClass = `${primaryClass} ${stackedAction} text-sm!`;
+
+export const stopActionClass =
+    'lift rounded-md bg-draft px-5 font-display text-sm font-extrabold ' +
+    'tracking-wide uppercase text-on-draft hover:bg-draft/85 ' +
+    `disabled:pointer-events-none ${stackedAction}`;
+
+/** The third face of that button, for a routine that has run its course:
+    `doneClass`, the surge plate that stands in for "go" when there is nothing
+    left to press, at the stacked size. A readout, not a control — so it is
+    never a button, and says what the state is rather than offering a move. */
+export const finishedActionClass = `${doneClass} ${stackedAction} text-sm!`;
+
+export const secondaryActionClass = `${ghostClass} ${stackedAction}`;
+
+/** The same secondary button once it is the one that closes an edit: surge,
+    the green everything in the app finishes on, as a rule and a label — the
+    `finished` badge's own pair. Written out rather than layered over
+    `ghostClass`, whose border and text colours it would otherwise be fighting
+    for Tailwind's output order. Not `doneClass`, which is the surge plate that
+    stands in for a button with nothing left to press. */
+export const doneActionClass =
+    'lift rounded-md border-2 border-surge px-4 font-display text-sm font-bold ' +
+    'tracking-wide uppercase text-surge hover:border-surge/70 ' +
+    `hover:text-surge/70 disabled:pointer-events-none ${stackedAction}`;
 
 /** Every panel wears the same thick left rule: it is the app's one ornament,
     and a card that swaps its colour reads as active/done before any text does. */
