@@ -6,7 +6,7 @@ import {
     Line,
     Skeleton,
 } from '@/components/ui/skeleton';
-import { badgeLine, cardClass, eyebrowLine } from '@/lib/ui';
+import { cardClass, eyebrowLine } from '@/lib/ui';
 
 export default function Loading() {
     return (
@@ -20,7 +20,6 @@ export default function Loading() {
                         className="display mt-1 text-6xl"
                     />
                 </div>
-                <Bar className={`mt-4 w-36 ${badgeLine}`} />
             </div>
 
             <div className="space-y-3">
@@ -53,6 +52,9 @@ export default function Loading() {
                     </div>
                 </div>
             </div>
+
+            {/* `ExportButton`: the stacked secondary under the summary. */}
+            <Bar className="h-11 w-full rounded-md" />
 
             <div className="space-y-8">
                 <DaySwitcherSkeleton />

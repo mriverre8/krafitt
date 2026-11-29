@@ -7,7 +7,7 @@ import { currentUser } from '@/lib/auth';
 import { currentWeek, sectionOf, toKind, workoutRuns } from '@/lib/progress';
 import { isMember, routineHistory } from '@/lib/queries';
 import { routineStats } from '@/lib/stats';
-import { badgeClass } from '@/lib/ui';
+import { secondaryActionClass } from '@/lib/ui';
 import { notFound, redirect } from 'next/navigation';
 
 export default async function RoutineProgressPage({
@@ -54,15 +54,6 @@ export default async function RoutineProgressPage({
                         {t('progress.title')}
                     </span>
                 </h1>
-                {!workout && (
-                    <div className="mt-4 flex">
-                        <ExportButton
-                            href={`/progress/${routine.id}/export`}
-                            iconSize={13}
-                            className={`${badgeClass} lift border-line text-muted hover:border-pulse hover:text-pulse border-2`}
-                        />
-                    </div>
-                )}
             </header>
 
             {routine.workouts.length === 0 ? (
@@ -83,6 +74,12 @@ export default async function RoutineProgressPage({
                         weeks={routine.durationWeeks}
                         period={workout ? 'run' : 'week'}
                     />
+                    {!workout && (
+                        <ExportButton
+                            href={`/progress/${routine.id}/export`}
+                            className={secondaryActionClass}
+                        />
+                    )}
                     <RoutineHistory
                         days={days}
                         durationWeeks={routine.durationWeeks}
