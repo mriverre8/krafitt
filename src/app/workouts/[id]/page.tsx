@@ -256,7 +256,9 @@ export default async function WorkoutPage({
                                                 day.exercises,
                                                 toLogs(logged, day.exercises)
                                             )}
-                                            total={flatSets(day.exercises).length}
+                                            total={
+                                                flatSets(day.exercises).length
+                                            }
                                             className={stopActionClass}
                                         />
                                     ) : (
@@ -278,7 +280,9 @@ export default async function WorkoutPage({
                                                               }
                                                           ),
                                                           confirmLabel:
-                                                              t('workout.start'),
+                                                              t(
+                                                                  'workout.start'
+                                                              ),
                                                           danger: false,
                                                       }
                                                     : undefined
