@@ -378,6 +378,8 @@ export const es: Dict = {
         '¿Duplicar la rutina {name}? La copia empieza de cero, sin progreso.',
     'routine.send': 'Enviar rutina',
     'routine.export': 'Exportar a Excel',
+    'routine.exportConfirm':
+        '¿Exportar este plan a un archivo de Excel? Se descargará en tu dispositivo.',
     'export.exercise': 'EJERCICIO',
     'export.sets': 'SERIES',
     'export.reps': 'RANGO REPS',
