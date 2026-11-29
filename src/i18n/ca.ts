@@ -379,6 +379,8 @@ export const ca: Dict = {
         'Duplicar la rutina {name}? La còpia comença de zero, sense progrés.',
     'routine.send': 'Enviar rutina',
     'routine.export': 'Exportar a Excel',
+    'routine.exportConfirm':
+        "Vols exportar aquest pla a un fitxer d'Excel? Es descarregarà al teu dispositiu.",
     'export.exercise': 'EXERCICI',
     'export.sets': 'SÈRIES',
     'export.reps': 'RANG REPS',

@@ -1,13 +1,13 @@
 import { BackButton } from '@/components/ui/back-button';
 import { RoutineHistory } from '@/components/history/routine-history';
 import { RoutineSummary } from '@/components/history/routine-summary';
+import { ExportButton } from '@/components/routine/export-button';
 import { getT } from '@/i18n/server';
 import { currentUser } from '@/lib/auth';
 import { currentWeek, sectionOf, toKind, workoutRuns } from '@/lib/progress';
 import { isMember, routineHistory } from '@/lib/queries';
 import { routineStats } from '@/lib/stats';
-import { badgeClass } from '@/lib/ui';
-import { FileSpreadsheet } from 'lucide-react';
+import { secondaryActionClass } from '@/lib/ui';
 import { notFound, redirect } from 'next/navigation';
 
 export default async function RoutineProgressPage({
@@ -54,21 +54,6 @@ export default async function RoutineProgressPage({
                         {t('progress.title')}
                     </span>
                 </h1>
-                {!workout && (
-                    <div className="mt-4 flex">
-                        <a
-                            href={`/progress/${routine.id}/export`}
-                            download
-                            className={`${badgeClass} lift border-line text-muted hover:border-pulse hover:text-pulse border-2`}
-                        >
-                            <FileSpreadsheet
-                                size={13}
-                                aria-hidden
-                            />
-                            {t('routine.export')}
-                        </a>
-                    </div>
-                )}
             </header>
 
             {routine.workouts.length === 0 ? (
@@ -89,6 +74,12 @@ export default async function RoutineProgressPage({
                         weeks={routine.durationWeeks}
                         period={workout ? 'run' : 'week'}
                     />
+                    {!workout && (
+                        <ExportButton
+                            href={`/progress/${routine.id}/export`}
+                            className={secondaryActionClass}
+                        />
+                    )}
                     <RoutineHistory
                         days={days}
                         durationWeeks={routine.durationWeeks}

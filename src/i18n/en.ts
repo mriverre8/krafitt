@@ -374,6 +374,8 @@ export const en = {
         'Duplicate the routine {name}? The copy starts from scratch, with no progress.',
     'routine.send': 'Send routine',
     'routine.export': 'Export to Excel',
+    'routine.exportConfirm':
+        'Export this plan to an Excel file? It downloads to your device.',
     'export.exercise': 'EXERCISE',
     'export.sets': 'SETS',
     'export.reps': 'REP RANGE',

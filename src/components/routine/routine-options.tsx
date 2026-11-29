@@ -9,13 +9,13 @@ import { ActionButton } from '@/components/ui/action-button';
 import { Dropdown } from '@/components/ui/dropdown';
 import type { SendRoutineModalProps } from '@/components/modal/send-routine-modal';
 import { DeleteRoutineButton } from '@/components/routine/delete-routine-button';
+import { ExportButton } from '@/components/routine/export-button';
 import { ShareRoutineButton } from '@/components/routine/share-routine-button';
 import {
     Bookmark,
     CalendarRange,
     Copy,
     Ellipsis,
-    FileSpreadsheet,
     Globe,
     Lock,
     LogOut,
@@ -206,18 +206,11 @@ export function RoutineOptions({
                         </ActionButton>
                     )}
                     {exportHref && (
-                        <a
+                        <ExportButton
                             href={exportHref}
-                            download
                             onClick={close}
                             className={menuItemClass}
-                        >
-                            <FileSpreadsheet
-                                size={14}
-                                aria-hidden
-                            />
-                            {t('routine.export')}
-                        </a>
+                        />
                     )}
                     {onSave && (
                         <ActionButton
