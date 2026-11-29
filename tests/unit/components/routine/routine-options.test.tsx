@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { useToastStore } from '@/store/toast';
 import {
     acceptConfirm,
+    declineConfirm,
     renderWithLocale,
     withModals,
 } from '../../setup-helpers';
@@ -184,12 +185,38 @@ describe('RoutineOptions', () => {
         expect(screen.queryByText('Save routine')).not.toBeInTheDocument();
     });
 
-    it('downloads the routine as a spreadsheet', () => {
+    it('downloads the routine as a spreadsheet, once confirmed', async () => {
+        const click = vi
+            .spyOn(HTMLAnchorElement.prototype, 'click')
+            .mockImplementation(() => {});
         setup({ owner: false });
         fireEvent.click(options());
         const link = screen.getByRole('link', { name: 'Export to Excel' });
         expect(link).toHaveAttribute('href', '/routines/r1/export');
         expect(link).toHaveAttribute('download');
+
+        // Nothing downloads on the way out: the question comes first.
+        fireEvent.click(link);
+        expect(click).not.toHaveBeenCalled();
+        await acceptConfirm('Export to Excel');
+        expect(click).toHaveBeenCalledOnce();
+        expect(click.mock.contexts[0]).toHaveAttribute(
+            'href',
+            '/routines/r1/export'
+        );
+        click.mockRestore();
+    });
+
+    it('does not export a routine when the question is declined', async () => {
+        const click = vi
+            .spyOn(HTMLAnchorElement.prototype, 'click')
+            .mockImplementation(() => {});
+        setup({ owner: false });
+        fireEvent.click(options());
+        fireEvent.click(screen.getByRole('link', { name: 'Export to Excel' }));
+        await declineConfirm();
+        expect(click).not.toHaveBeenCalled();
+        click.mockRestore();
     });
 
     it('offers no export of an incomplete routine', () => {

@@ -5,9 +5,9 @@ import { showModal } from '@/store/modal';
 import { FileSpreadsheet } from 'lucide-react';
 
 /**
- * Exporting asks first: a download is a file on someone's disk and the sheet
- * takes a moment to build, so the button opens the confirm modal and only the
- * answer navigates to the export route, which replies with the attachment.
+ * Exporting asks first: the sheet takes a moment to build and lands as a file
+ * on someone's disk, so the link is stopped on the way out and only the answer
+ * follows it. Still a real link, so it can be opened or saved by hand.
  */
 export function ExportButton({
     href,
@@ -24,17 +24,24 @@ export function ExportButton({
     const t = useT();
 
     return (
-        <button
-            type="button"
-            onClick={() => {
+        <a
+            href={href}
+            download
+            onClick={(event) => {
+                event.preventDefault();
                 onClick?.();
                 showModal('confirm', {
                     title: t('routine.export'),
                     message: t('routine.exportConfirm'),
                     confirmLabel: t('routine.export'),
                     danger: false,
+                    // A fresh link rather than this one: the menu it sits in is
+                    // gone by the time the question is answered.
                     onConfirm: () => {
-                        window.location.href = href;
+                        const link = document.createElement('a');
+                        link.href = href;
+                        link.download = '';
+                        link.click();
                     },
                 });
             }}
@@ -45,6 +52,6 @@ export function ExportButton({
                 aria-hidden
             />
             {t('routine.export')}
-        </button>
+        </a>
     );
 }
