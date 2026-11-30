@@ -32,7 +32,7 @@ export function HistoryLink({
             }
         >
             <History
-                size={13}
+                size={className ? 18 : 13}
                 aria-hidden
             />
             {t('progress.link')}

@@ -319,7 +319,7 @@ export function TodayWorkout(props: TodayWorkoutProps) {
                             onClick={onChangeDay}
                             aria-label={changeDayLabel}
                             title={changeDayLabel}
-                            className={`${ghostClass} relative flex min-w-0 flex-1 items-center justify-center gap-2 px-3!`}
+                            className={`${ghostClass} relative flex h-11 min-w-0 flex-1 items-center justify-center gap-2 px-3!`}
                         >
                             <ArrowLeftRight
                                 size={18}
@@ -346,7 +346,7 @@ export function TodayWorkout(props: TodayWorkoutProps) {
                             onClick={onSkipWeek}
                             aria-label={skipWeekLabel}
                             title={skipWeekLabel}
-                            className={`${ghostClass} flex min-w-0 flex-1 items-center justify-center gap-2 px-3!`}
+                            className={`${ghostClass} flex h-11 min-w-0 flex-1 items-center justify-center gap-2 px-3!`}
                         >
                             {lastWeek ? (
                                 <Flag
