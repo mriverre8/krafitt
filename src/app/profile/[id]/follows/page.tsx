@@ -44,10 +44,10 @@ export default async function FollowsPage({
                             replace
                             scroll={false}
                             aria-current={selected ? 'page' : undefined}
-                            className={`font-display -mb-0.5 border-b-2 pb-2 text-sm font-bold tracking-wide uppercase transition-colors ${
+                            className={`font-display -mb-0.5 border-b-2 pb-2 text-sm font-semibold transition-colors ${
                                 selected
-                                    ? 'border-volt text-ink'
-                                    : 'text-muted hover:text-pulse border-transparent'
+                                    ? 'border-mark text-ink'
+                                    : 'text-muted hover:text-accent border-transparent'
                             }`}
                         >
                             {t(`profile.${name}`, { count: user._count[name] })}

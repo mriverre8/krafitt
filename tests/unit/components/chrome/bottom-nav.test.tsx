@@ -81,9 +81,7 @@ describe('BottomNav order', () => {
         pathname = '/';
         render(<BottomNav userId="u1" />);
         expect(
-            screen
-                .getAllByRole('link')
-                .map((link) => link.getAttribute('aria-label'))
+            screen.getAllByRole('link').map((link) => link.textContent)
         ).toEqual(['Home', 'Workouts', 'Routines', 'Profile']);
     });
 });

@@ -47,10 +47,7 @@ export default async function OwnerSharedRoutinesPage({
         <div className="space-y-6">
             <header>
                 <BackButton fallback="/routines/shared" />
-                <p className="eyebrow text-muted">
-                    {t('routines.sharedTitle')}
-                </p>
-                <h1 className="mt-2 flex min-w-0 items-center gap-3">
+                <h1 className="mt-5 flex min-w-0 items-center gap-3">
                     <Avatar
                         name={owner.name}
                         src={owner.image}
@@ -60,6 +57,9 @@ export default async function OwnerSharedRoutinesPage({
                         {owner.name}
                     </span>
                 </h1>
+                <p className="text-muted mt-2 text-sm font-medium">
+                    {t('routines.sharedTitle')}
+                </p>
             </header>
 
             <SearchBar

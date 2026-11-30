@@ -6,7 +6,7 @@ export const utc = (year: number, month: number, day: number) =>
 
 export const weekday = (time: number) => (new Date(time).getUTCDay() + 6) % 7;
 
-export const fills = ['bg-surface2', 'bg-volt/30', 'bg-volt/65', 'bg-volt'];
+export const fills = ['bg-surface2', 'bg-mark/30', 'bg-mark/65', 'bg-mark'];
 
 export function level(sets: number) {
     if (sets === 0) return 0;

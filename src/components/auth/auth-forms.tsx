@@ -41,7 +41,7 @@ export function AuthForms() {
     }
 
     return (
-        <div className="border-line border-l-volt bg-surface rounded-md border border-l-[3px] p-5">
+        <div className="border-line bg-surface shadow-sheet rounded-lg border p-5">
             <div className="border-line bg-surface2 mb-5 flex gap-1 rounded-md border p-1">
                 {(['login', 'signup'] as const).map((option) => (
                     <button
@@ -52,9 +52,9 @@ export function AuthForms() {
                             setError(undefined);
                         }}
                         aria-pressed={mode === option}
-                        className={`font-display flex-1 rounded-sm py-2.5 text-base font-bold tracking-wide uppercase transition-colors ${
+                        className={`font-display flex-1 rounded-[4px] py-2.5 text-[0.9375rem] font-semibold transition-colors ${
                             mode === option
-                                ? 'bg-volt text-on-volt'
+                                ? 'bg-surface text-ink shadow-sheet'
                                 : 'text-muted hover:text-ink'
                         }`}
                     >

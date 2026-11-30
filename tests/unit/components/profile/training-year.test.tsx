@@ -44,13 +44,13 @@ describe('TrainingYear', () => {
             />
         );
         expect(screen.getByTitle('6 sets · September 7').className).toContain(
-            'bg-volt/30'
+            'bg-mark/30'
         );
         expect(screen.getByTitle('14 sets · September 8').className).toContain(
-            'bg-volt/65'
+            'bg-mark/65'
         );
         expect(screen.getByTitle('24 sets · September 9').className).toContain(
-            'bg-volt'
+            'bg-mark'
         );
         expect(screen.getByTitle('Rest · September 6').className).toContain(
             'bg-surface2'
@@ -61,9 +61,9 @@ describe('TrainingYear', () => {
         const legend = screen.getByText(/Less/).querySelectorAll('span');
         expect([...legend].map((span) => span.className)).toEqual([
             'size-2.5 rounded-xs bg-surface2',
-            'size-2.5 rounded-xs bg-volt/30',
-            'size-2.5 rounded-xs bg-volt/65',
-            'size-2.5 rounded-xs bg-volt',
+            'size-2.5 rounded-xs bg-mark/30',
+            'size-2.5 rounded-xs bg-mark/65',
+            'size-2.5 rounded-xs bg-mark',
         ]);
         expect(
             screen.getByRole('img', {

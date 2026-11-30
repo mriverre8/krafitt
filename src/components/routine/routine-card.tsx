@@ -37,13 +37,13 @@ export function RoutineCard(props: RoutineCardProps) {
         <Link
             href={`/routines/${props.id}`}
             className={`${cardLinkClass} block ${
-                training ? 'border-l-volt border-l-[6px]' : ''
+                training ? 'border-ink!' : ''
             }`}
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <p className="display truncate text-3xl">{props.name}</p>
-                    <p className="eyebrow text-muted mt-1.5">
+                    <p className="text-muted mt-1 text-sm">
                         {props.durationWeeks === null
                             ? t('routines.metaOpen', {
                                   days: props.workoutCount,

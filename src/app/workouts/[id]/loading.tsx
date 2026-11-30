@@ -1,5 +1,5 @@
 import { BackBar, Bar, Line, Skeleton } from '@/components/ui/skeleton';
-import { cardClass, eyebrowLine } from '@/lib/ui';
+import { cardClass } from '@/lib/ui';
 
 /** The routine page's skeleton without its days: a workout has one, and the
     editor draws it with no title of its own. */
@@ -8,9 +8,12 @@ export default function Loading() {
         <Skeleton>
             <div>
                 <BackBar />
-                <Bar className="mt-5 h-13.5 w-2/3" />
+                <Bar className="mt-5 h-[55.2px] w-2/3" />
                 <div className="mt-2 flex items-center justify-between gap-3">
-                    <Bar className={`w-56 ${eyebrowLine}`} />
+                    <Line
+                        className="h-5"
+                        bar="w-56"
+                    />
                     <Bar className="h-5.5 w-16 shrink-0 md:h-[23.6px]" />
                 </div>
             </div>
@@ -18,9 +21,9 @@ export default function Loading() {
             {/* The column of moves: the two its owner always lands with — the
                 way into editing, and start or finish — and not the log,
                 which is there only once something has been logged. */}
-            <div className="flex flex-col gap-3">
-                <Bar className="h-11 w-full rounded-md" />
-                <Bar className="h-11 w-full rounded-md" />
+            <div className="flex flex-col gap-2">
+                <Bar className="h-12 w-full rounded-md" />
+                <Bar className="h-12 w-full rounded-md" />
             </div>
 
             <div className="space-y-4">
@@ -29,7 +32,7 @@ export default function Loading() {
                         key={exercise}
                         className={cardClass}
                     >
-                        <Bar className="h-[21.6px] w-1/2" />
+                        <Bar className="h-[22.1px] w-1/2" />
                         <div className="mt-4">
                             {[0, 1, 2].map((set) => (
                                 <div

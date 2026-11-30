@@ -12,13 +12,13 @@ const PROFILE_URL = `https://github.com/${GITHUB_USER}`;
 const EMAIL = 'krafitt@gmail.com';
 
 const legalClass =
-    'eyebrow text-muted hover:text-pulse inline-flex min-h-11 items-center transition-colors';
+    'text-muted hover:text-ink inline-flex min-h-11 items-center text-sm underline-offset-4 transition-colors hover:underline';
 
 export async function Footer() {
     const t = await getT();
 
     return (
-        <footer className="border-line bg-bg/60 border-t">
+        <footer className="border-line bg-bg border-t">
             <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4">
                 <div className="flex items-center gap-2.5">
                     <Wordmark className="text-2xl" />
@@ -75,7 +75,7 @@ export async function Footer() {
                 <div className="mx-auto max-w-3xl px-4 pb-4">
                     <nav
                         aria-label={t('footer.legal')}
-                        className="flex flex-wrap items-center justify-center gap-x-5 md:justify-start"
+                        className="flex flex-wrap items-center justify-center gap-x-4 md:justify-start"
                     >
                         {Object.entries(DOCS).map(([slug, key]) => (
                             <Link

@@ -33,7 +33,7 @@ export function Modal({
             onClick={(event) => {
                 if (event.target === ref.current) onClose();
             }}
-            className="border-line border-l-volt bg-surface text-ink m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-md border-2 border-l-[6px] p-0 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-xs"
+            className="border-line bg-surface text-ink shadow-lift m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl border p-0 backdrop:bg-[#0c0e11]/55 backdrop:backdrop-blur-[2px]"
         >
             <div className="space-y-5 p-6">
                 <div className="flex items-start justify-between gap-4">

@@ -15,12 +15,15 @@ export function WorkoutExercise({
     logs,
     previous,
     isSetEnabled,
+    live,
     onSaveSet,
 }: {
     exercise: ExerciseView;
     logs: Record<number, SetValue | undefined>;
     previous: Record<number, PreviousValue | undefined>;
     isSetEnabled: (setIndex: number) => boolean;
+    /** Which of its sets is the day's next one, if any. */
+    live?: number;
     onSaveSet: (
         setIndex: number,
         weight: number,
@@ -35,17 +38,17 @@ export function WorkoutExercise({
         <section className={cardClass}>
             <h2 className="display text-3xl">{exercise.name}</h2>
 
-            <div className="mt-4 space-y-2.5">
+            <div className="divide-line mt-3 divide-y">
                 {exercise.sets.map((set, setIndex) => {
                     const place = places[setIndex];
                     const sub = place.kind !== 'normal';
                     return (
                         <div
                             key={setIndex}
-                            className="space-y-1.5"
+                            className="space-y-1.5 py-3 last:pb-0"
                         >
                             <p className="text-muted text-xs md:text-sm">
-                                <span className="eyebrow text-pulse">
+                                <span className="eyebrow text-ink">
                                     {`${
                                         sub
                                             ? setFullLabel(set, t)
@@ -64,6 +67,7 @@ export function WorkoutExercise({
                                 sub={sub}
                                 repMode={set.repMode}
                                 enabled={isSetEnabled(setIndex)}
+                                live={live === setIndex}
                                 saved={logs[setIndex]}
                                 previous={previous[setIndex]}
                                 onSave={(weight, reps, effort) =>

@@ -51,7 +51,7 @@ export function TechniqueInput({
                 type="button"
                 onClick={onCancel}
                 aria-label={t('exercise.cancelTechnique', label)}
-                className={`border-line text-muted hover:border-danger hover:text-danger flex ${rowFieldClass} w-12 shrink-0 items-center justify-center rounded-md border-2 transition-colors`}
+                className={`border-line text-muted hover:border-danger hover:text-danger flex ${rowFieldClass} w-12 shrink-0 items-center justify-center rounded-md border transition-colors`}
             >
                 <X
                     size={18}
@@ -63,7 +63,7 @@ export function TechniqueInput({
                 disabled={!name}
                 onClick={confirm}
                 aria-label={t('exercise.confirmTechnique', label)}
-                className={`bg-volt text-on-volt hover:bg-volt2 flex ${rowFieldClass} w-12 shrink-0 items-center justify-center rounded-md transition-colors disabled:pointer-events-none disabled:opacity-40`}
+                className={`bg-mark text-on-mark hover:bg-mark2 flex ${rowFieldClass} w-12 shrink-0 items-center justify-center rounded-md transition-colors disabled:pointer-events-none disabled:opacity-40`}
             >
                 <Check
                     size={18}

@@ -38,12 +38,12 @@ export function PickDayModal({
                                 onClose();
                                 onPick(choice.id);
                             }}
-                            className={`${cardLinkClass} aria-current:border-l-volt flex w-full items-center justify-between gap-3 text-left disabled:pointer-events-none`}
+                            className={`${cardLinkClass} aria-current:border-ink flex w-full items-center justify-between gap-3 text-left disabled:pointer-events-none`}
                         >
                             <span className="flex min-w-0 items-center gap-3">
                                 <span
                                     aria-hidden
-                                    className="figure border-line text-muted grid h-7 w-7 shrink-0 place-items-center rounded-md border-2 text-sm leading-none"
+                                    className="figure border-line text-muted grid h-7 w-7 shrink-0 place-items-center rounded-md border text-sm leading-none"
                                 >
                                     {choice.index + 1}
                                 </span>
@@ -53,14 +53,14 @@ export function PickDayModal({
                             </span>
                             {choice.id === current ? (
                                 <span
-                                    className={`${badgeClass} bg-volt text-on-volt`}
+                                    className={`${badgeClass} bg-mark text-on-mark`}
                                 >
                                     {t('today.changeDayCurrent')}
                                 </span>
                             ) : (
                                 choice.incomplete && (
                                     <span
-                                        className={`${badgeClass} border-line text-muted shrink-0 border-2 border-dashed`}
+                                        className={`${badgeClass} border-line text-muted shrink-0 border border-dashed`}
                                     >
                                         {t('today.changeDayIncomplete')}
                                     </span>

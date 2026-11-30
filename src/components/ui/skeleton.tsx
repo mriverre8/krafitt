@@ -7,8 +7,8 @@ import type { ReactNode } from 'react';
 
 // Every height below is the height of what lands in its place — the type's
 // line box, the control's box — so the page arrives without a single row
-// moving. `.display` sets a 0.9 line-height, which is where the odd decimals
-// come from: text-6xl is 54px, 5xl 43.2, 4xl 32.4, 3xl 27, 2xl 21.6.
+// moving. `.display` sets a 0.92 line-height, which is where the odd decimals
+// come from: text-6xl is 55.2px, 5xl 44.2, 4xl 33.1, 3xl 27.6, 2xl 22.1.
 
 export function Bar({ className = '' }: { className?: string }) {
     return <div className={`bg-line animate-pulse rounded-xs ${className}`} />;
@@ -105,17 +105,18 @@ export function RoutineCardSkeleton({
     badge?: boolean;
 }) {
     return (
-        <div
-            className={`${cardClass} ${
-                accent ? 'border-l-volt border-l-[6px]' : ''
-            }`}
-        >
+        <div className={`${cardClass} ${accent ? 'border-ink/40!' : ''}`}>
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                    <Bar className="h-6.75 w-2/3" />
-                    <Bar className={`mt-1.5 w-1/3 ${eyebrowLine}`} />
+                    <Bar className="h-[27.6px] w-2/3" />
+                    <Line
+                        className="mt-1 h-5"
+                        bar="w-1/3"
+                    />
                 </div>
-                {badge && <Bar className="h-[25.2px] w-24 shrink-0" />}
+                {badge && (
+                    <Bar className="h-[27.2px] w-24 shrink-0 rounded-full" />
+                )}
             </div>
             <div className="mt-5 space-y-2">
                 <Bar className="h-2 w-full" />
@@ -142,17 +143,16 @@ export function RoutineListSkeleton({ badge = true }: { badge?: boolean }) {
     under it, since a workout has no progress to draw. */
 export function WorkoutCardSkeleton({ accent = false }: { accent?: boolean }) {
     return (
-        <div
-            className={`${cardClass} ${
-                accent ? 'border-l-volt border-l-[6px]' : ''
-            }`}
-        >
+        <div className={`${cardClass} ${accent ? 'border-ink/40!' : ''}`}>
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                    <Bar className="h-6.75 w-2/3" />
-                    <Bar className={`mt-1.5 w-1/3 ${eyebrowLine}`} />
+                    <Bar className="h-[27.6px] w-2/3" />
+                    <Line
+                        className="mt-1 h-5"
+                        bar="w-1/3"
+                    />
                 </div>
-                <Bar className="h-[25.2px] w-24 shrink-0" />
+                <Bar className="h-[27.2px] w-24 shrink-0 rounded-full" />
             </div>
         </div>
     );
@@ -179,7 +179,7 @@ export function SharedOwnersSkeleton() {
                 >
                     <div className="flex items-center gap-2.5">
                         <Bar className="size-8 shrink-0 rounded-md" />
-                        <Bar className="h-[21.6px] w-36" />
+                        <Bar className="h-[22.1px] w-36" />
                     </div>
                     <RoutineCardSkeleton badge={false} />
                     <RoutineCardSkeleton badge={false} />
@@ -219,7 +219,7 @@ export function RequestRowsSkeleton() {
                     <div className="flex min-w-0 flex-1 basis-60 items-start gap-3">
                         <Bar className="size-8 shrink-0 rounded-md md:size-10" />
                         <div className="min-w-0 flex-1">
-                            <Bar className="h-4.5 w-32 md:h-[21.6px]" />
+                            <Bar className="h-[18.4px] w-32 md:h-[22.1px]" />
                             <Line
                                 className="h-5"
                                 bar="w-48 max-w-full"

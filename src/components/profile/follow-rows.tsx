@@ -29,7 +29,7 @@ export async function FollowRows({
 
     if (people.length === 0)
         return (
-            <p className="border-line text-muted rounded-md border-2 border-dashed p-6 text-center text-sm">
+            <p className="border-line text-muted rounded-md border border-dashed p-6 text-center text-sm">
                 {t(
                     tab === 'followers'
                         ? 'follows.noFollowers'
@@ -48,7 +48,7 @@ export async function FollowRows({
                     >
                         <Link
                             href={`/profile/${person.id}`}
-                            className="hover:text-pulse flex min-w-0 flex-1 items-center gap-3 transition-colors"
+                            className="hover:text-accent flex min-w-0 flex-1 items-center gap-3 transition-colors"
                         >
                             <Avatar
                                 name={person.name}

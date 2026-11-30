@@ -158,10 +158,10 @@ export function DaySwitcher({
                             >
                                 <span
                                     aria-hidden
-                                    className={`figure grid h-12 w-12 place-items-center rounded-md border-2 text-2xl leading-none ${
+                                    className={`figure grid h-12 w-12 place-items-center rounded-md border text-2xl leading-none ${
                                         selected
-                                            ? 'bg-volt border-volt text-on-volt'
-                                            : 'bg-surface border-line text-muted group-hover:border-pulse group-hover:text-pulse'
+                                            ? 'bg-mark border-mark text-on-mark'
+                                            : 'bg-surface border-line text-muted group-hover:border-accent group-hover:text-accent'
                                     }`}
                                 >
                                     {position + 1}
@@ -173,7 +173,7 @@ export function DaySwitcher({
                                             day.unsaved
                                                 ? 'bg-draft'
                                                 : day.ready
-                                                  ? 'bg-surge'
+                                                  ? 'bg-done'
                                                   : 'bg-danger'
                                         }`}
                                     />

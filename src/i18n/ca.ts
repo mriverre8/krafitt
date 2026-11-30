@@ -2,8 +2,7 @@ import type { Dict } from './en';
 
 export const ca: Dict = {
     'app.name': 'Krafitt',
-    'app.tagline':
-        'Munta les teves rutines de gimnàs i registra cada sèrie, setmana a setmana.',
+    'app.tagline': "La llibreta d'entrenament que sap què toca avui.",
 
     'common.cancel': 'Cancel·lar',
     'common.close': 'Tancar',
@@ -80,24 +79,16 @@ export const ca: Dict = {
 
     'landing.feature1':
         'Munta rutines amb els seus dies, exercicis, sèries, rang de repeticions i tècnica.',
-    'landing.feature2':
-        "La pantalla principal et mostra l'entrenament que et toca avui, i no canvia fins que l'acabes.",
-    'landing.feature3':
-        'Registra pes i repeticions sèrie a sèrie, amb els números de la sessió anterior al costat.',
 
     'landing.lead':
-        "A partir d'aquí només obres l'app: et diu què et toca avui, què vas aixecar l'última vegada i si ho has superat.",
-    'landing.ctaStart': 'Començar a entrenar',
+        "Escriu la rutina un cop. Després només obres l'app: la pàgina d'avui ja és escrita, amb el que vas aixecar l'última vegada just al costat.",
+    'landing.ctaStart': 'Escriure la meva rutina',
     'landing.ctaTour': 'Veure com funciona',
     'landing.chip1': 'Només pesos i repeticions',
     'landing.chip2': 'Rutines il·limitades',
     'landing.chip3': 'Pensada per al gimnàs',
 
-    'landing.todayEyebrow': 'Entrenament',
-    'landing.todayTitle': "L'entrenament d'avui",
-
-    'landing.editorEyebrow': 'Editor de rutines',
-    'landing.editorTitle': 'Munta el pla',
+    'landing.editorTitle': 'Escriu el pla',
     'landing.spec1Title': "D'1 a {n} setmanes",
     'landing.spec1Body':
         'El bloc dura el que tu diguis, i a dins hi caben tants dies d’entrenament com n’entrenis de debò. Els poses nom tu i els ordenes tu.',
@@ -117,13 +108,11 @@ export const ca: Dict = {
     'landing.spec6Body':
         "Penja'n un de qualsevol sèrie efectiva: de l'1 al 99% menys de barra, o una pausa d'1 a 60 segons. Es prescriuen, es registren i se segueixen com una sèrie més.",
 
-    'landing.progressEyebrow': 'Progrés',
     'landing.progressTitle': 'Cada sèrie, setmana a setmana',
     'landing.progressLead':
         "Una taula per exercici: les sèries cap avall, les setmanes a l'ample. Els números es posen verds així que una sèrie millora l'última vegada que la vas fer i vermells quan baixa, un guió per a la setmana que et vas saltar i un punt per a la que encara no ha arribat.",
 
-    'landing.joinEyebrow': 'Començar',
-    'landing.joinTitle': 'Munta la teva primera rutina',
+    'landing.joinTitle': 'Escriu la teva primera rutina',
     'landing.joinLead': 'Google, GitHub o un correu i una contrasenya.',
 
     'landing.demoRoutine': 'Tors / Cama',
@@ -138,13 +127,13 @@ export const ca: Dict = {
     'auth.emailHint': 'Alguna cosa com nom@exemple.com',
     'auth.password': 'Contrasenya',
     'auth.passwordPlaceholder': 'Contrasenya (mín. 8)',
-    'auth.submitLogin': 'Som-hi',
+    'auth.submitLogin': 'Entrar',
     'auth.submitSignup': 'Crear compte',
     'auth.failed': "No s'ha pogut completar",
     'auth.continueWith': 'Continua amb {provider}',
     'auth.or': 'o',
 
-    'home.idleTitle': 'No tens res en marxa',
+    'home.idleTitle': 'Cap rutina en marxa',
     'home.idleBody':
         'Comença un entrenament, o marca una rutina com a activa, per veure aquí el que toca avui.',
     'home.finishedTitle': 'Has acabat {name}',
@@ -177,6 +166,7 @@ export const ca: Dict = {
     'today.confirmLabel': 'Desar la sèrie {n} amb la marca',
     'today.kg': 'kg',
     'today.bodyweight': 'Bodyweight',
+    'today.was': 'abans {value}',
     'today.reps': 'reps',
     'today.seconds': 'seg',
     'today.setPlan': '{min}-{max} reps',

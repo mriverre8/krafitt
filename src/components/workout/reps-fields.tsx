@@ -54,7 +54,7 @@ export function RepsFields({
             <div className={repsSlotClass}>
                 <span
                     aria-hidden
-                    className={`border-line bg-surface2 flex min-w-0 flex-1 items-center justify-center overflow-hidden rounded-md border-2 px-2 text-center leading-tight font-medium ${rowFieldClass} ${
+                    className={`border-line bg-surface2 flex min-w-0 flex-1 items-center justify-center overflow-hidden rounded-md border px-2 text-center leading-tight font-medium ${rowFieldClass} ${
                         amrap
                             ? 'text-ink text-sm md:text-base'
                             : 'text-muted text-xs md:text-sm'

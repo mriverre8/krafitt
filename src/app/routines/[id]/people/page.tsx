@@ -25,11 +25,11 @@ export default async function RoutinePeoplePage({
             <header>
                 <BackButton fallback={`/routines/${id}`} />
                 <h1 className="mt-5">
-                    <span className="eyebrow text-muted block">
-                        {routine.name}
-                    </span>
-                    <span className="display mt-1 block text-6xl">
+                    <span className="display block text-6xl">
                         {t('members.title')}
+                    </span>
+                    <span className="text-muted mt-2 block text-sm font-medium">
+                        {routine.name}
                     </span>
                 </h1>
                 <p className="text-muted mt-2 text-sm">

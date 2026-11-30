@@ -18,7 +18,7 @@ export function CreateWorkoutForm({ action }: { action: FormAction }) {
     return (
         <form
             action={formAction}
-            className="border-line border-l-volt bg-surface space-y-4 rounded-md border border-l-[3px] p-5"
+            className="border-line bg-surface shadow-sheet space-y-4 rounded-lg border p-5"
         >
             <h2 className="display text-4xl">{t('workouts.newTitle')}</h2>
             <input

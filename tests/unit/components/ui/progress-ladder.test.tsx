@@ -17,7 +17,7 @@ describe('ProgressLadder', () => {
         ).toBeInTheDocument();
     });
 
-    it('fills the done segments and outlines the next one', () => {
+    it('inks the done segments and highlights the next one', () => {
         const { container } = render(
             <ProgressLadder
                 done={2}
@@ -27,9 +27,9 @@ describe('ProgressLadder', () => {
         );
         const segments = [...container.querySelectorAll('span')];
         expect(
-            segments.slice(0, 2).every((s) => s.className.includes('bg-volt'))
+            segments.slice(0, 2).every((s) => s.className.includes('bg-ink'))
         ).toBe(true);
-        expect(segments[2].className).toContain('ring-pulse');
+        expect(segments[2].className).toContain('highlight');
         expect(segments[3].className).toContain('bg-surface2');
     });
 
@@ -42,7 +42,7 @@ describe('ProgressLadder', () => {
             />
         );
         const segments = [...container.querySelectorAll('span')];
-        expect(segments.every((s) => s.className.includes('bg-volt'))).toBe(
+        expect(segments.every((s) => s.className.includes('bg-ink'))).toBe(
             true
         );
     });

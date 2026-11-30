@@ -53,7 +53,7 @@ export async function MemberRows({ routineId }: { routineId: string }) {
                         </Link>
                         <Link
                             href={`/profile/${person.id}`}
-                            className={`hover:text-pulse display block min-w-0 truncate text-xl transition-colors md:text-2xl ${
+                            className={`hover:text-accent display block min-w-0 truncate text-xl transition-colors md:text-2xl ${
                                 pending ? 'text-muted' : ''
                             }`}
                         >
@@ -61,7 +61,7 @@ export async function MemberRows({ routineId }: { routineId: string }) {
                         </Link>
                         {pending && (
                             <span
-                                className={`${badgeClass} border-line text-muted shrink-0 border-2`}
+                                className={`${badgeClass} border-line text-muted shrink-0 border`}
                             >
                                 {t('routines.pending')}
                             </span>

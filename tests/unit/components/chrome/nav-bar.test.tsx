@@ -3,7 +3,10 @@ import { useModalStore } from '@/store/modal';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ refresh: vi.fn() }),
+    usePathname: () => '/',
+}));
 vi.mock('@/lib/auth-client', () => ({
     authClient: { signOut: vi.fn().mockResolvedValue(undefined) },
 }));

@@ -23,7 +23,7 @@ describe('RowHead', () => {
                 <span />
             </RowHead>
         );
-        expect(screen.getByText('Set 1')).toHaveClass('text-pulse');
+        expect(screen.getByText('Set 1')).toHaveClass('text-ink');
         unmount();
 
         render(

@@ -24,7 +24,7 @@ describe('ShareProfileButton', () => {
     });
 
     // Copied is the one state the button has to say out loud, and it says it
-    // in surge — which has to survive the hover ghostClass brings with it, so
+    // in done — which has to survive the hover ghostClass brings with it, so
     // the colour is important where the rest of the string is not. How long it
     // lasts is useShare's business, not this button's.
     it('says so once the link is on the clipboard', async () => {
@@ -35,6 +35,6 @@ describe('ShareProfileButton', () => {
         const copied = await screen.findByRole('button', {
             name: 'Link copied',
         });
-        expect(copied.className).toContain('text-surge!');
+        expect(copied.className).toContain('text-done!');
     });
 });

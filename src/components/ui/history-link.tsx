@@ -28,7 +28,7 @@ export function HistoryLink({
             aria-label={name ? t('progress.linkLabel', { name }) : undefined}
             className={
                 className ??
-                `${badgeClass} lift border-line text-muted hover:border-pulse hover:text-pulse shrink-0 border-2`
+                `${badgeClass} lift border-line text-muted hover:border-accent hover:text-accent shrink-0 border`
             }
         >
             <History

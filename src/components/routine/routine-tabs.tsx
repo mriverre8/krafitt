@@ -9,10 +9,10 @@ const tabs = [
 ] as const;
 
 const tabClass = (selected: boolean) =>
-    `font-display -mb-0.5 border-b-2 pb-2 text-sm font-bold tracking-wide uppercase transition-colors ${
+    `font-display -mb-0.5 border-b-2 pb-2 text-sm font-semibold transition-colors ${
         selected
-            ? 'border-volt text-ink'
-            : 'text-muted hover:text-pulse border-transparent'
+            ? 'border-mark text-ink'
+            : 'text-muted hover:text-accent border-transparent'
     }`;
 
 /** `requests` is how many are waiting on the user: the tab to answer them
@@ -78,7 +78,7 @@ export function RequestsTab({
                 aria-hidden
             />
             <span className="hidden sm:inline">{t('requests.title')}</span>
-            <span className="bg-volt text-on-volt grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.625rem] leading-none">
+            <span className="bg-mark text-on-mark grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.625rem] leading-none">
                 {count}
             </span>
         </Link>

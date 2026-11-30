@@ -48,13 +48,13 @@ export function DayPanel({
             <h2 className="display min-w-0 text-4xl">{day.name}</h2>
 
             {!exercise ? (
-                <p className="border-line text-muted rounded-md border-2 border-dashed p-6 text-center text-sm">
+                <p className="border-line text-muted rounded-md border border-dashed p-6 text-center text-sm">
                     {t('today.noExercises')}
                 </p>
             ) : (
                 <>
                     <p className="text-muted flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                        <span className="text-surge-ink font-semibold">
+                        <span className="text-done-ink font-semibold">
                             {t('progress.up')}
                         </span>
                         <span className="text-danger font-semibold">

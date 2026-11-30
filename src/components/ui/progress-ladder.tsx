@@ -19,7 +19,7 @@ export function ProgressLadder({
                 className="bg-surface2 h-2 w-full overflow-hidden rounded-xs"
             >
                 <div
-                    className="bg-volt h-full rounded-xs"
+                    className="bg-ink h-full rounded-xs"
                     style={{
                         width: `${total > 0 ? (filled / total) * 100 : 0}%`,
                     }}
@@ -39,9 +39,9 @@ export function ProgressLadder({
                     key={index}
                     className={`h-2 flex-1 rounded-xs ${
                         index < filled
-                            ? 'bg-volt'
+                            ? 'bg-ink'
                             : index === filled
-                              ? 'bg-volt/50 ring-pulse ring-2'
+                              ? 'highlight ring-ink ring-1'
                               : 'bg-surface2'
                     }`}
                 />

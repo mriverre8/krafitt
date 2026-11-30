@@ -31,10 +31,10 @@ export function ThemeToggle({ theme }: { theme: Theme }) {
             aria-checked={dark}
             onClick={toggle}
             aria-label={t('nav.theme')}
-            className="border-line bg-surface2 hover:border-pulse relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 transition-colors"
+            className="border-line bg-surface2 hover:border-accent relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors"
         >
             <span
-                className={`bg-volt text-on-volt flex h-5 w-5 items-center justify-center rounded-full transition-transform ${
+                className={`bg-mark text-on-mark flex h-5 w-5 items-center justify-center rounded-full transition-transform ${
                     dark ? 'translate-x-6' : 'translate-x-0.5'
                 }`}
             >

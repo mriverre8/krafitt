@@ -29,7 +29,7 @@ export function LocaleSwitcher() {
                     aria-pressed={option === locale}
                     className={`font-display rounded-sm px-2 py-1 text-xs font-bold tracking-wide uppercase transition-colors ${
                         option === locale
-                            ? 'bg-volt text-on-volt'
+                            ? 'bg-mark text-on-mark'
                             : 'text-muted hover:text-ink'
                     }`}
                 >

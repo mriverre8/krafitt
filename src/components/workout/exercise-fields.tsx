@@ -162,7 +162,7 @@ export function ExerciseFields({
     return (
         <div
             ref={card}
-            className={`${cardClass} pb-2 md:pb-3 ${wrongAnywhere ? 'border-l-danger' : ''}`}
+            className={`${cardClass} pb-2 md:pb-3 ${wrongAnywhere ? 'border-danger!' : ''}`}
         >
             <div className="relative mb-4">
                 <ExerciseNameField
@@ -188,7 +188,7 @@ export function ExerciseFields({
                         aria-label={t('exercise.previewLabel', {
                             exercise: exerciseNumber,
                         })}
-                        className="accent-pulse size-4"
+                        className="accent-accent size-4"
                     />
                     {t('exercise.preview')}
                 </label>

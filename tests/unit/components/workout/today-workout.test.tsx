@@ -265,7 +265,7 @@ describe('TodayWorkout', () => {
         expect(screen.getByRole('status')).toHaveTextContent(
             'Workout complete'
         );
-        expect(screen.getByRole('status')).toHaveClass('bg-surge');
+        expect(screen.getByRole('status')).toHaveClass('bg-done');
         expect(
             screen.queryByRole('button', { name: /Finish workout/ })
         ).not.toBeInTheDocument();

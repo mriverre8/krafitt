@@ -59,7 +59,7 @@ export async function RequestRows({
                             <div className="min-w-0">
                                 <Link
                                     href={`/profile/${sender.id}`}
-                                    className="hover:text-pulse display block truncate text-xl transition-colors md:text-2xl"
+                                    className="hover:text-accent display block truncate text-xl transition-colors md:text-2xl"
                                 >
                                     {sender.name}
                                 </Link>

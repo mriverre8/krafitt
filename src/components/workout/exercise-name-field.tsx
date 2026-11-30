@@ -107,7 +107,7 @@ export function ExerciseNameField({
                     id={listId}
                     role="listbox"
                     aria-label={t('exercise.suggestions')}
-                    className="border-line bg-surface absolute top-full right-0 left-0 z-15 mt-2 flex max-h-72 flex-col gap-1 overflow-y-auto rounded-md border-2 p-2 shadow-2xl"
+                    className="border-line bg-surface shadow-lift absolute top-full right-0 left-0 z-15 mt-2 flex max-h-72 flex-col gap-1 overflow-y-auto rounded-md border p-2"
                 >
                     {shown.map((name, index) => (
                         <li
@@ -117,7 +117,7 @@ export function ExerciseNameField({
                             aria-selected={index === active}
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={() => pick(name)}
-                            className="display text-muted hover:bg-surface2 hover:text-pulse aria-selected:bg-surface2 aria-selected:text-pulse cursor-pointer rounded-md px-2 py-2.5 text-xl transition-colors"
+                            className="display text-muted hover:bg-surface2 hover:text-accent aria-selected:bg-surface2 aria-selected:text-accent cursor-pointer rounded-md px-2 py-2.5 text-xl transition-colors"
                         >
                             {name}
                         </li>

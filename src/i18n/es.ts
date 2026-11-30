@@ -2,8 +2,7 @@ import type { Dict } from './en';
 
 export const es: Dict = {
     'app.name': 'Krafitt',
-    'app.tagline':
-        'Monta tus rutinas de gimnasio y registra cada serie, semana a semana.',
+    'app.tagline': 'El cuaderno de entreno que sabe qué toca hoy.',
 
     'common.loading': 'Cargando',
     'common.cancel': 'Cancelar',
@@ -80,24 +79,16 @@ export const es: Dict = {
 
     'landing.feature1':
         'Monta rutinas con sus días, ejercicios, series, rango de repeticiones y técnica.',
-    'landing.feature2':
-        'La pantalla principal te muestra el entrenamiento que te toca hoy, y no cambia hasta que lo terminas.',
-    'landing.feature3':
-        'Registra peso y repeticiones serie a serie, con los números de la sesión anterior al lado.',
 
     'landing.lead':
-        'A partir de ahí solo abres la app: te dice qué te toca hoy, qué levantaste la última vez y si lo has superado.',
-    'landing.ctaStart': 'Empezar a entrenar',
+        'Escribe tu rutina una vez. Después solo abres la app: la página de hoy ya está escrita, con lo que levantaste la última vez justo al lado.',
+    'landing.ctaStart': 'Escribir mi rutina',
     'landing.ctaTour': 'Ver cómo funciona',
     'landing.chip1': 'Solo pesos y repeticiones',
     'landing.chip2': 'Rutinas ilimitadas',
     'landing.chip3': 'Pensada para el gimnasio',
 
-    'landing.todayEyebrow': 'Entrenamiento',
-    'landing.todayTitle': 'El entreno de hoy',
-
-    'landing.editorEyebrow': 'Editor de rutinas',
-    'landing.editorTitle': 'Monta el plan',
+    'landing.editorTitle': 'Escribe el plan',
     'landing.spec1Title': 'De 1 a {n} semanas',
     'landing.spec1Body':
         'El bloque dura lo que tú digas, y dentro caben tantos días de entreno como entrenes de verdad. Los nombras tú y los ordenas tú.',
@@ -117,13 +108,11 @@ export const es: Dict = {
     'landing.spec6Body':
         'Cuelga uno de cualquier serie efectiva: del 1 al 99% menos de barra, o una pausa de 1 a 60 segundos. Se prescriben, se registran y se siguen como una serie más.',
 
-    'landing.progressEyebrow': 'Progreso',
     'landing.progressTitle': 'Cada serie, semana a semana',
     'landing.progressLead':
         'Una tabla por ejercicio: las series hacia abajo, las semanas a lo ancho. Los números se ponen en verde en cuanto una serie mejora la última vez que la hiciste y en rojo cuando baja, una raya para la semana que te saltaste y un punto para la que aún no ha llegado.',
 
-    'landing.joinEyebrow': 'Empezar',
-    'landing.joinTitle': 'Monta tu primera rutina',
+    'landing.joinTitle': 'Escribe tu primera rutina',
     'landing.joinLead': 'Google, GitHub o un email y una contraseña.',
 
     'landing.demoRoutine': 'Torso / Pierna',
@@ -138,13 +127,13 @@ export const es: Dict = {
     'auth.emailHint': 'Algo como nombre@ejemplo.com',
     'auth.password': 'Contraseña',
     'auth.passwordPlaceholder': 'Contraseña (mín. 8)',
-    'auth.submitLogin': 'Vamos',
+    'auth.submitLogin': 'Entrar',
     'auth.submitSignup': 'Crear cuenta',
     'auth.failed': 'No se ha podido completar',
     'auth.continueWith': 'Continuar con {provider}',
     'auth.or': 'o',
 
-    'home.idleTitle': 'No tienes nada en marcha',
+    'home.idleTitle': 'Ninguna rutina en marcha',
     'home.idleBody':
         'Empieza un entrenamiento, o marca una rutina como activa, para ver aquí lo que toca hoy.',
     'home.finishedTitle': 'Has terminado {name}',
@@ -177,6 +166,7 @@ export const es: Dict = {
     'today.confirmLabel': 'Guardar serie {n} con la marca',
     'today.kg': 'kg',
     'today.bodyweight': 'Bodyweight',
+    'today.was': 'antes {value}',
     'today.reps': 'reps',
     'today.seconds': 'seg',
     'today.setPlan': '{min}-{max} reps',

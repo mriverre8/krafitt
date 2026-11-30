@@ -16,7 +16,7 @@ type Owner = Awaited<ReturnType<typeof sharingOwners>>[number];
 type Shared = Owner['routines'][number];
 
 const noResultsClass =
-    'border-line text-muted rounded-md border-2 border-dashed p-6 text-center';
+    'border-line text-muted rounded-md border border-dashed p-6 text-center';
 
 /** What picks the badge on a card of one of the user's own routines — and so
     what the status filter on the full list has to match against too. */

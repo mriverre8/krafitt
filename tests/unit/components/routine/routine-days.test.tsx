@@ -257,7 +257,7 @@ describe('RoutineDays', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
 
         const rule = (n: number) => tab(n).lastElementChild;
-        expect(rule(1)).toHaveClass('bg-surge');
+        expect(rule(1)).toHaveClass('bg-done');
         expect(rule(2)).toHaveClass('bg-danger');
 
         fireEvent.change(screen.getAllByLabelText('Exercise 1 name')[0], {

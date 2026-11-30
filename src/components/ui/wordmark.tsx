@@ -1,10 +1,13 @@
+/** Placeholder wordmark until the new logo lands: the name in the display cut,
+    full stop in highlighter — the mark the logbook puts on what matters. */
 export function Wordmark({ className = '' }: { className?: string }) {
     return (
-        <span className={`display inline-flex items-center ${className}`}>
-            Kra
-            <span className="bg-volt text-on-volt ml-[0.06em] -skew-x-12 px-[0.14em] py-[0.02em]">
-                <span className="inline-block skew-x-12">fitt</span>
-            </span>
+        <span className={`display inline-flex items-baseline ${className}`}>
+            Krafitt
+            <span
+                aria-hidden
+                className="bg-mark ring-ink ml-[0.06em] inline-block size-[0.2em] rounded-[0.04em] ring-1"
+            />
         </span>
     );
 }

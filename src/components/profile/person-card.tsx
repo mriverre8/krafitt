@@ -19,7 +19,7 @@ export function PersonCard({
     return (
         <Link
             href={`/profile/${id}`}
-            className={`${cardLinkClass} hover:text-pulse flex items-center gap-3 p-2! md:p-3!`}
+            className={`${cardLinkClass} hover:text-accent flex items-center gap-3 p-2! md:p-3!`}
         >
             <Avatar
                 name={name}

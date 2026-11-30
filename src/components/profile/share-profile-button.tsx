@@ -14,7 +14,7 @@ export function ShareProfileButton({ name }: { name: string }) {
             type="button"
             onClick={share}
             className={`${ghostClass} flex w-full items-center justify-center gap-2 py-1.5! transition-colors md:py-2.5! ${
-                copied ? 'border-surge! text-surge!' : ''
+                copied ? 'border-done! text-done!' : ''
             }`}
         >
             {copied ? (

@@ -11,7 +11,7 @@ export default function Loading() {
         <Skeleton>
             <div>
                 <BackBar />
-                <Bar className="h-[43.2px] w-2/3" />
+                <Bar className="h-[44.2px] w-2/3" />
             </div>
             <TabsSkeleton />
             <FollowRowsSkeleton />

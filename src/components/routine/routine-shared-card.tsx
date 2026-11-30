@@ -34,7 +34,7 @@ export function RoutineSharedCard(props: RoutineSharedCardProps) {
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <p className="display truncate text-3xl">{props.name}</p>
-                    <p className="eyebrow text-muted mt-1.5">
+                    <p className="text-muted mt-1 text-sm">
                         {props.durationWeeks === null
                             ? t('routines.metaOpen', {
                                   days: props.workoutCount,

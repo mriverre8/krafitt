@@ -4,12 +4,17 @@ import { describe, expect, it } from 'vitest';
 import { renderWithLocale } from '../../setup-helpers';
 
 describe('EffortMark', () => {
-    it('says which answer the set was banked with', () => {
-        const { container } = render(<EffortMark effort="fail" />);
+    it('stamps the answer the set was banked with, in words on every screen', () => {
+        const { container } = render(
+            <EffortMark
+                effort="fail"
+                landing
+            />
+        );
         expect(screen.getByText('Went to failure')).toHaveClass('sr-only');
-        // One or the other: the glyph on a phone, the word from md up.
-        expect(container.querySelector('.lucide-x')).toHaveClass('md:hidden');
-        expect(screen.getByText('Failure')).toHaveClass('hidden', 'md:inline');
+        expect(container.querySelector('.lucide-x')).toBeInTheDocument();
+        expect(screen.getByText('Failure')).not.toHaveClass('hidden');
+        expect(container.firstChild).toHaveClass('stamp', 'stamp-in');
     });
 
     // Normal is what a set is unless something happened. A word in the corner
@@ -23,10 +28,11 @@ describe('EffortMark', () => {
         const { container: tough } = render(<EffortMark effort="hard" />);
         const { container: room } = render(<EffortMark effort="easy" />);
         expect(tough.firstChild).toHaveClass('text-draft-ink');
-        expect(room.firstChild).toHaveClass('text-surge-ink');
+        expect(room.firstChild).toHaveClass('text-done-ink');
     });
 
-    // Last session's mark sits on a placeholder, and reads like one.
+    // Last session's mark sits on a placeholder, and reads like one: dashed,
+    // half-strength, and it does not land again.
     it('fades when it belongs to the number being offered', () => {
         const { container } = render(
             <EffortMark
@@ -34,7 +40,8 @@ describe('EffortMark', () => {
                 faint
             />
         );
-        expect(container.firstChild).toHaveClass('opacity-50');
+        expect(container.firstChild).toHaveClass('opacity-50', 'border-dashed');
+        expect(container.firstChild).not.toHaveClass('stamp-in');
     });
 
     it('stays out of the way of the field it sits on', () => {

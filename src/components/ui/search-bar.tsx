@@ -98,10 +98,10 @@ export function SearchBar({
                             return (
                                 <label
                                     key={option.value}
-                                    className={`lift font-display has-focus-visible:outline-pulse relative inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border-2 px-3 py-2 text-sm font-bold tracking-wide uppercase has-focus-visible:outline-3 has-focus-visible:outline-offset-2 ${
+                                    className={`lift font-display has-focus-visible:outline-accent relative inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 ${
                                         selected
-                                            ? 'border-pulse text-pulse'
-                                            : 'border-line text-muted hover:border-pulse hover:text-pulse'
+                                            ? 'border-ink bg-mark text-on-mark'
+                                            : 'border-line text-muted hover:border-accent hover:text-accent'
                                     }`}
                                 >
                                     <input

@@ -21,7 +21,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
 const emptyClass =
-    'border-line text-muted rounded-md border-2 border-dashed p-6 text-center text-sm';
+    'border-line text-muted rounded-md border border-dashed p-6 text-center text-sm';
 
 export default async function ProfilePage({
     params,
@@ -94,7 +94,7 @@ export default async function ProfilePage({
                         <p className="figure text-muted mt-2 flex flex-wrap gap-x-4 text-sm">
                             <Link
                                 href={`/profile/${id}/follows`}
-                                className="hover:text-pulse transition-colors"
+                                className="hover:text-accent transition-colors"
                             >
                                 {t('profile.followers', {
                                     count: user._count.followers,
@@ -102,7 +102,7 @@ export default async function ProfilePage({
                             </Link>
                             <Link
                                 href={`/profile/${id}/follows?tab=following`}
-                                className="hover:text-pulse transition-colors"
+                                className="hover:text-accent transition-colors"
                             >
                                 {t('profile.following', {
                                     count: user._count.following,

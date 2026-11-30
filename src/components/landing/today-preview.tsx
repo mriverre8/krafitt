@@ -3,6 +3,7 @@
 import { useT } from '@/i18n/use-t';
 import { isSetEnabled } from '@/lib/progress';
 import { ProgressLadder } from '@/components/ui/progress-ladder';
+import { WeekRail } from '@/components/ui/week-rail';
 import { WorkoutExercise } from '@/components/workout/workout-exercise';
 import {
     BENCH,
@@ -24,36 +25,23 @@ export function TodayPreview() {
 
     return (
         <div className="space-y-4">
-            <header className="border-line border-l-volt bg-surface space-y-5 rounded-md border border-l-[6px] p-5">
-                <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0">
-                        <p className="eyebrow text-muted truncate">
-                            {t('landing.demoRoutine')}
-                        </p>
-                        <p className="display text-ink mt-2 text-5xl sm:text-6xl">
-                            {t('landing.day1')}
-                        </p>
-                    </div>
-                    <p className="bg-volt text-on-volt figure grid shrink-0 place-items-center rounded-md px-3 py-2 leading-none">
-                        <span className="sr-only">
-                            {t('today.week', { week: WEEK, total: WEEKS })}
-                        </span>
-                        <span
-                            aria-hidden
-                            className="text-4xl"
-                        >
-                            {WEEK}
-                        </span>
-                        <span
-                            aria-hidden
-                            className="eyebrow mt-1 opacity-70"
-                        >
-                            / {WEEKS}
-                        </span>
-                    </p>
-                </div>
-
-                <div className="space-y-2">
+            <header className="border-line bg-surface shadow-sheet space-y-4 rounded-lg border p-5">
+                <p className="display text-ink text-[3.25rem] sm:text-6xl">
+                    {t('landing.day1')}
+                </p>
+                <p className="text-muted -mt-2 flex items-baseline justify-between gap-3 text-sm">
+                    <span className="truncate font-medium">
+                        {t('landing.demoRoutine')}
+                    </span>
+                    <span className="figure text-ink shrink-0">
+                        {t('today.week', { week: WEEK, total: WEEKS })}
+                    </span>
+                </p>
+                <WeekRail
+                    week={WEEK}
+                    weeks={WEEKS}
+                />
+                <div className="border-line space-y-2 border-t pt-4">
                     <ProgressLadder
                         done={done}
                         total={total}
@@ -68,6 +56,7 @@ export function TodayPreview() {
                     exercise={exercise}
                     logs={LOGGED}
                     previous={LAST_TIME}
+                    live={Object.keys(LOGGED).length}
                     isSetEnabled={(setIndex) =>
                         isSetEnabled([exercise], store, BENCH, setIndex)
                     }

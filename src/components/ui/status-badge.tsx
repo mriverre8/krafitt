@@ -8,10 +8,10 @@ import { CircleCheck, Flame } from 'lucide-react';
 /** The look of each status. Pending is the plain one: nothing is happening,
     and nothing is missing. */
 const looks = {
-    finished: 'border-surge text-surge border-2',
-    active: 'bg-volt text-on-volt',
-    pending: 'border-line text-muted border-2',
-    incomplete: 'border-line text-muted border-2 border-dashed',
+    finished: 'border-done-ink text-done-ink border',
+    active: 'bg-mark text-on-mark',
+    pending: 'border-line text-muted border',
+    incomplete: 'border-line text-muted border border-dashed',
 } satisfies Record<RoutineStatus, string>;
 
 /**

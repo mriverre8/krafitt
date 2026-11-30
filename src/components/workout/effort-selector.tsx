@@ -24,7 +24,7 @@ export function EffortSelector({
         <div
             role="radiogroup"
             aria-label={t('today.effortLabel', { n: name })}
-            className="slot-in border-line divide-line bg-surface2 flex h-12 w-full min-w-0 divide-x-2 overflow-hidden rounded-md border-2"
+            className="slot-in border-line divide-line bg-surface2 flex h-12 w-full min-w-0 divide-x overflow-hidden rounded-md border"
         >
             {EFFORTS.map((option) => {
                 const Icon = EFFORT_ICON[option];
