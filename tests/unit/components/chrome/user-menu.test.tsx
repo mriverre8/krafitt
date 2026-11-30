@@ -1,6 +1,12 @@
 import { UserMenu } from '@/components/chrome/user-menu';
 import { useModalStore } from '@/store/modal';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const refresh = vi.fn();
@@ -66,13 +72,13 @@ describe('UserMenu', () => {
         ]);
     });
 
-    it('closes itself on the way out to a page', () => {
+    it('closes itself on the way out to a page', async () => {
         const menu = openMenu();
         fireEvent.click(within(menu).getByRole('link', { name: 'Profile' }));
-        expect(menu).not.toBeInTheDocument();
+        await waitFor(() => expect(menu).not.toBeInTheDocument());
     });
 
-    it('opens settings for the account it belongs to, and closes', () => {
+    it('opens settings for the account it belongs to, and closes', async () => {
         const menu = openMenu({ image: 'https://example.test/ada.png' });
         fireEvent.click(within(menu).getByRole('button', { name: 'Settings' }));
 
@@ -84,7 +90,7 @@ describe('UserMenu', () => {
                 userImage: 'https://example.test/ada.png',
             },
         });
-        expect(menu).not.toBeInTheDocument();
+        await waitFor(() => expect(menu).not.toBeInTheDocument());
     });
 
     // Signing out is a click away from losing an unsaved workout, so it asks
