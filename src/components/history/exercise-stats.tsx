@@ -41,8 +41,8 @@ export function ExerciseStats({
     const latest = stats.volume.filter((row) => !row.partial).at(-1);
     const delta = latest?.against ? latest.kg - latest.against.kg : 0;
     const tone =
-        delta > 0 ? 'text-surge-ink' : delta < 0 ? 'text-danger' : 'text-muted';
-    const fill = delta > 0 ? 'bg-surge' : delta < 0 ? 'bg-danger' : 'bg-muted';
+        delta > 0 ? 'text-done-ink' : delta < 0 ? 'text-danger' : 'text-muted';
+    const fill = delta > 0 ? 'bg-done' : delta < 0 ? 'bg-danger' : 'bg-muted';
     const most = Math.max(latest?.kg ?? 0, latest?.against?.kg ?? 0);
 
     return (
@@ -87,7 +87,7 @@ export function ExerciseStats({
                                 <dd
                                     className={`mt-1 text-xs font-semibold ${
                                         stats.change > 0
-                                            ? 'text-surge-ink'
+                                            ? 'text-done-ink'
                                             : stats.change < 0
                                               ? 'text-danger'
                                               : 'text-muted'

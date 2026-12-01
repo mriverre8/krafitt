@@ -64,8 +64,8 @@ export function ExercisePreview({ exercise }: { exercise: ExerciseView }) {
                         >
                             <span className="min-w-0 flex-1">
                                 <span
-                                    className={`font-display text-[13px] leading-[1.2] font-bold tracking-[0.12em] uppercase md:text-[15px] ${
-                                        sub ? 'text-muted' : 'text-pulse'
+                                    className={`eyebrow ${
+                                        sub ? 'text-muted' : 'text-ink'
                                     }`}
                                 >
                                     {label}

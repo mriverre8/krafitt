@@ -187,8 +187,8 @@ export function EditModeBackButton({ fallback }: { fallback: string }) {
 }
 
 /** Set like the delete link it shares a line with, so the two read as one pair
-    of routine-level moves — pulse rather than danger: this one breaks nothing
-    that was saved. On the way out it turns surge, the green everything else in
+    of routine-level moves — accent rather than danger: this one breaks nothing
+    that was saved. On the way out it turns done, the green everything else in
     the app finishes on, because by then it is the button that closes the edit.
     Given classes it wears those instead, and the same rule holds: the page
     hands it one look for the way in and another for the way out. */
@@ -221,8 +221,8 @@ export function EditModeToggle({
                 given ??
                 `${toggleClass} ${
                     editing
-                        ? 'text-surge hover:text-surge/70'
-                        : 'text-muted hover:text-pulse'
+                        ? 'text-done hover:text-done/70'
+                        : 'text-muted hover:text-accent'
                 }`
             }
         >

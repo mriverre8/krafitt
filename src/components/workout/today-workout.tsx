@@ -22,10 +22,10 @@ import {
     type RoutineKind,
 } from '@/lib/progress';
 import {
+    cardLinkClass,
     doneClass,
     ghostClass,
     primaryClass,
-    secondaryActionClass,
     barClass,
 } from '@/lib/ui';
 import { HistoryLink } from '@/components/ui/history-link';
@@ -33,6 +33,7 @@ import Link from 'next/link';
 import { ExercisePreview } from '@/components/workout/exercise-preview';
 import { FinishWorkoutButton } from '@/components/workout/finish-workout-button';
 import { ProgressLadder } from '@/components/ui/progress-ladder';
+import { WeekRail } from '@/components/ui/week-rail';
 import { useSessionStore } from '@/store/session';
 import {
     ArrowLeftRight,
@@ -143,6 +144,18 @@ export function TodayWorkout(props: TodayWorkoutProps) {
     // A day done in full is behind us as it stands: the next fetch moves the
     // cursor past it, so there is nothing to finish, only to show.
     const done = started && complete;
+
+    // The set the day is waiting on: the first one, in plan order, that is
+    // open and still blank. It alone wears the highlighter, and when it is
+    // banked the stroke moves to the next.
+    const live = started
+        ? all.find(
+              ({ exerciseId, setIndex }) =>
+                  !isSetFilled(logs, exerciseId, setIndex) &&
+                  !isSetFilled(locked, exerciseId, setIndex) &&
+                  isSetEnabled(workout.exercises, logs, exerciseId, setIndex)
+          )
+        : undefined;
     // Only before starting or once done: a day under way is finished or called
     // off first.
     const idle = !started || done;
@@ -237,74 +250,67 @@ export function TodayWorkout(props: TodayWorkoutProps) {
         });
     }
 
+    const weekNote = single
+        ? t('today.run', { n: week })
+        : totalWeeks === null
+          ? t('today.weekOpen', { week })
+          : t('today.week', { week, total: totalWeeks });
+
     return (
         <div className="space-y-4">
-            {/* The card is the way to the plan it is training: the workout's
-                own page, or the routine's. Everything inside it is text, so
-                the whole card can be the link. */}
-            <header>
-                <Link
-                    href={
-                        single
-                            ? `/workouts/${routineId}`
-                            : `/routines/${routineId}`
-                    }
-                    className="border-line border-l-volt bg-surface lift hover:border-pulse block space-y-5 rounded-md border border-l-[6px] p-5"
-                >
-                    <div className="flex items-start justify-between gap-4">
-                        <div className="min-w-0">
-                            <p className="eyebrow text-muted truncate">
-                                {single
-                                    ? t('today.workoutEyebrow')
-                                    : routineName}
-                            </p>
-                            <h1 className="display text-ink mt-2 text-6xl">
-                                {workout.name}
-                            </h1>
-                        </div>
-                        <p className="bg-volt text-on-volt figure grid shrink-0 place-items-center rounded-md px-3 py-2 leading-none">
-                            <span className="sr-only">
-                                {single
-                                    ? t('today.run', { n: week })
-                                    : totalWeeks === null
-                                      ? t('today.weekOpen', { week })
-                                      : t('today.week', {
-                                            week,
-                                            total: totalWeeks,
-                                        })}
-                            </span>
-                            <span
-                                aria-hidden
-                                className="text-4xl"
-                            >
-                                {week}
-                            </span>
-                            <span
-                                aria-hidden
-                                className="eyebrow mt-1 opacity-70"
-                            >
-                                {single
-                                    ? t('today.runColumn')
-                                    : totalWeeks === null
-                                      ? t('progress.weekColumn')
-                                      : `/ ${totalWeeks}`}
-                            </span>
+            {/* The page head of the logbook: the day named large, the
+                routine and the week written in the margin under it, and the
+                way back to what was logged in the top corner, the way a log
+                page is dated. The whole sheet is the way to the plan it is
+                training: the day's name is the link, stretched over the sheet,
+                and the history link sits above that stretch. */}
+            <header className={`${cardLinkClass} relative space-y-4 p-5`}>
+                <div className="flex items-start justify-between gap-3">
+                    <h1 className="display text-ink min-w-0 text-[3.25rem] sm:text-6xl">
+                        <Link
+                            href={
+                                single
+                                    ? `/workouts/${routineId}`
+                                    : `/routines/${routineId}`
+                            }
+                            className="after:absolute after:inset-0 after:rounded-lg after:content-['']"
+                        >
+                            {workout.name}
+                        </Link>
+                    </h1>
+                    <HistoryLink
+                        routineId={routineId}
+                        day={day}
+                        className="text-ink hover:bg-surface2 relative z-10 -mt-1 -mr-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm font-semibold transition-colors"
+                    />
+                </div>
+                <p className="text-muted -mt-2 flex items-baseline justify-between gap-3 text-sm">
+                    <span className="truncate font-medium">
+                        {single ? t('today.workoutEyebrow') : routineName}
+                    </span>
+                    <span className="figure text-ink shrink-0">{weekNote}</span>
+                </p>
+
+                {!single && totalWeeks !== null && (
+                    <WeekRail
+                        week={week}
+                        weeks={totalWeeks}
+                    />
+                )}
+
+                {started && all.length > 0 && (
+                    <div className="border-line space-y-2 border-t pt-4">
+                        <ProgressLadder
+                            done={doneSets}
+                            total={all.length}
+                            label={sessionProgress}
+                            active
+                        />
+                        <p className="figure text-muted text-sm">
+                            {sessionProgress}
                         </p>
                     </div>
-
-                    {started && all.length > 0 && (
-                        <div className="space-y-2">
-                            <ProgressLadder
-                                done={doneSets}
-                                total={all.length}
-                                label={sessionProgress}
-                            />
-                            <p className="figure text-muted text-sm">
-                                {sessionProgress}
-                            </p>
-                        </div>
-                    )}
-                </Link>
+                )}
             </header>
 
             {/* What is trained, picked above the log and the sets: the day,
@@ -332,7 +338,7 @@ export function TodayWorkout(props: TodayWorkoutProps) {
                             {pendingDays > 0 && (
                                 <span
                                     aria-hidden
-                                    className="bg-volt text-on-volt absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.625rem] leading-none"
+                                    className="bg-mark text-on-mark ring-ink absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.625rem] leading-none ring-1"
                                 >
                                     {pendingDays}
                                 </span>
@@ -367,16 +373,8 @@ export function TodayWorkout(props: TodayWorkoutProps) {
                 </div>
             )}
 
-            {/* Between the day and the sets of it, where it reads as the way
-                to what came before. */}
-            <HistoryLink
-                routineId={routineId}
-                day={day}
-                className={secondaryActionClass}
-            />
-
             {workout.exercises.length === 0 && (
-                <p className="border-line text-muted rounded-md border-2 border-dashed p-6 text-center text-sm">
+                <p className="border-line text-muted rounded-md border border-dashed p-6 text-center text-sm">
                     {t('today.noExercises')}
                 </p>
             )}
@@ -403,6 +401,11 @@ export function TodayWorkout(props: TodayWorkoutProps) {
                             exercise={exercise}
                             logs={logs[exercise.id] ?? {}}
                             previous={previous[exercise.id] ?? {}}
+                            live={
+                                live?.exerciseId === exercise.id
+                                    ? live.setIndex
+                                    : undefined
+                            }
                             isSetEnabled={(setIndex) =>
                                 !pending &&
                                 !done &&

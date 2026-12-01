@@ -1,5 +1,5 @@
 import { ExerciseNameField } from '@/components/workout/exercise-name-field';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -29,6 +29,16 @@ const options = () =>
     screen.queryAllByRole('option').map((option) => option.textContent);
 
 describe('ExerciseNameField', () => {
+    // It grows out of the field like a menu: at rest on the first frame,
+    // open on the next.
+    it('opens the list from rest, the way a menu does', async () => {
+        render(<Field suggestions={['Dips']} />);
+        fireEvent.focus(field());
+        const list = screen.getByRole('listbox');
+        expect(list).toHaveClass('t-dropdown');
+        await waitFor(() => expect(list).toHaveClass('is-open'));
+    });
+
     it('opens the list when the field is focused', () => {
         render(<Field suggestions={['Dips', 'Row']} />);
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument();

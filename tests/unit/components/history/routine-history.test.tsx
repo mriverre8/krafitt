@@ -113,9 +113,9 @@ describe('RoutineHistory', () => {
 
     it('marks the day being trained, and the weeks already banked', () => {
         render(<RoutineHistory {...base} />);
-        expect(weekHead('Week 1')).toHaveClass('border-b-surge');
+        expect(weekHead('Week 1')).toHaveClass('border-b-done');
         expect(weekHead('Week 2')).toHaveClass('border-b-line');
-        expect(weekHead('Week 3')).toHaveClass('border-b-volt');
+        expect(weekHead('Week 3')).toHaveClass('border-b-mark');
     });
 
     // The verdict is judged against the last week that set was logged, so the
@@ -136,8 +136,8 @@ describe('RoutineHistory', () => {
     it('prints the verdict into the numbers themselves', () => {
         render(<RoutineHistory {...base} />);
         const up = numberParts(weekCell('Week 2', 0));
-        expect(up.weight).toHaveClass('text-surge-ink');
-        expect(up.reps).toHaveClass('text-surge-ink');
+        expect(up.weight).toHaveClass('text-done-ink');
+        expect(up.reps).toHaveClass('text-done-ink');
 
         const first = numberParts(weekCell('Week 1', 0));
         expect(first.weight).toHaveClass('text-ink');

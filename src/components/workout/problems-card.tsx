@@ -22,7 +22,7 @@ export function ProblemsCard({
 }) {
     const t = useT();
     return (
-        <div className={`${cardClass} border-l-danger ${className}`}>
+        <div className={`${cardClass} border-danger! ${className}`}>
             <div className="text-danger flex items-center gap-2">
                 <TriangleAlert
                     size={16}
@@ -38,7 +38,7 @@ export function ProblemsCard({
                     type="button"
                     onClick={onToggle}
                     aria-pressed={highlight}
-                    className={`${labelClass} hover:text-pulse ml-auto shrink-0 py-1 transition-colors`}
+                    className={`${labelClass} hover:text-accent ml-auto shrink-0 py-1 transition-colors`}
                 >
                     {t(
                         highlight

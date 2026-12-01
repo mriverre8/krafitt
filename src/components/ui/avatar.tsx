@@ -36,7 +36,7 @@ export function Avatar({
     return (
         <span
             aria-hidden
-            className={`${shared} bg-volt text-on-volt display grid place-items-center leading-none`}
+            className={`${shared} bg-mark text-on-mark display grid place-items-center leading-none`}
         >
             {initials}
         </span>

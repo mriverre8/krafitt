@@ -147,7 +147,7 @@ export function SendRoutineModal({
                         type="checkbox"
                         checked={addMe}
                         onChange={(event) => setAddMe(event.target.checked)}
-                        className="accent-pulse size-4"
+                        className="accent-accent size-4"
                     />
                     {t('routine.sendAddMe')}
                 </label>

@@ -6,12 +6,18 @@ import { iconButtonClass } from '@/lib/ui';
 import { showModal } from '@/store/modal';
 import { CalendarDays, ClipboardList, Settings, Zap } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Wordmark } from '@/components/ui/wordmark';
 import { UserMenu } from '@/components/chrome/user-menu';
 
-const linkClass =
-    'flex items-center gap-1.5 font-display text-sm md:text-base font-bold uppercase tracking-wide ' +
-    'text-muted transition-colors hover:text-pulse';
+/** A page you can be on. The one you are on wears the highlighter, the way a
+    day is marked in the logbook; the rest are muted until pointed at. */
+const linkClass = (active: boolean) =>
+    'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-display text-sm font-semibold ' +
+    'transition-colors ' +
+    (active
+        ? 'bg-mark text-on-mark'
+        : 'text-muted hover:bg-surface2 hover:text-ink');
 
 export function NavBar({
     userId,
@@ -26,6 +32,7 @@ export function NavBar({
 }) {
     const t = useT();
     const signedIn = userId !== null && userName !== null;
+    const pathname = usePathname();
 
     return (
         <nav className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
@@ -34,15 +41,16 @@ export function NavBar({
                 aria-label="Krafitt"
                 className="text-ink"
             >
-                <Wordmark className="text-3xl" />
+                <Wordmark className="text-[1.75rem]" />
             </Link>
 
             <div className="flex items-center gap-3">
                 {signedIn && (
-                    <div className="hidden items-center gap-3 md:flex">
+                    <div className="hidden items-center gap-1 md:flex">
                         <Link
                             href="/"
-                            className={linkClass}
+                            aria-current={pathname === '/' ? 'page' : undefined}
+                            className={linkClass(pathname === '/')}
                         >
                             <CalendarDays
                                 size={14}
@@ -52,7 +60,14 @@ export function NavBar({
                         </Link>
                         <Link
                             href="/workouts"
-                            className={linkClass}
+                            aria-current={
+                                pathname.startsWith('/workouts')
+                                    ? 'page'
+                                    : undefined
+                            }
+                            className={linkClass(
+                                pathname.startsWith('/workouts')
+                            )}
                         >
                             <Zap
                                 size={14}
@@ -62,7 +77,14 @@ export function NavBar({
                         </Link>
                         <Link
                             href="/routines"
-                            className={linkClass}
+                            aria-current={
+                                pathname.startsWith('/routines')
+                                    ? 'page'
+                                    : undefined
+                            }
+                            className={linkClass(
+                                pathname.startsWith('/routines')
+                            )}
                         >
                             <ClipboardList
                                 size={14}

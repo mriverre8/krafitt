@@ -1,7 +1,7 @@
 import { BackBar, Bar, Line, Skeleton } from '@/components/ui/skeleton';
 
-// `.markdown` (globals.css): 26.4px lines, 1.1em between blocks, and 2.25rem
-// over each 28px section heading.
+// `.markdown` (globals.css): 26.4px lines, 1.1em between blocks, and 2.5rem
+// over each 32px section heading.
 function Paragraph() {
     return (
         <div className="mt-[17.6px]">
@@ -21,7 +21,7 @@ export default function Loading() {
         <Skeleton>
             <div>
                 <BackBar />
-                <Bar className="mt-5 h-[43.2px] w-3/4 md:h-13.5" />
+                <Bar className="mt-5 h-[44.2px] w-3/4 md:h-[55.2px]" />
             </div>
 
             <div className="max-w-[68ch]">
@@ -32,7 +32,7 @@ export default function Loading() {
                 <Paragraph />
                 {[0, 1].map((section) => (
                     <div key={section}>
-                        <Bar className="mt-9 h-7 w-1/2" />
+                        <Bar className="mt-10 h-8 w-1/2" />
                         <Paragraph />
                     </div>
                 ))}

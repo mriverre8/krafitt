@@ -47,17 +47,17 @@ export default async function RoutineProgressPage({
                     fallback={`${sectionOf(routine.kind)}/${routine.id}`}
                 />
                 <h1 className="mt-5">
-                    <span className="eyebrow text-muted block">
-                        {routine.name}
-                    </span>
-                    <span className="display mt-1 block text-6xl">
+                    <span className="display block text-6xl">
                         {t('progress.title')}
+                    </span>
+                    <span className="text-muted mt-2 block text-sm font-medium">
+                        {routine.name}
                     </span>
                 </h1>
             </header>
 
             {routine.workouts.length === 0 ? (
-                <p className="border-line text-muted rounded-md border-2 border-dashed p-6 text-center text-sm">
+                <p className="border-line text-muted rounded-md border border-dashed p-6 text-center text-sm">
                     {t('routine.noWorkouts')}
                 </p>
             ) : (

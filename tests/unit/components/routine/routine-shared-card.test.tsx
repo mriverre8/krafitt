@@ -36,7 +36,12 @@ describe('RoutineSharedCard', () => {
     it('carries no state badge, whatever the routine is doing', () => {
         render(<RoutineSharedCard {...props} />);
 
-        for (const state of ['In progress', 'Pending', 'Incomplete', 'Finished']) {
+        for (const state of [
+            'In progress',
+            'Pending',
+            'Incomplete',
+            'Finished',
+        ]) {
             expect(screen.queryByText(state)).not.toBeInTheDocument();
         }
     });

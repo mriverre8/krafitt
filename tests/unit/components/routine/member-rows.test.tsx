@@ -2,11 +2,7 @@ import { MemberRows } from '@/components/routine/member-rows';
 import { cancelRoutineInvite, removeRoutineMember } from '@/app/actions';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-    acceptConfirm,
-    declineConfirm,
-    withModals,
-} from '../../setup-helpers';
+import { acceptConfirm, declineConfirm, withModals } from '../../setup-helpers';
 
 // A server component: it reads the locale off the request, which no test has.
 vi.mock('@/i18n/server', async () => {

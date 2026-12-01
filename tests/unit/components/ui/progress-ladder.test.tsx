@@ -17,7 +17,26 @@ describe('ProgressLadder', () => {
         ).toBeInTheDocument();
     });
 
-    it('fills the done segments and outlines the next one', () => {
+    it('inks the done segments and highlights the next one when under way', () => {
+        const { container } = render(
+            <ProgressLadder
+                done={2}
+                total={4}
+                label="2/4"
+                active
+            />
+        );
+        const segments = [...container.querySelectorAll('span')];
+        expect(
+            segments.slice(0, 2).every((s) => s.className.includes('bg-ink'))
+        ).toBe(true);
+        expect(segments[2].className).toContain('bg-mark');
+        expect(segments[3].className).toContain('bg-surface2');
+    });
+
+    // Yellow says "now": a routine that is not being trained marks nothing
+    // past what is done.
+    it('leaves the next step blank for something not under way', () => {
         const { container } = render(
             <ProgressLadder
                 done={2}
@@ -25,12 +44,10 @@ describe('ProgressLadder', () => {
                 label="2/4"
             />
         );
-        const segments = [...container.querySelectorAll('span')];
-        expect(
-            segments.slice(0, 2).every((s) => s.className.includes('bg-volt'))
-        ).toBe(true);
-        expect(segments[2].className).toContain('ring-pulse');
-        expect(segments[3].className).toContain('bg-surface2');
+        const next = container.querySelectorAll('span')[2];
+        expect(next.className).not.toContain('bg-mark');
+        expect(next.className).not.toContain('ring');
+        expect(next.className).toContain('bg-surface2');
     });
 
     it('never fills past the end of the routine', () => {
@@ -42,7 +59,7 @@ describe('ProgressLadder', () => {
             />
         );
         const segments = [...container.querySelectorAll('span')];
-        expect(segments.every((s) => s.className.includes('bg-volt'))).toBe(
+        expect(segments.every((s) => s.className.includes('bg-ink'))).toBe(
             true
         );
     });

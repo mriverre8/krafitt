@@ -47,6 +47,7 @@ import {
     secondaryActionClass,
     startActionClass,
     stopActionClass,
+    pairClass,
 } from '@/lib/ui';
 import {
     isRoutineComplete,
@@ -115,7 +116,7 @@ export default async function WorkoutPage({
                     <EditModeBackButton fallback="/workouts" />
                     <h1 className="display mt-5 text-6xl">{workout.name}</h1>
                     <div className="mt-2 flex items-center justify-between gap-3">
-                        <p className="eyebrow text-muted min-w-0">
+                        <p className="text-muted min-w-0 text-sm font-medium">
                             {owner
                                 ? // Whether it is out there is the owner's to
                                   // read off the same line as the rest: anyone
@@ -233,11 +234,11 @@ export default async function WorkoutPage({
                         rather than by wearing a badge — and it is the one time
                         nothing here can be edited. */}
                     {owner && (
-                        <div className="flex flex-col gap-3">
+                        <div className="flex flex-wrap gap-2">
                             {!inProgress && (
                                 <EditModeToggle
-                                    className={secondaryActionClass}
-                                    editingClassName={doneActionClass}
+                                    className={`${secondaryActionClass} ${pairClass}`}
+                                    editingClassName={`${doneActionClass} ${pairClass}`}
                                 />
                             )}
                             <WhenNotEditing>
@@ -245,7 +246,7 @@ export default async function WorkoutPage({
                                     (inProgress || workout.cursor > 0) && (
                                         <HistoryLink
                                             routineId={workout.id}
-                                            className={secondaryActionClass}
+                                            className={`${secondaryActionClass} ${pairClass}`}
                                         />
                                     )}
                                 {complete &&
@@ -306,7 +307,7 @@ export default async function WorkoutPage({
                         much. */}
                     {owner && complete && !inProgress && (
                         <WhenEditing>
-                            <p className="text-pulse flex items-center gap-2 text-sm font-semibold">
+                            <p className="text-done-ink flex items-center gap-2 text-sm font-semibold">
                                 <CircleCheck
                                     size={16}
                                     aria-hidden

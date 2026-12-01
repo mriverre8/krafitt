@@ -13,11 +13,11 @@ export default function Loading() {
             <div>
                 <BackBar />
                 <div className="mt-5">
-                    <Bar className={`w-40 ${eyebrowLine}`} />
                     <Copy
                         k="members.title"
-                        className="display mt-1 text-6xl"
+                        className="display text-6xl"
                     />
+                    <Bar className="mt-2 h-5 w-40" />
                 </div>
                 <Copy
                     k="members.subtitle"

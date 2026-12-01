@@ -28,13 +28,13 @@ export function WorkoutCard({
         <Link
             href={`/workouts/${id}`}
             className={`${cardLinkClass} block ${
-                status === 'active' ? 'border-l-volt border-l-[6px]' : ''
+                status === 'active' ? 'border-ink!' : ''
             }`}
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <p className="display truncate text-3xl">{name}</p>
-                    <p className="eyebrow text-muted mt-1.5">
+                    <p className="text-muted mt-1 text-sm">
                         {t('workouts.meta', { exercises, times })}
                     </p>
                 </div>

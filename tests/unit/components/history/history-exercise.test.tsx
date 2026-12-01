@@ -142,7 +142,7 @@ describe('HistoryExercise', () => {
                 mark: cell.querySelector('svg')!.getAttribute('class'),
             };
         };
-        const green = expect.stringContaining('text-surge-ink');
+        const green = expect.stringContaining('text-done-ink');
         const ink = expect.stringContaining('text-ink');
 
         // Nothing to beat the first time the set appears.
@@ -206,7 +206,7 @@ describe('HistoryExercise', () => {
 
         const [, back, more] = screen.getAllByRole('cell');
         expect(back.querySelector('svg')!.getAttribute('class')).toContain(
-            'text-surge-ink'
+            'text-done-ink'
         );
         // The reps carried that one: no mark needed.
         expect(more.querySelector('svg')).toBeNull();

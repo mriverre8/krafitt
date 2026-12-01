@@ -10,7 +10,7 @@ const footButtonClass =
     'eyebrow flex min-h-10 md:min-h-9 shrink-0 items-center gap-1 rounded-md px-1 whitespace-nowrap md:px-1.5 ' +
     'transition-colors hover:bg-surface2 disabled:pointer-events-none disabled:opacity-30';
 const quietFootClass =
-    'min-w-10 md:min-w-9 justify-center text-muted hover:text-pulse';
+    'min-w-10 md:min-w-9 justify-center text-muted hover:text-accent';
 /** Where the foot is too narrow for four labels — a 360px phone, or a
     language with longer words — the three that carry an icon of their own keep
     just the icon. Their aria-labels say the rest. */
@@ -54,7 +54,7 @@ export function ExerciseFoot({
                     n: nextSet,
                     exercise: exerciseNumber,
                 })}
-                className={`${footButtonClass} text-pulse hover:text-pulse/70 flex-1 justify-start`}
+                className={`${footButtonClass} text-accent hover:text-accent/70 flex-1 justify-start`}
             >
                 <SquarePlus
                     size={14}

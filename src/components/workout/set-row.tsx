@@ -1,6 +1,6 @@
 'use client';
 
-import { useT } from '@/i18n/use-t';
+import { useLocale, useT } from '@/i18n/use-t';
 import {
     DEFAULT_EFFORT,
     type Effort,
@@ -39,6 +39,7 @@ export function SetRow({
     sub,
     repMode = 'range',
     enabled,
+    live = false,
     saved,
     previous,
     onSave,
@@ -55,6 +56,10 @@ export function SetRow({
     /** How the set counts: a timed set asks for seconds instead of reps. */
     repMode?: string;
     enabled: boolean;
+    /** The one set the whole day is waiting on: it wears the highlighter.
+        Other sets can be open too (each exercise has its next one), but only
+        one is "now". */
+    live?: boolean;
     saved?: SetValue;
     previous?: PreviousValue;
     onSave: (weight: number, reps: number, effort: Effort) => void;
@@ -74,6 +79,8 @@ export function SetRow({
     // that is only worth asking once the set is over. The second one banks it.
     const [asking, setAsking] = useState(false);
     const [picked, setPicked] = useState<Effort | null>(null);
+    // Banked here, now — not loaded banked. Only then does the stamp land.
+    const [banked, setBanked] = useState(false);
 
     const parsedWeight = Number(weight);
     const parsedReps = Number.parseInt(reps, 10);
@@ -99,6 +106,22 @@ export function SetRow({
     // set reopened only to look at its mark is still the set that was banked.
     const done = !!saved && !changed;
 
+    // What this set gained or lost on the last time it came round, once it is
+    // banked. Bodyweight on either side has no kilos to compare.
+    const locale = useLocale();
+    const signed = new Intl.NumberFormat(locale, {
+        signDisplay: 'exceptZero',
+        maximumFractionDigits: 2,
+    });
+    const weightDelta =
+        done && saved && previous && saved.weight !== 0 && previous.weight !== 0
+            ? saved.weight - previous.weight
+            : 0;
+    const repsDelta =
+        done && saved && previous && !isTimed(repMode)
+            ? saved.reps - previous.reps
+            : 0;
+
     const drop = useCallback(() => {
         setAsking(false);
         setPicked(null);
@@ -119,6 +142,7 @@ export function SetRow({
     function press() {
         if (!asking) return setAsking(true);
         onSave(parsedWeight, parsedReps, effort);
+        setBanked(true);
         // The boxes show what was banked, not what was typed: `6.` goes as 6.
         setDraft({ weight: String(parsedWeight), reps: String(parsedReps) });
         drop();
@@ -130,13 +154,20 @@ export function SetRow({
             onKeyDown={(event) => {
                 if (event.key === 'Escape' && asking) drop();
             }}
-            className={`flex items-center gap-3 border-l-4 pl-3 transition-colors ${
-                done ? 'border-surge' : enabled ? 'border-volt' : 'border-line'
+            data-live={live && enabled && !done ? '' : undefined}
+            className={`set-row -mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5 md:gap-3 ${
+                live && enabled && !done ? 'set-live' : ''
             }`}
         >
             <span
-                className={`figure w-6.5 shrink-0 md:w-9 ${sub ? 'text-sm' : 'text-xl'} ${
-                    done ? 'text-surge' : enabled ? 'text-ink' : 'text-muted'
+                className={`figure grid h-9 w-8 shrink-0 place-items-center rounded-md md:w-10 ${sub ? 'text-sm' : 'text-xl'} ${
+                    done
+                        ? 'text-muted'
+                        : enabled
+                          ? live
+                              ? 'bg-mark text-on-mark'
+                              : 'text-ink'
+                          : 'text-muted'
                 }`}
             >
                 <span className="sr-only">{t('today.set', { n: number })}</span>
@@ -169,11 +200,38 @@ export function SetRow({
                                         reps,
                                     })
                                 }
-                                className={`${inputClass} figure h-12 text-center text-lg`}
+                                className={`${inputClass} figure h-12 text-center text-lg ${
+                                    enabled && !done ? 'bg-surface!' : ''
+                                }`}
                             />
-                            {weight !== '' && Number(weight) === 0 && (
+                            {weight !== '' && Number(weight) === 0 ? (
                                 <BoxNote>{t('today.bodyweight')}</BoxNote>
+                            ) : (
+                                weightDelta !== 0 && (
+                                    <BoxNote
+                                        tone={weightDelta > 0 ? 'up' : 'down'}
+                                    >
+                                        {`${signed.format(weightDelta)} ${t('today.kg')}`}
+                                    </BoxNote>
+                                )
                             )}
+                            {/* Last time in pencil, under the number being
+                                written in ink: the placeholder said it while
+                                the box was empty, and typing must not take it
+                                away. */}
+                            {!done &&
+                                weight !== '' &&
+                                Number(weight) !== 0 &&
+                                previous && (
+                                    <BoxNote>
+                                        {t('today.was', {
+                                            value:
+                                                previous.weight === 0
+                                                    ? t('today.bodyweight')
+                                                    : `${previous.weight} ${t('today.kg')}`,
+                                        })}
+                                    </BoxNote>
+                                )}
                         </div>
                         <div className="note-box relative w-full min-w-0">
                             <input
@@ -200,11 +258,39 @@ export function SetRow({
                                             .slice(0, REPS.digits),
                                     })
                                 }
-                                className={`${inputClass} figure h-12 text-center text-lg`}
+                                className={`${inputClass} figure h-12 text-center text-lg ${
+                                    enabled && !done ? 'bg-surface!' : ''
+                                }`}
                             />
                             {isTimed(repMode) && <MinutesHint seconds={reps} />}
+                            {repsDelta !== 0 && (
+                                <BoxNote tone={repsDelta > 0 ? 'up' : 'down'}>
+                                    {signed
+                                        .format(repsDelta)
+                                        .replace(/\d+/, (n) =>
+                                            t('today.setPlanFixed', {
+                                                reps: Number(n),
+                                            })
+                                        )}
+                                </BoxNote>
+                            )}
+                            {!done &&
+                                !isTimed(repMode) &&
+                                reps !== '' &&
+                                previous && (
+                                    <BoxNote>
+                                        {t('today.was', {
+                                            value: t('today.setPlanFixed', {
+                                                reps: previous.reps,
+                                            }),
+                                        })}
+                                    </BoxNote>
+                                )}
                             {done && saved?.effort ? (
-                                <EffortMark effort={saved.effort} />
+                                <EffortMark
+                                    effort={saved.effort}
+                                    landing={banked}
+                                />
                             ) : !reps && previous?.effort ? (
                                 <EffortMark
                                     effort={previous.effort}
@@ -228,8 +314,8 @@ export function SetRow({
                     enabled ? '' : 'opacity-30'
                 } ${
                     done
-                        ? 'bg-surge text-on-surge'
-                        : 'charged bg-volt text-on-volt hover:bg-volt2 disabled:bg-surface2 disabled:text-muted'
+                        ? 'border-line bg-surface2 text-done-ink border'
+                        : 'charged bg-ink text-bg hover:bg-ink/85 disabled:bg-surface2 disabled:text-muted'
                 }`}
             >
                 <Icon

@@ -75,7 +75,7 @@ export function RoutineOptions({
     return (
         <Dropdown
             label={t('routine.options')}
-            className={`${labelClass} hover:text-pulse flex shrink-0 items-center gap-1.5 py-1 transition-colors`}
+            className={`${labelClass} hover:text-accent flex shrink-0 items-center gap-1.5 py-1 transition-colors`}
             icon={
                 <>
                     <Ellipsis

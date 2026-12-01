@@ -53,7 +53,7 @@ export function TechniqueField({
                 set: setLabel,
             })}
             align="left"
-            className={`eyebrow hover:text-pulse -my-3 flex min-h-11 items-center gap-1 rounded-md px-1 transition-colors md:-my-2 md:min-h-9 ${
+            className={`eyebrow hover:text-accent -my-3 flex min-h-11 items-center gap-1 rounded-md px-1 transition-colors md:-my-2 md:min-h-9 ${
                 wrong && !writing
                     ? 'text-danger'
                     : named === null
@@ -94,7 +94,7 @@ export function TechniqueField({
                                 close();
                             }}
                             aria-pressed={!writing && technique === preset}
-                            className={`${menuItemClass} aria-pressed:text-pulse`}
+                            className={`${menuItemClass} aria-pressed:text-accent`}
                         >
                             {preset}
                             {!writing && technique === preset && (
@@ -113,7 +113,7 @@ export function TechniqueField({
                             if (!writing) onWrite(custom);
                         }}
                         aria-pressed={customPicked}
-                        className={`${menuItemClass} aria-pressed:text-pulse`}
+                        className={`${menuItemClass} aria-pressed:text-accent`}
                     >
                         <Type
                             size={14}

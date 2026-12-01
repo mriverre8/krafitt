@@ -1,9 +1,18 @@
 import { NavBar } from '@/components/chrome/nav-bar';
 import { useModalStore } from '@/store/modal';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ refresh: vi.fn() }),
+    usePathname: () => '/',
+}));
 vi.mock('@/lib/auth-client', () => ({
     authClient: { signOut: vi.fn().mockResolvedValue(undefined) },
 }));
@@ -123,7 +132,7 @@ describe('NavBar', () => {
         ]);
     });
 
-    it('opens the settings modal from the user menu, and closes the menu', () => {
+    it('opens the settings modal from the user menu, and closes the menu', async () => {
         render(
             <NavBar
                 userId="u1"
@@ -139,7 +148,7 @@ describe('NavBar', () => {
             kind: 'settings',
             props: { theme: 'dark', userName: 'Ada', userImage: null },
         });
-        expect(menu).not.toBeInTheDocument();
+        await waitFor(() => expect(menu).not.toBeInTheDocument());
     });
 
     // Signing out is a click away from losing an unsaved workout, so it asks.

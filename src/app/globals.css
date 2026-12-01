@@ -8,83 +8,83 @@
    the app has no browser chrome of its own and gets a bottom bar instead. */
 @custom-variant standalone (@media (display-mode: standalone));
 
-/* One rule runs the whole palette: VOLT fills, PULSE speaks.
-   Volt is a torch orange — the heat of effort — and it only ever works as a
-   filled surface under dark ink; as text it sits at 2.9:1 on the light
-   background. So every accent that has to be *read* — links, focus rings,
-   errors, hover — is pulse, a cold blue that clears 4.5:1 in both themes and
-   sits opposite volt on the wheel, so the two never blur together.
-   Surge (green) is reserved for a set you already own, and nothing else.
-   Draft (yellow) is the one "not finished with this yet" colour: a day you
+/* The palette is a training logbook's: ruled paper, ink, a highlighter and a
+   red pen. One rule runs it — MARK fills, ACCENT speaks.
+   Mark is the highlighter: it only ever sits *behind* ink (today, the set
+   being logged, a record), never as text — yellow type is unreadable on
+   paper. Everything that has to be read as a colour — links, focus rings,
+   the field being typed in — is accent, the blue of a ballpoint.
+   Done (green) is a set you already own and a number that went up.
+   Danger is the red pen: down, missed, gone.
+   Draft (orange) is the one "not finished with this yet" colour: a day you
    have edited and not saved, and the set that was a grind. It is never text
    on the page's own background — only a rule, or a fill with --on-draft. */
 :root {
-  --bg: #f7f5f2;
+  --bg: #f7f8f6;
   --surface: #ffffff;
-  --surface-2: #efeae3;
-  --line: #ddd6cb;
-  --ink: #14161a;
-  --muted: #5a5f68;
+  --surface-2: #eceff1;
+  --line: #d5dce1;
+  /* The ruling behind the page: the line colour, faint. */
+  --grid: color-mix(in oklab, #9fb2c2 20%, transparent);
+  --ink: #0f1720;
+  --muted: #55606c;
 
-  --volt: #ff6a00;
-  --volt-2: #e85d00;
-  --on-volt: #1a0a00;
+  --mark: #ffe14d;
+  --mark-2: #ffd60a;
+  --on-mark: #0f1720;
 
-  --pulse: #1d4ed8;
-  --on-pulse: #ffffff;
+  --accent: #1f5fd6;
+  --on-accent: #ffffff;
 
-  --surge: #0f7a4d;
-  --on-surge: #ffffff;
+  --done: #12804f;
+  --on-done: #ffffff;
 
-  --danger: #c01722;
+  --danger: #d1273c;
   --on-danger: #ffffff;
 
-  /* Gold rather than the darker goldenrod the other light-theme accents would
-     suggest: at that value yellow just reads brown against this background.
-     Kept clear of volt's red-orange so the rule never blurs into the filled
-     plate above it. */
-  --draft: #dca000;
-  --on-draft: #1a1200;
-  /* Draft and surge again, dark enough to be read as small type on a
-     light surface: the fills clear 1.9:1 and 4.5:1 there, which is a
-     label nobody can read and one that only just passes. The dark theme
-     has no such trouble and keeps the fill values. */
-  --draft-ink: #8a6200;
-  --surge-ink: #0d7046;
+  --draft: #f08a00;
+  --on-draft: #1a0e00;
+  /* Draft and done again, dark enough to be read as small type on a light
+     surface. The dark theme has no such trouble and keeps the fill values. */
+  --draft-ink: #9a5200;
+  --done-ink: #0d7046;
 
-  --glow: color-mix(in oklab, var(--volt) 18%, transparent);
+  /* Depth is a sheet lying on the page, not a glow: offset, soft, cool. */
+  --shadow-sheet: 0 1px 0 rgb(15 23 32 / 0.04), 0 6px 18px -12px rgb(15 23 32 / 0.28);
+  --shadow-lift: 0 2px 0 rgb(15 23 32 / 0.04), 0 14px 28px -16px rgb(15 23 32 / 0.38);
 }
 
-/* Near-black rather than graphite: the app is read under gym lighting with one
-   arm on a bar, and volt only detonates against something this dark. */
+/* Black-paper notebook and white gel ink: the gym at 6am, the phone at full
+   brightness. The highlighter stays the same highlighter. */
 .dark {
-  --bg: #0a0b0e;
-  --surface: #14161b;
-  --surface-2: #1d212a;
-  --line: #2c313c;
-  --ink: #f5f7fa;
-  --muted: #98a2b0;
+  --bg: #0c0e11;
+  --surface: #14171c;
+  --surface-2: #1c2027;
+  --line: #2a3039;
+  --grid: color-mix(in oklab, #8ea0b3 9%, transparent);
+  --ink: #f1f3f5;
+  --muted: #9aa4af;
 
-  --volt: #ff8a1f;
-  --volt-2: #ffa64d;
-  --on-volt: #1a0a00;
+  --mark: #ffe14d;
+  --mark-2: #fff07a;
+  --on-mark: #0f1720;
 
-  --pulse: #6f9bff;
-  --on-pulse: #060a18;
+  --accent: #7ea8ff;
+  --on-accent: #08101f;
 
-  --surge: #2ee08c;
-  --on-surge: #04160e;
+  --done: #3ddc97;
+  --on-done: #04160e;
 
-  --danger: #ff5c72;
+  --danger: #ff6474;
   --on-danger: #1a0508;
 
-  --draft: #ffd24d;
-  --on-draft: #1a1200;
-  /* No such trouble on this background: the fills read as type as they are. */
-  --draft-ink: #ffd24d;
-  --surge-ink: #2ee08c;
+  --draft: #ffa94d;
+  --on-draft: #1a0e00;
+  --draft-ink: #ffa94d;
+  --done-ink: #3ddc97;
 
-  --glow: color-mix(in oklab, var(--volt) 14%, transparent);
+  --shadow-sheet: 0 1px 0 rgb(0 0 0 / 0.4), 0 8px 20px -14px rgb(0 0 0 / 0.9);
+  --shadow-lift: 0 2px 0 rgb(0 0 0 / 0.4), 0 16px 30px -16px rgb(0 0 0 / 0.95);
 }
 
 @theme inline {
@@ -95,51 +95,50 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
 
-  --color-volt: var(--volt);
-  --color-volt2: var(--volt-2);
-  --color-on-volt: var(--on-volt);
-  --color-pulse: var(--pulse);
-  --color-on-pulse: var(--on-pulse);
-  --color-surge: var(--surge);
-  --color-on-surge: var(--on-surge);
+  --color-mark: var(--mark);
+  --color-mark2: var(--mark-2);
+  --color-on-mark: var(--on-mark);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-done: var(--done);
+  --color-on-done: var(--on-done);
   --color-danger: var(--danger);
   --color-on-danger: var(--on-danger);
   --color-draft: var(--draft);
   --color-on-draft: var(--on-draft);
   --color-draft-ink: var(--draft-ink);
-  --color-surge-ink: var(--surge-ink);
+  --color-done-ink: var(--done-ink);
 
-  --font-display: var(--font-barlow-condensed), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --shadow-sheet: var(--shadow-sheet);
+  --shadow-lift: var(--shadow-lift);
+
+  /* One family, two widths: Archivo's width axis does the work two faces
+     used to. Condensed for names and numbers, normal for everything read. */
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   font-family: var(--font-sans);
   background-color: var(--bg);
   color: var(--ink);
-  /* A single volt bloom behind the top of the page: the screen looks lit from
-     the CTA outwards instead of flat. Fixed, so it never scrolls or repaints. */
-  background-image: radial-gradient(
-    80rem 32rem at 50% -14rem,
-    var(--glow),
-    transparent 70%
-  );
-  background-attachment: fixed;
-  background-repeat: no-repeat;
+  caret-color: var(--accent);
+  /* Ruled paper: one faint line every 28px, felt rather than read. Sheets
+     (cards, fields) sit on it and cover it; the real ruling is inside them. */
+  background-image: linear-gradient(transparent 27px, var(--grid) 27px);
+  background-size: 100% 28px;
 }
 
 ::selection {
-  background-color: var(--volt);
-  color: var(--on-volt);
+  background-color: var(--mark);
+  color: var(--on-mark);
 }
 
 /* The standard properties, not ::-webkit-scrollbar: both are inherited, so one
    declaration on the root reaches every scroll container in the app — the page,
    the day rack, a dialog's overflow — with no per-element rules to keep in sync.
-   The thumb is --line, the same hairline every card is drawn with, on a
-   transparent track so the volt bloom behind the page shows through; both swap
-   with the theme for free. A browser too old for these keeps its native
-   scrollbar, which is the correct fallback. */
+   The thumb is --line, the same hairline every sheet is drawn with, on a
+   transparent track so the page's ruling shows through. */
 :root {
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
@@ -155,45 +154,48 @@ h3 {
   overflow-wrap: anywhere;
 }
 
-/* Condensed and heavy carries the athletic voice on its own: no italic, no
-   extra tracking. Reserved for names and numbers, never for labels. */
+/* Names and big numbers: Archivo pulled to its narrowest and heaviest, set in
+   the case the lifter typed them in. Condensed carries the athletic voice on
+   its own; no capitals shouting over it. */
 .display {
   font-family: var(--font-display);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: -0.015em;
-  line-height: 0.9;
+  font-stretch: 68%;
+  letter-spacing: -0.02em;
+  line-height: 0.92;
 }
 
-/* Weights and reps are data: same width per digit so columns line up. */
+/* Weights and reps are data: same width per digit so columns line up, a touch
+   narrow so a three-digit load fits a thumb-sized box. */
 .figure {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
+  font-weight: 650;
+  font-stretch: 88%;
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: -0.005em;
 }
 
-/* Small uppercase caption. The one place letterspacing earns its keep: at 11px
-   condensed caps are unreadable packed tight. */
+/* The column head of a logbook: wide and tracked, so 11px caps stay legible
+   at arm's length. A label, never a kicker above a heading. */
 .eyebrow {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 650;
+  font-stretch: 112%;
   font-size: 0.6875rem;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.09em;
   line-height: 1.2;
 }
 @media (width >= 48rem) {
   .eyebrow {
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
   }
 }
 
 /* The legal pages are the only long-form prose in the app, and the only place
    markup arrives as markdown rather than as components — so it is styled here
    by element instead of with utilities on tags that do not exist yet.
-   Held to ~68ch: the app's container is 48rem, which is close to 90 characters
-   of Barlow and too wide a measure to read a policy at. */
+   Held to ~68ch: the app's container is wider than a policy wants. */
 .markdown {
   max-inline-size: 68ch;
   line-height: 1.65;
@@ -204,27 +206,22 @@ h3 {
 .markdown h2 {
   font-family: var(--font-display);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: -0.01em;
+  font-stretch: 68%;
+  letter-spacing: -0.02em;
   line-height: 1;
-  font-size: 1.75rem;
-  margin-block-start: 2.25rem;
-  /* The same thick left rule every card in the app wears. */
-  border-left: 3px solid var(--volt);
-  padding-left: 0.6rem;
+  font-size: 2rem;
+  margin-block-start: 2.5rem;
 }
 .markdown h3 {
   font-family: var(--font-display);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
   font-size: 1.125rem;
   margin-block-start: 1.75rem;
 }
 .markdown a {
-  color: var(--pulse);
+  color: var(--accent);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
   /* A URL in a policy has no spaces to break at. */
   overflow-wrap: anywhere;
 }
@@ -245,15 +242,16 @@ h3 {
   overflow-wrap: anywhere;
 }
 
-/* One hover language for the whole app: a 2px lift plus a colour commitment.
-   Transform and colour only, so it stays off the layout and on the compositor. */
+/* One hover language for the whole app: a sheet lifts 2px off the page and
+   its shadow lengthens. Transform, shadow and colour only, so it stays off the
+   layout and on the compositor. */
 .lift {
   transition:
-    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 160ms ease-out,
-    border-color 160ms ease-out,
-    color 160ms ease-out,
-    background-color 160ms ease-out;
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms ease-out,
+    color 150ms ease-out,
+    background-color 150ms ease-out;
 }
 @media (hover: hover) {
   .lift:hover {
@@ -262,19 +260,66 @@ h3 {
 }
 /* Hover never carries meaning alone: touch gets the same feedback on press. */
 .lift:active {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.99);
 }
 
-/* Reserved for the primary action, which should look like it is plugged in.
-   Guarded on :disabled rather than left to a utility: this class is authored
-   after Tailwind's layers, so disabled:shadow-none would lose to it. */
+/* The primary action is a block of ink lying on the page: it carries the
+   sheet shadow, and lifts it on hover. Guarded on :disabled rather than left
+   to a utility: this class is authored after Tailwind's layers, so
+   disabled:shadow-none would lose to it. */
 .charged:not(:disabled) {
-  box-shadow: 0 6px 20px -10px var(--volt);
+  box-shadow: var(--shadow-sheet);
 }
 @media (hover: hover) {
   .charged:not(:disabled):hover {
-    box-shadow: 0 10px 28px -10px var(--volt);
+    box-shadow: var(--shadow-lift);
   }
+}
+
+/* The highlighter. A stroke of --mark laid behind ink, drawn left to right
+   the moment the element gets it — the set you are on, a record, today.
+   Painted as a background so it never shifts the text it sits under; the
+   stroke's ends are slightly ragged (two stacked gradients) so it reads as a
+   pen, not a selection. */
+@keyframes highlight-in {
+  from {
+    background-size: 0% 100%;
+  }
+}
+.highlight {
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--mark) 0%, transparent) 0,
+    var(--mark) 0.35em,
+    var(--mark) calc(100% - 0.35em),
+    color-mix(in oklab, var(--mark) 0%, transparent) 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  color: var(--on-mark);
+  animation: highlight-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* The set being logged: the same stroke laid wide and thin behind the whole
+   row, so the eye lands on it from across the gym. When the set is saved the
+   row loses the class and the next one draws its own — the highlighter moving
+   down the page. Thinner on black paper, where full-strength yellow would
+   turn the fields' edges muddy. */
+.set-live {
+  --live: color-mix(in oklab, var(--mark) 42%, transparent);
+  background-image: linear-gradient(
+    100deg,
+    transparent 0,
+    var(--live) 0.6rem,
+    var(--live) calc(100% - 0.6rem),
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  animation: highlight-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dark .set-live {
+  --live: color-mix(in oklab, var(--mark) 20%, transparent);
 }
 
 /* The two numbers hand their place over when a set is asked how it went. The
@@ -302,6 +347,12 @@ h3 {
 }
 .note-box:has(> input:disabled) > [data-note] {
   opacity: 0.3;
+}
+/* The effort stamp on a locked box goes out with it, at the field's own
+   disabled strength — over the stamp's own, so a faint one (last session's)
+   dims no further than a banked one. */
+.note-box:has(> input:disabled) > .stamp {
+  opacity: 0.35;
 }
 @keyframes note-in {
   from {
@@ -464,55 +515,53 @@ html:has(dialog[open]) {
   cursor: pointer;
 }
 
-/* Pulse, not volt: a volt hairline sits at 2.9:1 on the light background and
+/* Accent, not mark: a mark hairline sits at 2.9:1 on the light background and
    would be an invisible focus ring exactly where it matters most.
    .ruled opts out — see below. */
 :where(a, button, input, select, [tabindex]):not(.ruled):focus-visible {
-  outline: 3px solid var(--pulse);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
   border-radius: 2px;
 }
 
 /* A field drawn as a single rule rather than a box has nothing for a ring to
    sit around: the ring would draw the very rectangle the field exists to not
-   have. Its own rule turning pulse is the focus indicator instead.
+   have. Its own rule turning accent is the focus indicator instead.
    The opt-out has to live here, in the rule itself: everything in this file is
    unlayered and beats any utility, so focus:outline-none cannot reach it. */
 .ruled:focus {
   outline: none;
 }
 
-/* The landing page is the one screen with anchors in it, and the one screen
-   long enough for a section to arrive rather than just be there. Both are
-   motion, so both live behind the same preference.
-
-   The reveal is driven by the scroll position itself rather than by an
-   observer: no JS, and nothing to run on a browser that has not got it. The
-   range ends at `entry 60%` on purpose — anything already on screen when the
-   page loads is past the end of it and renders at the final state, so a
-   missing timeline can never leave a section invisible. */
+/* The landing page is the one screen with anchors in it. Scoped to it, the
+   same way the modal rule above is scoped to a page with a dialog open: left
+   global it would also catch the day rack's scrollIntoView, and animate a
+   control that is meant to answer a tap instantly. */
 @media (prefers-reduced-motion: no-preference) {
-  /* Scoped to the page that has anchors in it, the same way the modal rule
-     above is scoped to a page with a dialog open. Left global it would also
-     catch the day rack's scrollIntoView, and animate a control that is meant
-     to answer a tap instantly. */
   html:has([data-landing]) {
     scroll-behavior: smooth;
   }
-
-  @supports (animation-timeline: view()) {
-    .reveal {
-      animation: reveal-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 60%;
-    }
-  }
 }
 
-@keyframes reveal-in {
+/* The screen arrives once: the head of whatever screen just opened — the day
+   on Today, the headline on the landing — settles up into place, and the
+   highlighter on it draws as it lands. Once per navigation, for the page as
+   a whole — never a fade on every card as it scrolls in.
+
+   It is the skeleton that arrives (loading.tsx renders a role="status" box
+   in the page's place), never the page: the skeleton is swapped for the page
+   when the data lands, and if both arrived the screen would arrive twice. The
+   page simply takes the place the skeleton already settled into. */
+@keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(6px);
+    filter: blur(2px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main > [role='status']:first-child {
+    animation: page-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
@@ -527,5 +576,109 @@ html:has(dialog[open]) {
      toast would be gone before it could be read. */
   .toast-timer {
     animation-duration: var(--toast-ms) !important;
+  }
+}
+
+/* The effort stamp (components/workout/effort-mark.tsx): condensed caps in a
+   ruled frame, set square. Banked, it lands like a stamp does —
+   down from a little above, a touch too big, settling flat. */
+.stamp {
+  font-family: var(--font-display);
+  font-weight: 750;
+  font-stretch: 80%;
+  font-size: 0.6875rem;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px) scale(1.35);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.96);
+  }
+}
+.stamp-in {
+  animation: stamp-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Menu dropdown (transitions.dev): a menu grows out of the corner of the
+   trigger it hangs from, and on close settles back a touch and fades faster
+   than it came. components/ui/dropdown.tsx drives the classes. */
+:root {
+  --dropdown-open-dur: 250ms;
+  --dropdown-close-dur: 150ms;
+  --dropdown-pre-scale: 0.97;
+  --dropdown-closing-scale: 0.99;
+  --dropdown-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.t-dropdown {
+  transform-origin: top left;
+  transform: scale(var(--dropdown-pre-scale));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--dropdown-open-dur) var(--dropdown-ease),
+    opacity   var(--dropdown-open-dur) var(--dropdown-ease);
+  will-change: transform, opacity;
+}
+.t-dropdown[data-origin="top-right"]     { transform-origin: top right; }
+.t-dropdown[data-origin="top-center"]    { transform-origin: top center; }
+.t-dropdown[data-origin="bottom-left"]   { transform-origin: bottom left; }
+.t-dropdown[data-origin="bottom-center"] { transform-origin: bottom center; }
+.t-dropdown[data-origin="bottom-right"]  { transform-origin: bottom right; }
+
+.t-dropdown.is-open {
+  transform: scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+.t-dropdown.is-closing {
+  transform: scale(var(--dropdown-closing-scale));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--dropdown-close-dur) var(--dropdown-ease),
+    opacity   var(--dropdown-close-dur) var(--dropdown-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-dropdown { transition: none !important; }
+}
+
+/* The word under each answer of the effort picker (components/workout/
+   effort-selector.tsx). On a phone the four share the row with a glyph above
+   each, so the words are set condensed and small; from md up they sit beside
+   the glyph at the size of every other caption in the app. */
+.effort-word {
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-stretch: 70%;
+  font-size: 0.625rem;
+  line-height: 1.05;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  text-align: center;
+}
+/* The narrowest phones: a point smaller, and a two-word answer ("En
+   sobrava") may take two lines rather than lose its end. */
+@media (width < 22.5rem) {
+  .effort-word {
+    font-size: 0.5625rem;
+    font-stretch: 62%;
+    letter-spacing: -0.01em;
+    white-space: normal;
+  }
+}
+@media (width >= 48rem) {
+  .effort-word {
+    font-stretch: 112%;
+    line-height: 1.2;
+    font-size: 0.75rem;
+    letter-spacing: 0.09em;
   }
 }

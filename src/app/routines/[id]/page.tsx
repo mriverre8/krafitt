@@ -49,6 +49,7 @@ import {
     secondaryActionClass,
     startActionClass,
     stopActionClass,
+    pairClass,
 } from '@/lib/ui';
 import {
     isRoutineComplete,
@@ -130,7 +131,7 @@ export default async function RoutinePage({
                     <EditModeBackButton fallback="/routines" />
                     <h1 className="display mt-5 text-6xl">{routine.name}</h1>
                     <div className="mt-2 flex items-center justify-between gap-3">
-                        <p className="eyebrow text-muted min-w-0">
+                        <p className="text-muted min-w-0 text-sm font-medium">
                             {routine.durationWeeks === null
                                 ? t('routine.metaOpen', {
                                       days: routine.workouts.length,
@@ -254,7 +255,7 @@ export default async function RoutinePage({
                             />
                             {!complete && (
                                 <p
-                                    className={`${badgeClass} border-line text-muted border-2 border-dashed`}
+                                    className={`${badgeClass} border-line text-muted border border-dashed`}
                                 >
                                     {t('routines.incomplete')}
                                 </p>
@@ -262,7 +263,7 @@ export default async function RoutinePage({
                         </div>
                     ) : !complete ? (
                         <p
-                            className={`${badgeClass} border-line text-muted border-2 border-dashed`}
+                            className={`${badgeClass} border-line text-muted border border-dashed`}
                         >
                             {t('routines.incomplete')}
                         </p>
@@ -279,11 +280,11 @@ export default async function RoutinePage({
                         showHistory ||
                         showMainAction ||
                         showFinished) && (
-                        <div className="flex flex-col gap-3">
+                        <div className="flex flex-wrap gap-2">
                             {editable && (
                                 <EditModeToggle
-                                    className={secondaryActionClass}
-                                    editingClassName={doneActionClass}
+                                    className={`${secondaryActionClass} ${pairClass}`}
+                                    editingClassName={`${doneActionClass} ${pairClass}`}
                                 />
                             )}
                             <WhenNotEditing>
@@ -291,7 +292,7 @@ export default async function RoutinePage({
                                     <HistoryLink
                                         routineId={routine.id}
                                         day={historyDay}
-                                        className={secondaryActionClass}
+                                        className={`${secondaryActionClass} ${pairClass}`}
                                     />
                                 )}
                                 {showMainAction &&
@@ -360,7 +361,7 @@ export default async function RoutinePage({
                         editing — out of edit mode the button says as much. */}
                     {editable && complete && (
                         <WhenEditing>
-                            <p className="text-pulse flex items-center gap-2 text-sm font-semibold">
+                            <p className="text-done-ink flex items-center gap-2 text-sm font-semibold">
                                 <CircleCheck
                                     size={16}
                                     aria-hidden

@@ -12,8 +12,8 @@ export function EmptyState({ title, body }: { title: string; body: string }) {
     const t = useT();
 
     return (
-        <div className="border-line border-l-volt bg-surface rounded-md border border-l-[3px] p-8">
-            <span className="bg-volt text-on-volt grid h-11 w-11 place-items-center rounded-md">
+        <div className="border-line bg-surface shadow-sheet rounded-lg border p-6 sm:p-8">
+            <span className="highlight grid h-11 w-11 place-items-center rounded-md">
                 <Dumbbell
                     size={24}
                     aria-hidden

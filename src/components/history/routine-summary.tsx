@@ -5,7 +5,7 @@ import { EFFORT_FILL, EFFORT_ICON, EFFORT_WORD } from '@/lib/effort';
 import { PERIOD_WORDS, type Period } from '@/lib/period';
 import { EFFORTS } from '@/lib/progress';
 import { STALL_WEEKS, type RoutineStats } from '@/lib/stats';
-import { cardClass, labelClass } from '@/lib/ui';
+import { labelClass } from '@/lib/ui';
 
 /** The routine at a glance, above the day it is reading: how much of it was
     turned up for, how much was lifted, and how it felt. */
@@ -87,77 +87,86 @@ export function RoutineSummary({
         >
             <h2
                 id="routine-summary"
-                className={labelClass}
+                className="sr-only"
             >
                 {t('progress.stats.title')}
             </h2>
 
-            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {tiles.map((tile) => (
-                    <div
-                        key={tile.label}
-                        className={cardClass}
-                    >
-                        <dt className={labelClass}>{tile.label}</dt>
-                        <dd className="figure text-ink mt-1 text-3xl leading-none">
-                            {tile.value}
-                        </dd>
-                        <dd className="text-muted mt-1.5 text-xs">
-                            {tile.detail}
-                        </dd>
-                    </div>
-                ))}
-            </dl>
+            {/* One ruled sheet, not six cards: a ledger page whose cells are
+                split by hairlines (the 1px gap shows the rule colour through),
+                so the figures line up like columns in a logbook. */}
+            <div className="border-line bg-surface shadow-sheet overflow-hidden rounded-lg border">
+                <dl className="divide-line divide-y">
+                    {tiles.map((tile) => (
+                        <div
+                            key={tile.label}
+                            className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 px-4 py-3"
+                        >
+                            <dt className="text-ink text-sm font-semibold">
+                                {tile.label}
+                            </dt>
+                            <dd className="figure text-ink row-span-2 self-center text-2xl leading-none">
+                                {tile.value}
+                            </dd>
+                            <dd className="text-muted text-xs">
+                                {tile.detail}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
 
-            {sets > 0 && (
-                <div className={`${cardClass} space-y-2.5`}>
-                    <h3 className={labelClass}>{t('progress.stats.effort')}</h3>
-                    <div
-                        aria-hidden
-                        className="flex h-3 gap-0.5 overflow-hidden rounded-sm"
-                    >
-                        {EFFORTS.map(
-                            (effort) =>
-                                stats.efforts[effort] > 0 && (
-                                    <span
-                                        key={effort}
-                                        className={EFFORT_FILL[effort]}
-                                        style={{
-                                            flexGrow: stats.efforts[effort],
-                                        }}
-                                    />
-                                )
-                        )}
-                    </div>
-                    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                        {EFFORTS.map((effort) => {
-                            const Icon = EFFORT_ICON[effort];
-                            return (
-                                <li
-                                    key={effort}
-                                    className="text-muted flex items-center gap-1.5"
-                                >
-                                    <span
-                                        aria-hidden
-                                        className={`grid size-4 place-items-center rounded-sm ${EFFORT_FILL[effort]}`}
-                                    >
-                                        <Icon
-                                            size={10}
-                                            strokeWidth={3}
+                {sets > 0 && (
+                    <div className="border-line space-y-2.5 border-t p-4">
+                        <h3 className={labelClass}>
+                            {t('progress.stats.effort')}
+                        </h3>
+                        <div
+                            aria-hidden
+                            className="flex h-3 gap-0.5 overflow-hidden rounded-sm"
+                        >
+                            {EFFORTS.map(
+                                (effort) =>
+                                    stats.efforts[effort] > 0 && (
+                                        <span
+                                            key={effort}
+                                            className={EFFORT_FILL[effort]}
+                                            style={{
+                                                flexGrow: stats.efforts[effort],
+                                            }}
                                         />
-                                    </span>
-                                    {t(EFFORT_WORD[effort])}
-                                    <span className="figure text-ink">
-                                        {percent.format(
-                                            stats.efforts[effort] / sets
-                                        )}
-                                    </span>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </div>
-            )}
+                                    )
+                            )}
+                        </div>
+                        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                            {EFFORTS.map((effort) => {
+                                const Icon = EFFORT_ICON[effort];
+                                return (
+                                    <li
+                                        key={effort}
+                                        className="text-muted flex items-center gap-1.5"
+                                    >
+                                        <span
+                                            aria-hidden
+                                            className={`grid size-4 place-items-center rounded-sm ${EFFORT_FILL[effort]}`}
+                                        >
+                                            <Icon
+                                                size={10}
+                                                strokeWidth={3}
+                                            />
+                                        </span>
+                                        {t(EFFORT_WORD[effort])}
+                                        <span className="figure text-ink">
+                                            {percent.format(
+                                                stats.efforts[effort] / sets
+                                            )}
+                                        </span>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                )}
+            </div>
         </section>
     );
 }

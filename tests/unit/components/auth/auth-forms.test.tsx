@@ -64,7 +64,7 @@ describe('AuthForms', () => {
         fireEvent.change(screen.getByLabelText('Password'), {
             target: { value: 'password123' },
         });
-        fireEvent.click(screen.getByRole('button', { name: "Let's go" }));
+        fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
         await waitFor(() =>
             expect(signIn).toHaveBeenCalledWith({
                 email: 'a@b.com',
@@ -84,7 +84,7 @@ describe('AuthForms', () => {
         fireEvent.change(screen.getByLabelText('Password'), {
             target: { value: 'wrongpass' },
         });
-        fireEvent.click(screen.getByRole('button', { name: "Let's go" }));
+        fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'Invalid email or password'
         );

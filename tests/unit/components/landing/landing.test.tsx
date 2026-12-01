@@ -12,23 +12,30 @@ vi.mock('@/lib/auth-client', () => ({
 describe('Landing', () => {
     it('explains the app and offers the auth form', () => {
         render(<Landing />);
-        expect(screen.getByText(/Build your gym routines/)).toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: "Let's go" })
+            screen.getByRole('heading', {
+                level: 1,
+                name: /training log that knows/,
+            })
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'Log in' })
         ).toBeInTheDocument();
     });
 
     it('translates the pitch', () => {
         renderWithLocale(<Landing />, 'es');
         expect(
-            screen.getByText(/Monta tus rutinas de gimnasio/)
+            screen.getByRole('heading', {
+                level: 1,
+                name: /cuaderno de entreno/,
+            })
         ).toBeInTheDocument();
     });
 
     it('walks through every screen of the app', () => {
         render(<Landing />);
         for (const title of [
-            "Today's workout",
             'Write the plan',
             'Every set, week by week',
             'Write your first routine',

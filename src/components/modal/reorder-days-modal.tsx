@@ -22,7 +22,7 @@ export type ReorderDaysModalProps = {
     the arrows set the row's height, and the rows stay the same height. */
 const moveClass =
     'flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted ' +
-    'transition-colors hover:bg-surface2 hover:text-pulse ' +
+    'transition-colors hover:bg-surface2 hover:text-accent ' +
     'disabled:pointer-events-none disabled:opacity-30';
 
 /**
@@ -88,11 +88,11 @@ export function ReorderDaysModal({
                                 viewTransitionName: `day-${day.id}`,
                                 viewTransitionClass: 'swap',
                             }}
-                            className="border-line bg-surface flex items-center gap-3 rounded-md border-2 p-1.5"
+                            className="border-line bg-surface flex items-center gap-3 rounded-md border p-1.5"
                         >
                             <span
                                 aria-hidden
-                                className={`figure grid h-9 w-9 shrink-0 place-items-center rounded-md border-2 text-lg leading-none transition-colors ${
+                                className={`figure grid h-9 w-9 shrink-0 place-items-center rounded-md border text-lg leading-none transition-colors ${
                                     moved
                                         ? 'border-draft text-draft'
                                         : 'border-line text-muted'

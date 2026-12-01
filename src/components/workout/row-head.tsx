@@ -31,7 +31,7 @@ export function RowHead({
     return (
         <div className="flex items-center gap-3">
             <p
-                className={`eyebrow shrink-0 ${sub ? 'text-muted' : 'text-pulse'}`}
+                className={`eyebrow shrink-0 ${sub ? 'text-muted' : 'text-ink'}`}
             >
                 {label}
             </p>

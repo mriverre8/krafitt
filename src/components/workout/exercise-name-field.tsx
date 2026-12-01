@@ -2,7 +2,9 @@
 
 import { useT } from '@/i18n/use-t';
 import {
+    useEffect,
     useId,
+    useRef,
     useState,
     type ComponentProps,
     type KeyboardEvent,
@@ -43,6 +45,23 @@ export function ExerciseNameField({
         .slice(0, SHOWN);
     const expanded = open && shown.length > 0;
 
+    // The list grows out of the field the way a menu does (`.t-dropdown` in
+    // globals.css): mounted at rest, its layout read so the browser has that
+    // to start from, opened on the next frame. It leaves at once — it closes
+    // on a pick or a blur, and a list lingering under a typed name would only
+    // be in the way.
+    const list = useRef<HTMLUListElement>(null);
+    const [entered, setEntered] = useState(false);
+    useEffect(() => {
+        if (!expanded) return;
+        void list.current?.offsetWidth;
+        const frame = requestAnimationFrame(() => setEntered(true));
+        return () => {
+            cancelAnimationFrame(frame);
+            setEntered(false);
+        };
+    }, [expanded]);
+
     function show() {
         setOpen(true);
         setActive(-1);
@@ -79,7 +98,10 @@ export function ExerciseNameField({
     }
 
     return (
-        <>
+        // Its own positioned box, so the list hangs from the field itself and
+        // not from whatever the field sits in with it (a card puts the preview
+        // checkbox under it, and the list would open below that).
+        <div className="relative">
             <input
                 {...input}
                 type="search"
@@ -104,10 +126,12 @@ export function ExerciseNameField({
 
             {expanded && (
                 <ul
+                    ref={list}
                     id={listId}
                     role="listbox"
                     aria-label={t('exercise.suggestions')}
-                    className="border-line bg-surface absolute top-full right-0 left-0 z-15 mt-2 flex max-h-72 flex-col gap-1 overflow-y-auto rounded-md border-2 p-2 shadow-2xl"
+                    data-origin="top-center"
+                    className={`t-dropdown ${entered ? 'is-open' : ''} border-line bg-surface shadow-lift absolute top-full right-0 left-0 z-15 mt-1 flex max-h-72 flex-col gap-1 overflow-y-auto rounded-md border p-2`}
                 >
                     {shown.map((name, index) => (
                         <li
@@ -117,13 +141,13 @@ export function ExerciseNameField({
                             aria-selected={index === active}
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={() => pick(name)}
-                            className="display text-muted hover:bg-surface2 hover:text-pulse aria-selected:bg-surface2 aria-selected:text-pulse cursor-pointer rounded-md px-2 py-2.5 text-xl transition-colors"
+                            className="display text-muted hover:bg-surface2 hover:text-accent aria-selected:bg-surface2 aria-selected:text-accent cursor-pointer rounded-md px-2 py-2.5 text-xl transition-colors"
                         >
                             {name}
                         </li>
                     ))}
                 </ul>
             )}
-        </>
+        </div>
     );
 }

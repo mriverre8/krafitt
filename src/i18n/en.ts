@@ -1,7 +1,6 @@
 export const en = {
     'app.name': 'Krafitt',
-    'app.tagline':
-        'Build your gym routines and log every single set, week after week.',
+    'app.tagline': "The training log that knows what's on today.",
 
     'common.loading': 'Loading',
     'common.cancel': 'Cancel',
@@ -78,23 +77,15 @@ export const en = {
 
     'landing.feature1':
         'Build routines with their days, exercises, sets, rep ranges and technique.',
-    'landing.feature2':
-        'The home screen shows the workout you owe today, and it stays there until you finish it.',
-    'landing.feature3':
-        "Log weight and reps set by set, with last session's numbers right next to you.",
 
     'landing.lead':
-        'After that you just open the app: it tells you what you owe today, what you lifted last time, and whether you have beaten it.',
-    'landing.ctaStart': 'Start training',
+        "Write your routine once. After that you just open the app: today's page is already written, with what you lifted last time right beside it.",
+    'landing.ctaStart': 'Write my routine',
     'landing.ctaTour': 'See how it works',
     'landing.chip1': 'Just weights and reps',
     'landing.chip2': 'Unlimited routines',
     'landing.chip3': 'Made for the gym floor',
 
-    'landing.todayEyebrow': 'Training',
-    'landing.todayTitle': "Today's workout",
-
-    'landing.editorEyebrow': 'Routine editor',
     'landing.editorTitle': 'Write the plan',
     'landing.spec1Title': 'From 1 to {n} weeks',
     'landing.spec1Body':
@@ -115,12 +106,10 @@ export const en = {
     'landing.spec6Body':
         'Hang one off any working set: 1–99% off the bar, or a pause of 1–60 seconds. They are prescribed, logged and tracked like every other set.',
 
-    'landing.progressEyebrow': 'Progress',
     'landing.progressTitle': 'Every set, week by week',
     'landing.progressLead':
         'One grid per exercise: sets down the page, weeks across. The numbers go green the moment a set beats the last time you did it and red when it gives ground, a dash for a week you missed, a dot for one still ahead.',
 
-    'landing.joinEyebrow': 'Get started',
     'landing.joinTitle': 'Write your first routine',
     'landing.joinLead': 'Google, GitHub, or an email and a password.',
 
@@ -136,13 +125,13 @@ export const en = {
     'auth.emailHint': 'Something like name@example.com',
     'auth.password': 'Password',
     'auth.passwordPlaceholder': 'Password (min. 8)',
-    'auth.submitLogin': "Let's go",
+    'auth.submitLogin': 'Log in',
     'auth.submitSignup': 'Create account',
     'auth.failed': 'Could not complete',
     'auth.continueWith': 'Continue with {provider}',
     'auth.or': 'or',
 
-    'home.idleTitle': 'Nothing in progress',
+    'home.idleTitle': 'No routine under way',
     'home.idleBody':
         "Start a workout, or set a routine active, to see today's training here.",
     'home.finishedTitle': 'You finished {name}',
@@ -175,6 +164,7 @@ export const en = {
     'today.confirmLabel': 'Bank set {n}',
     'today.kg': 'kg',
     'today.bodyweight': 'Bodyweight',
+    'today.was': 'was {value}',
     'today.reps': 'reps',
     'today.seconds': 'sec',
     'today.setPlan': '{min}-{max} reps',

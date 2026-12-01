@@ -26,7 +26,7 @@ export function CreateRoutineForm({ action }: { action: FormAction }) {
     return (
         <form
             action={formAction}
-            className="border-line border-l-volt bg-surface space-y-4 rounded-md border border-l-[3px] p-5"
+            className="border-line bg-surface shadow-sheet space-y-4 rounded-lg border p-5"
         >
             <h2 className="display text-4xl">{t('routines.newTitle')}</h2>
             <input
@@ -49,7 +49,7 @@ export function CreateRoutineForm({ action }: { action: FormAction }) {
                         aria-pressed={openEnded}
                         onClick={() => setOpenEnded(true)}
                         className={`${ghostClass} inline-flex shrink-0 items-center gap-1.5 ${
-                            openEnded ? 'border-pulse text-pulse' : ''
+                            openEnded ? 'border-ink bg-mark text-on-mark' : ''
                         }`}
                     >
                         <InfinityIcon
@@ -63,7 +63,7 @@ export function CreateRoutineForm({ action }: { action: FormAction }) {
                         aria-pressed={!openEnded}
                         onClick={() => setOpenEnded(false)}
                         className={`${ghostClass} shrink-0 ${
-                            openEnded ? '' : 'border-pulse text-pulse'
+                            openEnded ? '' : 'border-accent text-accent'
                         }`}
                     >
                         {t('routines.fixed')}

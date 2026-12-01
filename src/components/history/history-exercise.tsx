@@ -73,14 +73,15 @@ export function HistoryExercise({
     const tone = (move: SetMove, part: SetPart) =>
         move && SET_PARTS.indexOf(part) >= SET_PARTS.indexOf(move.part)
             ? move.dir === 'up'
-                ? 'text-surge-ink'
+                ? 'text-done-ink'
                 : 'text-danger'
             : 'text-ink';
 
     /** The week being trained is banded down its whole column: with ten weeks
-        side by side, "where am I" has to survive a horizontal scroll. */
+        side by side, "where am I" has to survive a horizontal scroll. The band is
+        the highlighter, laid thin: the week you are on, as on Today. */
     const band = (row: HistoryRow) =>
-        row.state === 'current' ? 'bg-surface2' : '';
+        row.state === 'current' ? 'bg-mark/25 dark:bg-mark/10' : '';
 
     const box = useRef<HTMLDivElement>(null);
     const here = useRef<HTMLTableCellElement>(null);
@@ -167,9 +168,9 @@ export function HistoryExercise({
                                 );
                                 const current = row.state === 'current';
                                 const rule = current
-                                    ? 'border-b-volt'
+                                    ? 'border-b-mark'
                                     : complete
-                                      ? 'border-b-surge'
+                                      ? 'border-b-done'
                                       : 'border-b-line';
 
                                 return (
