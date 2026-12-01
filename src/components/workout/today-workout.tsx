@@ -304,6 +304,7 @@ export function TodayWorkout(props: TodayWorkoutProps) {
                             done={doneSets}
                             total={all.length}
                             label={sessionProgress}
+                            active
                         />
                         <p className="figure text-muted text-sm">
                             {sessionProgress}

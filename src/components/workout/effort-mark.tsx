@@ -12,9 +12,10 @@ const COLOUR = {
 
 /**
  * How the set felt, stamped on the corner of its reps box the way a coach
- * stamps a log page: the word in a ruled frame, a few degrees off true, half
+ * stamps a log page: the word in a ruled frame, set square, half
  * over the box's edge so it reads as put on the page rather than printed in
- * the field. The same word on every screen size — a phone is where it is read.
+ * the field. On a phone the reps box has no room for a word, so the stamp is
+ * the glyph alone; from md up it says the word beside it.
  *
  * Banked in front of you, it lands with a short thud. `faint` is last
  * session's answer, shown over an empty box: dashed and half-strength, a
@@ -42,14 +43,14 @@ export function EffortMark({
         >
             <span className="sr-only">{t(EFFORT_SAID[effort])}</span>
             <Icon
-                size={10}
+                size={11}
                 strokeWidth={3}
                 aria-hidden
-                className="hidden shrink-0 min-[360px]:block"
+                className="shrink-0"
             />
             <span
                 aria-hidden
-                className="truncate"
+                className="hidden truncate md:inline"
             >
                 {t(EFFORT_WORD[effort])}
             </span>

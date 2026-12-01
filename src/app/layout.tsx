@@ -6,6 +6,7 @@ import { NavBar } from '@/components/chrome/nav-bar';
 import { I18nProvider } from '@/i18n/i18n-provider';
 import { getDictionary, getLocale } from '@/i18n/server';
 import { currentUser } from '@/lib/auth';
+import { THEME_COLOR } from '@/lib/theme';
 import { getTheme } from '@/lib/theme-server';
 import type { Metadata, Viewport } from 'next';
 import { Archivo } from 'next/font/google';
@@ -26,12 +27,18 @@ const archivo = Archivo({
 //
 // `cover` is what gives env(safe-area-inset-*) a value on iOS, so the
 // installed app's bottom bar can clear the home indicator.
-export const viewport: Viewport = {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 1,
-    viewportFit: 'cover',
-};
+//
+// The browser's bars take the theme the app is in, not the device's: it is
+// chosen in the app and read from the same cookie the <html> class is.
+export async function generateViewport(): Promise<Viewport> {
+    return {
+        width: 'device-width',
+        initialScale: 1,
+        maximumScale: 1,
+        viewportFit: 'cover',
+        themeColor: THEME_COLOR[await getTheme()],
+    };
+}
 
 export const metadata: Metadata = {
     title: 'Krafitt',

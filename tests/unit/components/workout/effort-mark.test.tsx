@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { renderWithLocale } from '../../setup-helpers';
 
 describe('EffortMark', () => {
-    it('stamps the answer the set was banked with, in words on every screen', () => {
+    it('stamps the answer the set was banked with, the glyph on a phone, the word from md up', () => {
         const { container } = render(
             <EffortMark
                 effort="fail"
@@ -13,7 +13,7 @@ describe('EffortMark', () => {
         );
         expect(screen.getByText('Went to failure')).toHaveClass('sr-only');
         expect(container.querySelector('.lucide-x')).toBeInTheDocument();
-        expect(screen.getByText('Failure')).not.toHaveClass('hidden');
+        expect(screen.getByText('Failure')).toHaveClass('hidden', 'md:inline');
         expect(container.firstChild).toHaveClass('stamp', 'stamp-in');
     });
 

@@ -348,6 +348,12 @@ h3 {
 .note-box:has(> input:disabled) > [data-note] {
   opacity: 0.3;
 }
+/* The effort stamp on a locked box goes out with it, at the field's own
+   disabled strength — over the stamp's own, so a faint one (last session's)
+   dims no further than a banked one. */
+.note-box:has(> input:disabled) > .stamp {
+  opacity: 0.35;
+}
 @keyframes note-in {
   from {
     opacity: 0;
@@ -537,10 +543,15 @@ html:has(dialog[open]) {
   }
 }
 
-/* The page arrives once: the head of whatever screen just opened — the day
+/* The screen arrives once: the head of whatever screen just opened — the day
    on Today, the headline on the landing — settles up into place, and the
    highlighter on it draws as it lands. Once per navigation, for the page as
-   a whole — never a fade on every card as it scrolls in. */
+   a whole — never a fade on every card as it scrolls in.
+
+   It is the skeleton that arrives (loading.tsx renders a role="status" box
+   in the page's place), never the page: the skeleton is swapped for the page
+   when the data lands, and if both arrived the screen would arrive twice. The
+   page simply takes the place the skeleton already settled into. */
 @keyframes page-in {
   from {
     opacity: 0;
@@ -549,7 +560,7 @@ html:has(dialog[open]) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  main > :first-child {
+  main > [role='status']:first-child {
     animation: page-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
@@ -569,7 +580,7 @@ html:has(dialog[open]) {
 }
 
 /* The effort stamp (components/workout/effort-mark.tsx): condensed caps in a
-   ruled frame, a few degrees off true. Banked, it lands like a stamp does —
+   ruled frame, set square. Banked, it lands like a stamp does —
    down from a little above, a touch too big, settling flat. */
 .stamp {
   font-family: var(--font-display);
@@ -579,16 +590,15 @@ html:has(dialog[open]) {
   line-height: 1.1;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  transform: rotate(-3deg);
 }
 @keyframes stamp-in {
   from {
     opacity: 0;
-    transform: translateY(-3px) rotate(-8deg) scale(1.35);
+    transform: translateY(-3px) scale(1.35);
   }
   60% {
     opacity: 1;
-    transform: rotate(-2deg) scale(0.96);
+    transform: scale(0.96);
   }
 }
 .stamp-in {
@@ -638,4 +648,37 @@ html:has(dialog[open]) {
 
 @media (prefers-reduced-motion: reduce) {
   .t-dropdown { transition: none !important; }
+}
+
+/* The word under each answer of the effort picker (components/workout/
+   effort-selector.tsx). On a phone the four share the row with a glyph above
+   each, so the words are set condensed and small; from md up they sit beside
+   the glyph at the size of every other caption in the app. */
+.effort-word {
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-stretch: 70%;
+  font-size: 0.625rem;
+  line-height: 1.05;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  text-align: center;
+}
+/* The narrowest phones: a point smaller, and a two-word answer ("En
+   sobrava") may take two lines rather than lose its end. */
+@media (width < 22.5rem) {
+  .effort-word {
+    font-size: 0.5625rem;
+    font-stretch: 62%;
+    letter-spacing: -0.01em;
+    white-space: normal;
+  }
+}
+@media (width >= 48rem) {
+  .effort-word {
+    font-stretch: 112%;
+    line-height: 1.2;
+    font-size: 0.75rem;
+    letter-spacing: 0.09em;
+  }
 }

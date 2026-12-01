@@ -67,6 +67,7 @@ export function RoutineCard(props: RoutineCardProps) {
                         done={done}
                         total={total}
                         label={progress}
+                        active={training}
                     />
                 )}
                 <p className="figure text-muted text-sm">{progress}</p>

@@ -46,6 +46,7 @@ export function TodayPreview() {
                         done={done}
                         total={total}
                         label={progress}
+                        active
                     />
                     <p className="figure text-muted text-sm">{progress}</p>
                 </div>

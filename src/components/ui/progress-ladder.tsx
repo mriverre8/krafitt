@@ -1,13 +1,23 @@
 'use client';
 
+/**
+ * How far through something is, one step per unit: the steps done in ink, the
+ * rest blank. The next step is filled yellow only when what it measures
+ * is under way — the active routine, the session being trained. Anywhere else
+ * (a paused routine, someone else's, one not started) it is blank like the
+ * rest: the yellow means "you are here, now", and nothing else may say it.
+ */
 export function ProgressLadder({
     done,
     total,
     label,
+    active = false,
 }: {
     done: number;
     total: number;
     label: string;
+    /** What it measures is under way: the next step is filled yellow. */
+    active?: boolean;
 }) {
     const filled = Math.max(0, Math.min(done, total));
 
@@ -40,8 +50,8 @@ export function ProgressLadder({
                     className={`h-2 flex-1 rounded-xs ${
                         index < filled
                             ? 'bg-ink'
-                            : index === filled
-                              ? 'highlight ring-ink ring-1'
+                            : index === filled && active
+                              ? 'bg-mark'
                               : 'bg-surface2'
                     }`}
                 />
