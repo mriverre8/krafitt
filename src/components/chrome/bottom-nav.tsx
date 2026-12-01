@@ -63,48 +63,40 @@ export function BottomNav({ userId }: { userId: string }) {
     }, []);
 
     return (
-        <>
+        <nav
+            className={`${shownClass} bg-surface/92 fixed inset-x-5 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 h-16 gap-1 rounded-xl transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                tucked
+                    ? 'translate-y-[calc(100%+max(1rem,env(safe-area-inset-bottom))+1px)]'
+                    : 'translate-y-0'
+            } border-line shadow-lift border p-1.5 backdrop-blur-md`}
+        >
             <div
                 aria-hidden
-                className={`${shownClass} h-[calc(6rem+env(safe-area-inset-bottom))] shrink-0`}
+                className={`bg-mark absolute inset-y-1.5 left-1.5 w-[calc((100%-1.5rem)/4)] rounded-lg transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                    activeIndex < 0 ? 'opacity-0' : ''
+                }`}
+                style={{
+                    translate: `calc(${Math.max(activeIndex, 0)} * (100% + 0.25rem))`,
+                }}
             />
-            <nav
-                className={`${shownClass} bg-surface/92 fixed inset-x-5 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 h-16 gap-1 rounded-xl transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                    tucked
-                        ? 'translate-y-[calc(100%+max(1rem,env(safe-area-inset-bottom))+1px)]'
-                        : 'translate-y-0'
-                } border-line shadow-lift border p-1.5 backdrop-blur-md`}
-            >
-                <div
-                    aria-hidden
-                    className={`bg-mark absolute inset-y-1.5 left-1.5 w-[calc((100%-1.5rem)/4)] rounded-lg transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                        activeIndex < 0 ? 'opacity-0' : ''
+            {links.map(({ href, label, Icon, active }) => (
+                <Link
+                    key={href}
+                    href={href}
+                    aria-current={active ? 'page' : undefined}
+                    className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-lg transition-colors ${
+                        active ? 'text-on-mark' : 'text-muted hover:text-ink'
                     }`}
-                    style={{
-                        translate: `calc(${Math.max(activeIndex, 0)} * (100% + 0.25rem))`,
-                    }}
-                />
-                {links.map(({ href, label, Icon, active }) => (
-                    <Link
-                        key={href}
-                        href={href}
-                        aria-current={active ? 'page' : undefined}
-                        className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-lg transition-colors ${
-                            active
-                                ? 'text-on-mark'
-                                : 'text-muted hover:text-ink'
-                        }`}
-                    >
-                        <Icon
-                            size={19}
-                            aria-hidden
-                        />
-                        <span className="text-[0.6875rem] leading-none font-semibold">
-                            {label}
-                        </span>
-                    </Link>
-                ))}
-            </nav>
-        </>
+                >
+                    <Icon
+                        size={19}
+                        aria-hidden
+                    />
+                    <span className="text-[0.6875rem] leading-none font-semibold">
+                        {label}
+                    </span>
+                </Link>
+            ))}
+        </nav>
     );
 }

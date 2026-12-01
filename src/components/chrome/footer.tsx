@@ -14,7 +14,8 @@ const EMAIL = 'krafitt@gmail.com';
 const legalClass =
     'text-muted hover:text-ink inline-flex min-h-11 items-center text-sm underline-offset-4 transition-colors hover:underline';
 
-export async function Footer() {
+/** `navSpace` only when the bottom bar is rendered — it floats over this edge. */
+export async function Footer({ navSpace }: { navSpace: boolean }) {
     const t = await getT();
 
     return (
@@ -92,6 +93,17 @@ export async function Footer() {
                     </p>
                 </div>
             </div>
+
+            {/* The installed app's bottom bar floats over this edge, so the
+                footer carries its clearance: the page's ruled background no
+                longer shows below the last rule. Mirrors bottom-nav's own
+                visibility, editing screens included. */}
+            {navSpace && (
+                <div
+                    aria-hidden
+                    className="standalone:max-md:block hidden h-[calc(6rem+env(safe-area-inset-bottom))] in-data-editing:hidden!"
+                />
+            )}
         </footer>
     );
 }
