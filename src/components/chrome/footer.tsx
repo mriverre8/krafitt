@@ -94,10 +94,6 @@ export async function Footer({ navSpace }: { navSpace: boolean }) {
                 </div>
             </div>
 
-            {/* The installed app's bottom bar floats over this edge, so the
-                footer carries its clearance: the page's ruled background no
-                longer shows below the last rule. Mirrors bottom-nav's own
-                visibility, editing screens included. */}
             {navSpace && (
                 <div
                     aria-hidden
