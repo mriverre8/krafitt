@@ -76,25 +76,31 @@ export function positionFromCursor(
 }
 
 /**
- * The days of the cursor's week that can be trained now instead of its own:
- * every one not done in full. One closed with its blanks, or due before the
- * cursor, was left incomplete and can be taken up again; the rest are still
- * to come. `complete` and `closed` hold day indexes.
+ * Where a day of the cursor's week stands. `done` is every set in, and is
+ * there to be seen, not trained again. `incomplete` was left with blanks —
+ * closed, or due before the cursor — and can be taken up again. `pending` is
+ * still to come.
  */
-export function pickableDays(
+export type DayStatus = 'done' | 'incomplete' | 'pending';
+
+/** Every day of the cursor's week and where it stands. `complete` and
+    `closed` hold day indexes. */
+export function dayStatuses(
     cursor: number,
     workoutCount: number,
     complete: ReadonlySet<number>,
     closed: ReadonlySet<number>
-): { index: number; incomplete: boolean }[] {
+): { index: number; status: DayStatus }[] {
     if (workoutCount <= 0) return [];
     const from = Math.max(cursor, 0) % workoutCount;
-    return Array.from({ length: workoutCount }, (_, index) => index)
-        .filter((index) => !complete.has(index))
-        .map((index) => ({
-            index,
-            incomplete: closed.has(index) || index < from,
-        }));
+    return Array.from({ length: workoutCount }, (_, index) => ({
+        index,
+        status: complete.has(index)
+            ? 'done'
+            : closed.has(index) || index < from
+              ? 'incomplete'
+              : 'pending',
+    }));
 }
 
 /**

@@ -53,9 +53,9 @@ import {
     planExercises,
     routineDetail,
     isLockedLog,
-    weekChoices,
-    weekLeftOpen,
+    weekDays,
 } from '@/lib/queries';
+import { calendarDay } from '@/lib/utils';
 import { isRoutineComplete, workoutProblems } from '@/lib/validate';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -815,12 +815,10 @@ export async function logSet(
 
     const routineId = await routineIdOfWorkout(workoutId);
     const routine = await requireRoutine(routineId, user.id);
-    // A workout takes sets only for the time under way: a screen left open
-    // after finishing must not write into a closed time, nor open the next.
-    if (
-        toKind(routine.kind) === 'workout' &&
-        (!routine.isActive || week !== routine.cursor + 1)
-    )
+    // Only the day on the home screen takes sets: a screen left open after it
+    // was finished or moved on from must not write into a day behind it, nor
+    // open one ahead.
+    if (!(await isOnScreen(routine, workoutId, week)))
         return { error: t('error.alreadyFinished') };
 
     // A routine's day is usually opened by starting it (`startDay`); a workout's
@@ -835,7 +833,12 @@ export async function logSet(
             workout: { include: { exercises: planExercises } },
         },
     });
-    if (session.completedAt) return { error: t('error.alreadyFinished') };
+    const logs = toLogs(session.logs, session.workout.exercises);
+    const complete = isSessionComplete(session.workout.exercises, logs);
+    // A day done in full stays open to a fix until it leaves the screen. One
+    // closed with its blanks is taken up again first (`startDay`).
+    if (session.completedAt && !complete)
+        return { error: t('error.alreadyFinished') };
 
     const exercise = session.workout.exercises.find(
         (item) => item.id === exerciseId
@@ -852,7 +855,6 @@ export async function logSet(
         return { error: t('error.setLocked') };
 
     // Sequential order is enforced here, not only by disabling inputs on the client.
-    const logs = toLogs(session.logs, session.workout.exercises);
     if (!isSetEnabled(session.workout.exercises, logs, exerciseId, setIndex)) {
         return { error: t('error.fillPrevious') };
     }
@@ -880,7 +882,12 @@ export async function logSet(
 
     (logs[exerciseId] ??= {})[setIndex] = { weight, reps, effort };
 
-    if (isSessionComplete(session.workout.exercises, logs)) {
+    // Closed by its last set, a fix after keeps when it was done. Nothing is
+    // revalidated: the day stays on screen until the home screen is read again.
+    if (
+        !session.completedAt &&
+        isSessionComplete(session.workout.exercises, logs)
+    ) {
         await prisma.workoutSession.update({
             where: { id: session.id },
             // `leftAt` stays: a day taken up again is not one sitting.
@@ -890,20 +897,54 @@ export async function logSet(
 }
 
 /**
+ * Whether the day is the one the home screen trains. A workout's is the time
+ * after the cursor while it is active; a routine's, the day of the cursor's
+ * week shown there — picked, or the cursor's own.
+ */
+async function isOnScreen(
+    routine: {
+        id: string;
+        kind: string;
+        isActive: boolean;
+        cursor: number;
+        durationWeeks: number | null;
+        pickedWorkoutId: string | null;
+    },
+    workoutId: string,
+    week: number
+) {
+    if (!routine.isActive) return false;
+    if (toKind(routine.kind) === 'workout') return week === routine.cursor + 1;
+
+    const days = await dayIds(routine.id);
+    const position = positionFromCursor(
+        routine.cursor,
+        days.length,
+        routine.durationWeeks
+    );
+    return position?.week === week && shownDayId(routine, days) === workoutId;
+}
+
+/**
  * Starting a routine's day on the home screen. The session is what says it was
  * started, so the day stays under way however the app is closed or left — and
  * its `startedAt` is when training began, not when the first set went in.
  * A workout is started on its own page (`startWorkout`) and never comes here.
  * A day left incomplete — picked, or the last of its week kept on screen — is
  * opened again, with what it had.
+ *
+ * `timeZone` is the client's, to tell whether the day is taken up again on
+ * the calendar day it was left.
  */
-export async function startDay(workoutId: string, week: number) {
+export async function startDay(
+    workoutId: string,
+    week: number,
+    timeZone?: string
+) {
     const user = await requireUser();
     const routineId = await routineIdOfWorkout(workoutId);
     const routine = await requireRoutine(routineId, user.id, 'routine');
     const key = { userId_workoutId_week: { userId: user.id, workoutId, week } };
-    // A day taken up again keeps when it was left: what it had by then is
-    // kept as it was, and only the sets left blank are filled in.
     const left = await prisma.workoutSession.findUnique({
         where: key,
         select: {
@@ -925,9 +966,18 @@ export async function startDay(workoutId: string, week: number) {
             revalidatePath('/');
             return { error: (await getT())('error.dayNotAvailable') };
         }
+        // Taken up again the day it was left, it is the same sitting: what it
+        // had stays open to a fix. On a later day, when it was left is kept
+        // (`leftAt`), and what it had by then stays as it was. A `leftAt`
+        // from an earlier day is never moved back, so nothing it locked opens.
+        const sameDay =
+            calendarDay(left.completedAt, timeZone) ===
+            calendarDay(new Date(), timeZone);
         await prisma.workoutSession.updateMany({
             where: { id: left.id, completedAt: left.completedAt },
-            data: { leftAt: left.completedAt, completedAt: null },
+            data: sameDay
+                ? { completedAt: null }
+                : { leftAt: left.completedAt, completedAt: null },
         });
     } else {
         await prisma.workoutSession.upsert({
@@ -942,8 +992,9 @@ export async function startDay(workoutId: string, week: number) {
 /**
  * Finishing a started day with nothing logged: the day goes back to being read,
  * and leaves nothing behind. Only an empty session goes — a set logged from
- * another screen in the meantime keeps it, and the day stays under way. A day
- * taken up again with nothing new is closed again as it was left.
+ * another screen in the meantime keeps it, the day stays under way, and the
+ * user is told. A day taken up again with nothing new is closed again as it
+ * was left, its `leftAt` kept so what it locked stays locked.
  */
 export async function cancelDay(workoutId: string, week: number) {
     const user = await requireUser();
@@ -952,21 +1003,20 @@ export async function cancelDay(workoutId: string, week: number) {
         where: { ...where, leftAt: { not: null } },
         select: { id: true, leftAt: true },
     });
-    if (resumed?.leftAt) {
-        await prisma.workoutSession.updateMany({
-            where: {
-                id: resumed.id,
-                completedAt: null,
-                logs: { none: { createdAt: { gt: resumed.leftAt } } },
-            },
-            data: { completedAt: resumed.leftAt, leftAt: null },
-        });
-    } else {
-        await prisma.workoutSession.deleteMany({
-            where: { ...where, logs: { none: {} } },
-        });
-    }
+    const { count } = resumed?.leftAt
+        ? await prisma.workoutSession.updateMany({
+              where: {
+                  id: resumed.id,
+                  completedAt: null,
+                  logs: { none: { createdAt: { gt: resumed.leftAt } } },
+              },
+              data: { completedAt: resumed.leftAt },
+          })
+        : await prisma.workoutSession.deleteMany({
+              where: { ...where, logs: { none: {} } },
+          });
     revalidatePath('/');
+    if (count === 0) return { error: (await getT())('error.nothingToCancel') };
 }
 
 /** A routine's days in the order the cursor walks them. */
@@ -978,6 +1028,20 @@ const dayIds = async (routineId: string) =>
             select: { id: true },
         })
     ).map((w) => w.id);
+
+/** The day of the cursor's week on the home screen: the picked one, or the
+    cursor's own. `days` in the order the cursor walks them. */
+const shownDayId = (
+    routine: { cursor: number; pickedWorkoutId: string | null },
+    days: string[]
+) =>
+    days[
+        shownDay(
+            routine.cursor,
+            days.length,
+            days.indexOf(routine.pickedWorkoutId ?? '')
+        )
+    ];
 
 /**
  * Training another day of this week instead of the one in order. Only before
@@ -1008,25 +1072,20 @@ export async function pickDay(routineId: string, workoutId: string) {
         where: { userId: user.id, routineId, week: position.week },
         include: { logs: true },
     });
-    const shown =
-        days[
-            shownDay(
-                routine.cursor,
-                days.length,
-                days.indexOf(routine.pickedWorkoutId ?? '')
-            )
-        ];
+    const shown = shownDayId(routine, days);
     if (sessions.some((s) => s.workoutId === shown && !s.completedAt))
         return { error: t('error.dayStarted') };
-    const choice = weekChoices(routine.cursor, workouts, sessions).find(
-        (c) => c.index === index
+    // A day done in full is shown among the days, but not one to pick.
+    const choice = weekDays(routine.cursor, workouts, sessions).find(
+        (c) => c.index === index && c.status !== 'done'
     );
     if (!choice) return { error: t('error.dayNotAvailable') };
 
     await prisma.$transaction([
-        // A day finished with blanks on the cursor was left open behind it:
-        // closed, so it is read like any other until started again.
-        ...(choice.incomplete
+        // A day left open behind the cursor — finished with blanks before
+        // those were closed too — is closed, so it is read like any other
+        // until started again.
+        ...(choice.status === 'incomplete'
             ? [
                   prisma.workoutSession.updateMany({
                       where: {
@@ -1069,18 +1128,10 @@ export async function skipWeek(routineId: string) {
     if (!routine.isActive || !position)
         return { error: t('error.routineFinished') };
 
-    const shown =
-        days[
-            shownDay(
-                routine.cursor,
-                days.length,
-                days.indexOf(routine.pickedWorkoutId ?? '')
-            )
-        ];
     const underWay = await prisma.workoutSession.count({
         where: {
             userId: user.id,
-            workoutId: shown,
+            workoutId: shownDayId(routine, days),
             week: position.week,
             completedAt: null,
         },
@@ -1094,87 +1145,75 @@ export async function skipWeek(routineId: string) {
     revalidatePath('/');
 }
 
-/**
- * Moving on with what was left blank. On a workout this is "Finish workout":
- * the time counts like a skipped day does, with its blanks — unless nothing
- * at all was logged — and the workout leaves the home screen rather than
- * starting over.
- */
+/** "Finish workout" with sets still blank, on a routine's day or a workout. */
 export async function skipDay(routineId: string) {
     const user = await requireUser();
     const routine = await requireRoutine(routineId, user.id);
-    const workout = toKind(routine.kind) === 'workout';
-    // A picked day is closed with its blanks, and the cursor left on the day it
-    // stood on: it steps over this one when it gets here, already complete.
-    // One taken up again behind the cursor is closed the same way. So is the
-    // last day of a week with days still to take up again, itself among them
-    // now: the cursor stays in its week (see `todayWorkout`).
-    if (!workout) {
-        const workouts = await prisma.workout.findMany({
-            where: { routineId },
-            orderBy: { order: 'asc' },
-            include: { exercises: planExercises },
-        });
-        const days = workouts.map((w) => w.id);
-        const week = currentWeek(routine.cursor, days.length);
-        const at = routine.cursor % days.length;
-        const picked = days.indexOf(routine.pickedWorkoutId ?? '');
-        const pickedAway = picked >= 0 && picked !== at;
-        const sessions = await prisma.workoutSession.findMany({
-            where: { userId: user.id, routineId, week },
-            include: { logs: true },
-        });
-        const stays =
-            !pickedAway &&
-            at === days.length - 1 &&
-            weekLeftOpen(routine.cursor, workouts, sessions);
-        // Back to the cursor's day, unless it is already behind us — the last
-        // of a week kept open, done or left: the day just left stays on
-        // screen then, to be taken up again or changed.
-        const keepPick =
-            pickedAway &&
-            sessions.some((s) => s.workoutId === days[at] && s.completedAt);
-        if (pickedAway || stays) {
-            await prisma.$transaction([
-                prisma.workoutSession.updateMany({
-                    where: {
-                        userId: user.id,
-                        workoutId: days[pickedAway ? picked : at],
-                        week,
-                        completedAt: null,
-                    },
-                    data: { completedAt: new Date(), leftAt: null },
-                }),
-                ...(pickedAway && !keepPick
-                    ? [
-                          prisma.routine.updateMany({
-                              where: {
-                                  id: routineId,
-                                  pickedWorkoutId: routine.pickedWorkoutId,
-                              },
-                              data: { pickedWorkoutId: null },
-                          }),
-                      ]
-                    : []),
-            ]);
-            revalidatePath('/');
-            return;
-        }
-    }
+    return toKind(routine.kind) === 'workout'
+        ? finishWorkoutRun(user.id, routine)
+        : closeRoutineDay(user.id, routine);
+}
+
+/**
+ * A routine's day under way, closed with its blanks: it can be taken up again
+ * later in its week, with what it has. The home screen moves on from it the
+ * next time it is read (`todayWorkout`), which revalidating does at once:
+ * past it in the order, or back to the day the cursor stands on if it was
+ * picked.
+ */
+async function closeRoutineDay(
+    userId: string,
+    routine: { id: string; cursor: number; pickedWorkoutId: string | null }
+) {
+    const days = await dayIds(routine.id);
+    await prisma.$transaction([
+        prisma.workoutSession.updateMany({
+            where: {
+                userId,
+                workoutId: shownDayId(routine, days),
+                week: currentWeek(routine.cursor, days.length),
+                completedAt: null,
+            },
+            data: { completedAt: new Date() },
+        }),
+        ...(routine.pickedWorkoutId
+            ? [
+                  prisma.routine.updateMany({
+                      where: {
+                          id: routine.id,
+                          pickedWorkoutId: routine.pickedWorkoutId,
+                      },
+                      data: { pickedWorkoutId: null },
+                  }),
+              ]
+            : []),
+    ]);
+    revalidatePath('/');
+}
+
+/**
+ * The time of a workout under way is over: it counts like a skipped day does,
+ * with its blanks — unless nothing at all was logged — and the workout leaves
+ * the home screen rather than starting over.
+ */
+async function finishWorkoutRun(
+    userId: string,
+    routine: { id: string; cursor: number; isActive: boolean }
+) {
     // Only a workout under way can be finished: a stale button — it was
-    // finished elsewhere, or closed by its last set — must not count it twice.
+    // finished elsewhere, or closed by reading it once done — must not count
+    // it twice.
     let finished = false;
-    if (!workout || routine.isActive) {
+    if (routine.isActive) {
         // A workout finished with nothing logged was never done: it is called
         // off rather than counted, and leaves no row in the history. The time
         // under way is the one after the cursor.
         const counts =
-            !workout ||
             (await prisma.setLog.count({
                 where: {
                     session: {
-                        routineId,
-                        userId: user.id,
+                        routineId: routine.id,
+                        userId,
                         week: routine.cursor + 1,
                     },
                 },
@@ -1182,15 +1221,10 @@ export async function skipDay(routineId: string) {
         // Guarded on what was read, like `todayWorkout`: two screens finishing
         // at once both pass the check above, and only one of them may count.
         const { count } = await prisma.routine.updateMany({
-            where: {
-                id: routineId,
-                cursor: routine.cursor,
-                ...(workout && { isActive: true }),
-            },
+            where: { id: routine.id, cursor: routine.cursor, isActive: true },
             data: {
                 cursor: counts ? { increment: 1 } : undefined,
-                isActive: workout ? false : undefined,
-                // A pick never outlives the cursor moving: see `todayWorkout`.
+                isActive: false,
                 pickedWorkoutId: null,
             },
         });
@@ -1198,12 +1232,9 @@ export async function skipDay(routineId: string) {
     }
     // Revalidated either way: a stale screen is refreshed to what is there now.
     revalidatePath('/');
-    if (workout) {
-        revalidatePath('/workouts');
-        revalidatePath(`/workouts/${routineId}`);
-        if (!finished)
-            return { error: (await getT())('error.alreadyFinished') };
-    }
+    revalidatePath('/workouts');
+    revalidatePath(`/workouts/${routine.id}`);
+    if (!finished) return { error: (await getT())('error.alreadyFinished') };
 }
 
 // ---------- people on a routine ----------

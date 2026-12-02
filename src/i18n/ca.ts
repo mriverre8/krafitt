@@ -155,8 +155,10 @@ export const ca: Dict = {
     'today.finish': 'Finalitzar entrenament',
     'today.finishConfirm':
         'Aquest entrenament no està acabat. Les sèries en blanc es queden en blanc. Finalitzar-lo?',
-    'today.finishEmptyConfirm':
-        "No has registrat cap sèrie: l'entrenament es cancel·la i no queda a l'històric. Finalitzar-lo?",
+    'today.cancel': 'Cancel·lar entrenament',
+    'today.cancelConfirm':
+        'No has registrat cap sèrie nova: l’entrenament es cancel·la i tot queda com estava. Cancel·lar-lo?',
+    'today.keepTraining': 'Continuar entrenant',
     'today.finishAnyway': 'Finalitzar igualment',
     'today.set': 'Sèrie {n}',
     'today.weightLabel': 'Pes sèrie {n}',
@@ -186,6 +188,7 @@ export const ca: Dict = {
         'Tria un altre dia d’aquesta setmana. La resta queden pendents i segueixen el seu ordre.',
     'today.changeDayCurrent': 'Ara',
     'today.changeDayIncomplete': 'Incomplet',
+    'today.changeDayDone': 'Completat',
     'today.skipWeek': 'Saltar setmana',
     'today.finishRoutine': 'Finalitzar rutina',
     'today.finishRoutineConfirm':
@@ -591,6 +594,7 @@ export const ca: Dict = {
     'error.weight': 'Pes no vàlid',
     'error.reps': 'Repeticions no vàlides',
     'error.alreadyFinished': 'Aquest entrenament ja està finalitzat',
+    'error.nothingToCancel': 'Aquest entrenament ja té sèries registrades',
     'error.wrongExercise': "Aquest exercici no és d'aquest entrenament",
     'error.planChanged':
         'La rutina ha canviat: torna a carregar per veure-la com és ara',

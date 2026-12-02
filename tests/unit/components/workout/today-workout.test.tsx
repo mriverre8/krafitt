@@ -22,9 +22,7 @@ vi.mock('@/app/actions', () => ({
     skipWeek: vi.fn(),
     startDay: vi.fn(),
 }));
-const refresh = vi.fn();
 vi.mock('next/navigation', () => ({
-    useRouter: () => ({ refresh }),
     unstable_rethrow: () => {},
 }));
 
@@ -149,13 +147,42 @@ describe('TodayWorkout', () => {
         expect(screen.queryByRole('img', { name: '0/2 sets' })).toBeNull();
 
         fireEvent.click(screen.getByText('Start workout'));
-        await waitFor(() => expect(startDay).toHaveBeenCalledWith('w1', 2));
+        // With the client's time zone, for a day taken up again.
+        await waitFor(() =>
+            expect(startDay).toHaveBeenCalledWith('w1', 2, expect.any(String))
+        );
 
         rerender(<TodayWorkout {...props} />);
         expect(screen.getByText('0/2 sets')).toBeInTheDocument();
         expect(screen.getByLabelText('Weight set 1')).toBeEnabled();
         expect(screen.getByLabelText('Weight set 2')).toBeDisabled();
+        // Nothing logged yet: ending it now calls it off.
+        expect(screen.getByText('Cancel workout')).toBeInTheDocument();
+    });
+
+    // From the first set on, ending it finishes it.
+    it('says finish rather than cancel once a set is in', () => {
+        render(
+            <TodayWorkout
+                {...props}
+                logs={{ e1: { 0: { weight: 80, reps: 8 } } }}
+            />
+        );
         expect(screen.getByText('Finish workout')).toBeInTheDocument();
+        expect(screen.queryByText('Cancel workout')).not.toBeInTheDocument();
+    });
+
+    // Taken up again, what it had before counts for nothing new.
+    it('says cancel on a day taken up again until a new set is in', () => {
+        const before = { e1: { 0: { weight: 80, reps: 8 } } };
+        render(
+            <TodayWorkout
+                {...props}
+                logs={before}
+                locked={before}
+            />
+        );
+        expect(screen.getByText('Cancel workout')).toBeInTheDocument();
     });
 
     // Coming back to a day with anything logged lands in it, not on its preview.
@@ -172,19 +199,41 @@ describe('TodayWorkout', () => {
 
     // Nothing logged, nothing to end: it goes back to being read, and the day
     // stays where it is.
-    it('calls the day off when finished with nothing logged, once confirmed', async () => {
+    it('calls the day off with nothing logged, once confirmed', async () => {
         useToastStore.setState({ toasts: [] });
         render(withModals(<TodayWorkout {...props} />));
-        fireEvent.click(screen.getByText('Finish workout'));
-        expect(await openConfirm()).toHaveTextContent(
-            'You have not logged a single set'
+        fireEvent.click(screen.getByText('Cancel workout'));
+        const dialog = await openConfirm();
+        expect(dialog).toHaveTextContent(
+            'You have not logged a single new set'
         );
-        await acceptConfirm('Finish anyway');
+        // The way out does not read as the action itself.
+        expect(dialog).toHaveTextContent('Keep training');
+        await acceptConfirm('Cancel workout');
         await waitFor(() => expect(cancelDay).toHaveBeenCalledWith('w1', 2));
         expect(skipDay).not.toHaveBeenCalled();
         await waitFor(() =>
             expect(useToastStore.getState().toasts).toMatchObject([
                 { message: 'Workout called off', kind: 'success' },
+            ])
+        );
+    });
+
+    // A set got in from another screen first: nothing was called off.
+    it('says so when there was nothing to call off', async () => {
+        vi.mocked(cancelDay).mockResolvedValueOnce({
+            error: 'This workout already has sets logged',
+        });
+        useToastStore.setState({ toasts: [] });
+        render(withModals(<TodayWorkout {...props} />));
+        fireEvent.click(screen.getByText('Cancel workout'));
+        await acceptConfirm('Cancel workout');
+        await waitFor(() =>
+            expect(useToastStore.getState().toasts).toMatchObject([
+                {
+                    message: 'This workout already has sets logged',
+                    kind: 'error',
+                },
             ])
         );
     });
@@ -250,15 +299,16 @@ describe('TodayWorkout', () => {
     });
 
     // The finished day is left behind by the next fetch: there is nothing to
-    // finish, and the day can be changed or the week skipped again.
+    // finish, its sets stay open to a fix, and the day can be changed or the
+    // week skipped again.
     it('shows a day done in full, with the controls of a day being read', () => {
         render(
             <TodayWorkout
                 {...props}
                 logs={full}
-                choices={[
-                    { id: 'w1', name: 'Push A', index: 1, incomplete: false },
-                    { id: 'w2', name: 'Pull A', index: 2, incomplete: false },
+                days={[
+                    { id: 'w1', name: 'Push A', index: 1, status: 'pending' },
+                    { id: 'w2', name: 'Pull A', index: 2, status: 'pending' },
                 ]}
             />
         );
@@ -266,6 +316,8 @@ describe('TodayWorkout', () => {
             'Workout complete'
         );
         expect(screen.getByRole('status')).toHaveClass('bg-done');
+        expect(screen.getByLabelText('Weight set 1')).toBeEnabled();
+        expect(screen.getByLabelText('Weight set 2')).toBeEnabled();
         expect(
             screen.queryByRole('button', { name: /Finish workout/ })
         ).not.toBeInTheDocument();
@@ -303,54 +355,39 @@ describe('TodayWorkout', () => {
         );
     });
 
-    // The last set of the week's last day left: on to the next week, or the
-    // routine ends in its last one.
+    // The last set in, the day stays on screen as done until the home screen
+    // is read again: nothing moves on by itself, and its sets stay open.
     it.each([
-        ['refreshes', 2, [], 1, 'Workout finished'],
-        ['ends the routine', 8, [], 1, 'Routine finished'],
-        [
-            'stays',
-            2,
-            [{ id: 'w2', name: 'Pull A', index: 2, incomplete: true }],
-            0,
-            undefined,
-        ],
-    ])(
-        '%s once the last set of the day is logged',
-        async (_, week, others, refreshes, message) => {
-            useToastStore.setState({ toasts: [] });
-            render(
-                <TodayWorkout
-                    {...props}
-                    week={week}
-                    logs={{ e1: { 0: full.e1[0] } }}
-                    choices={[
-                        {
-                            id: 'w1',
-                            name: 'Push A',
-                            index: 1,
-                            incomplete: false,
-                        },
-                        ...others,
-                    ]}
-                />
-            );
-            fireEvent.change(screen.getByLabelText('Weight set 2'), {
-                target: { value: '60' },
-            });
-            fireEvent.change(screen.getByLabelText('Reps set 2'), {
-                target: { value: '10' },
-            });
-            fireEvent.click(screen.getByLabelText('Save set 2'));
-            fireEvent.click(screen.getByLabelText('Bank set 2'));
-            await waitFor(() => expect(logSet).toHaveBeenCalled());
-            await waitFor(() =>
-                expect(screen.getByRole('status')).toBeInTheDocument()
-            );
-            expect(refresh).toHaveBeenCalledTimes(refreshes);
-            expect(useToastStore.getState().toasts[0]?.message).toBe(message);
-        }
-    );
+        ['in the middle of the routine', 2],
+        ['in its last week', 8],
+    ])('stays on a day done in full %s', async (_, week) => {
+        useToastStore.setState({ toasts: [] });
+        render(
+            <TodayWorkout
+                {...props}
+                week={week}
+                logs={{ e1: { 0: full.e1[0] } }}
+            />
+        );
+        fireEvent.change(screen.getByLabelText('Weight set 2'), {
+            target: { value: '60' },
+        });
+        fireEvent.change(screen.getByLabelText('Reps set 2'), {
+            target: { value: '10' },
+        });
+        fireEvent.click(screen.getByLabelText('Save set 2'));
+        fireEvent.click(screen.getByLabelText('Bank set 2'));
+        await waitFor(() =>
+            expect(screen.getByRole('status')).toHaveTextContent(
+                'Workout complete'
+            )
+        );
+        // Open again once the save is through.
+        await waitFor(() =>
+            expect(screen.getByLabelText('Weight set 2')).toBeEnabled()
+        );
+        expect(useToastStore.getState().toasts).toEqual([]);
+    });
 
     // The days left incomplete are counted on the button that reaches them.
     it('flags the days left incomplete on the button to change day', () => {
@@ -358,10 +395,10 @@ describe('TodayWorkout', () => {
             <TodayWorkout
                 {...props}
                 started={false}
-                choices={[
-                    { id: 'w0', name: 'Legs', index: 0, incomplete: true },
-                    { id: 'w1', name: 'Push A', index: 1, incomplete: false },
-                    { id: 'w2', name: 'Pull A', index: 2, incomplete: false },
+                days={[
+                    { id: 'w0', name: 'Legs', index: 0, status: 'incomplete' },
+                    { id: 'w1', name: 'Push A', index: 1, status: 'pending' },
+                    { id: 'w2', name: 'Pull A', index: 2, status: 'pending' },
                 ]}
             />
         );
@@ -370,25 +407,27 @@ describe('TodayWorkout', () => {
         ).toHaveTextContent('1');
     });
 
-    // Still on screen until the next fetch, but not one to pick.
-    it('leaves the day done in full out when changing day', async () => {
+    // Every day of the week is listed: those done in full to be seen, not
+    // picked.
+    it('lists the days done in full as not to pick', async () => {
         render(
             withModals(
                 <TodayWorkout
                     {...props}
-                    logs={full}
-                    choices={[
+                    started={false}
+                    days={[
+                        { id: 'w0', name: 'Legs', index: 0, status: 'done' },
                         {
                             id: 'w1',
                             name: 'Push A',
                             index: 1,
-                            incomplete: false,
+                            status: 'pending',
                         },
                         {
                             id: 'w2',
                             name: 'Pull A',
                             index: 2,
-                            incomplete: false,
+                            status: 'pending',
                         },
                     ]}
                 />
@@ -396,10 +435,28 @@ describe('TodayWorkout', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Change day' }));
         expect(
-            await screen.findByRole('button', { name: /Pull A/ })
-        ).toBeEnabled();
+            await screen.findByRole('button', { name: /Legs/ })
+        ).toBeDisabled();
+        expect(screen.getByRole('button', { name: /Legs/ })).toHaveTextContent(
+            'Done'
+        );
+        expect(screen.getByRole('button', { name: /Pull A/ })).toBeEnabled();
+    });
+
+    // Only days done in full besides the one on screen: nothing to change to.
+    it('offers no change of day when every other day is done', () => {
+        render(
+            <TodayWorkout
+                {...props}
+                started={false}
+                days={[
+                    { id: 'w0', name: 'Legs', index: 0, status: 'done' },
+                    { id: 'w1', name: 'Push A', index: 1, status: 'pending' },
+                ]}
+            />
+        );
         expect(
-            screen.queryByRole('button', { name: /Push A/ })
+            screen.queryByRole('button', { name: /Change day/ })
         ).not.toBeInTheDocument();
     });
 
@@ -410,18 +467,18 @@ describe('TodayWorkout', () => {
                 <TodayWorkout
                     {...props}
                     started={false}
-                    choices={[
+                    days={[
                         {
                             id: 'w1',
                             name: 'Push A',
                             index: 1,
-                            incomplete: false,
+                            status: 'pending',
                         },
                         {
                             id: 'w2',
                             name: 'Pull A',
                             index: 2,
-                            incomplete: false,
+                            status: 'pending',
                         },
                     ]}
                 />
@@ -593,13 +650,13 @@ describe('TodayWorkout, for a workout', () => {
     });
 
     // With nothing logged it is called off, not counted, and says so.
-    it('warns that finishing with nothing logged calls it off', async () => {
+    it('is cancelled with nothing logged, and says so', async () => {
         render(withModals(<TodayWorkout {...workout} />));
-        fireEvent.click(screen.getByText('Finish workout'));
+        fireEvent.click(screen.getByText('Cancel workout'));
         expect(await openConfirm()).toHaveTextContent(
-            'You have not logged a single set'
+            'You have not logged a single new set'
         );
-        await acceptConfirm('Finish anyway');
+        await acceptConfirm('Cancel workout');
         await waitFor(() => expect(skipDay).toHaveBeenCalledWith('r1'));
         await waitFor(() =>
             expect(useToastStore.getState().toasts).toMatchObject([
@@ -608,19 +665,21 @@ describe('TodayWorkout, for a workout', () => {
         );
     });
 
-    // Done in full it is still finished by hand, without asking: until then
-    // it stays active, and no other can be started.
-    it('finishes a workout done in full with one press', async () => {
+    // Done in full it is over: it says so, its sets stay open to a fix, and
+    // it leaves the home screen when that is read again.
+    it('shows a workout done in full as done, its sets still open', () => {
         render(
-            withModals(
-                <TodayWorkout
-                    {...workout}
-                    logs={full}
-                />
-            )
+            <TodayWorkout
+                {...workout}
+                logs={full}
+            />
         );
-        fireEvent.click(screen.getByRole('button', { name: /Finish workout/ }));
-        await waitFor(() => expect(skipDay).toHaveBeenCalledWith('r1'));
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent(
+            'Workout complete'
+        );
+        expect(screen.getByLabelText('Weight set 1')).toBeEnabled();
+        expect(
+            screen.queryByRole('button', { name: /Finish workout/ })
+        ).not.toBeInTheDocument();
     });
 });

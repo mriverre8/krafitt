@@ -38,7 +38,7 @@ export default async function HomePage() {
             totalWeeks={today.routine.durationWeeks}
             workout={today.workout}
             day={today.day}
-            choices={today.choices}
+            days={today.days}
             started={today.started}
             logs={today.logs}
             locked={today.locked}

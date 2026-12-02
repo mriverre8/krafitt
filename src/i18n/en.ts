@@ -153,8 +153,10 @@ export const en = {
     'today.finish': 'Finish workout',
     'today.finishConfirm':
         'This workout is not done. The sets you left blank stay blank. Finish it?',
-    'today.finishEmptyConfirm':
-        'You have not logged a single set: the workout is called off and stays out of the history. Finish it?',
+    'today.cancel': 'Cancel workout',
+    'today.cancelConfirm':
+        'You have not logged a single new set: the workout is called off and everything stays as it was. Cancel it?',
+    'today.keepTraining': 'Keep training',
     'today.finishAnyway': 'Finish anyway',
     'today.set': 'Set {n}',
     'today.weightLabel': 'Weight set {n}',
@@ -184,6 +186,7 @@ export const en = {
         'Pick another day of this week. The rest stay pending, in their order.',
     'today.changeDayCurrent': 'Now',
     'today.changeDayIncomplete': 'Incomplete',
+    'today.changeDayDone': 'Done',
     'today.skipWeek': 'Skip week',
     'today.finishRoutine': 'Finish routine',
     'today.finishRoutineConfirm':
@@ -582,6 +585,7 @@ export const en = {
     'error.weight': 'Invalid weight',
     'error.reps': 'Invalid reps',
     'error.alreadyFinished': 'This workout is already finished',
+    'error.nothingToCancel': 'This workout already has sets logged',
     'error.wrongExercise': 'That exercise is not part of this workout',
     'error.planChanged':
         'The routine has changed: reload to see it as it is now',

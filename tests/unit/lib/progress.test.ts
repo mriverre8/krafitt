@@ -5,7 +5,7 @@ import {
     isRoutineLocked,
     isSessionComplete,
     isSetEnabled,
-    pickableDays,
+    dayStatuses,
     positionFromCursor,
     profileRoutines,
     routineStatus,
@@ -159,34 +159,39 @@ describe('positionFromCursor', () => {
     });
 });
 
-describe('pickableDays', () => {
+describe('dayStatuses', () => {
     // Five days a week: cursor 7 is week 2, day 3.
-    it('offers the whole week, the days behind the cursor incomplete', () => {
-        expect(pickableDays(7, 5, new Set(), new Set())).toEqual([
-            { index: 0, incomplete: true },
-            { index: 1, incomplete: true },
-            { index: 2, incomplete: false },
-            { index: 3, incomplete: false },
-            { index: 4, incomplete: false },
+    it('lists the whole week, the days behind the cursor incomplete', () => {
+        expect(dayStatuses(7, 5, new Set(), new Set())).toEqual([
+            { index: 0, status: 'incomplete' },
+            { index: 1, status: 'incomplete' },
+            { index: 2, status: 'pending' },
+            { index: 3, status: 'pending' },
+            { index: 4, status: 'pending' },
         ]);
     });
 
-    it('leaves out the days done in full, and marks those closed with blanks', () => {
-        expect(pickableDays(7, 5, new Set([0, 3]), new Set([4]))).toEqual([
-            { index: 1, incomplete: true },
-            { index: 2, incomplete: false },
-            { index: 4, incomplete: true },
+    // A day done in full is listed too, to be seen rather than picked.
+    it('marks the days done in full, and those closed with blanks', () => {
+        expect(dayStatuses(7, 5, new Set([0, 3]), new Set([4]))).toEqual([
+            { index: 0, status: 'done' },
+            { index: 1, status: 'incomplete' },
+            { index: 2, status: 'pending' },
+            { index: 3, status: 'done' },
+            { index: 4, status: 'incomplete' },
         ]);
     });
 
     it('starts the week over at its first day', () => {
         expect(
-            pickableDays(5, 5, new Set(), new Set()).some((d) => d.incomplete)
-        ).toBe(false);
+            dayStatuses(5, 5, new Set(), new Set()).every(
+                (d) => d.status === 'pending'
+            )
+        ).toBe(true);
     });
 
-    it('offers nothing on a routine with no days', () => {
-        expect(pickableDays(0, 0, new Set(), new Set())).toEqual([]);
+    it('lists nothing on a routine with no days', () => {
+        expect(dayStatuses(0, 0, new Set(), new Set())).toEqual([]);
     });
 });
 
