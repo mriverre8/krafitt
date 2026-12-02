@@ -9,8 +9,8 @@ import {
 import { OWNER_PREVIEW_SIZE } from './pagination';
 import {
     flatSets,
+    dayStatuses,
     isSessionComplete,
-    pickableDays,
     shownDay,
     positionFromCursor,
     toKind,
@@ -35,12 +35,13 @@ export const isLockedLog = (log: { createdAt: Date }, leftAt: Date | null) =>
     leftAt !== null && log.createdAt <= leftAt;
 
 /**
- * What the day on the home screen can be changed to, from this week's
- * sessions: every day not done in full, those left incomplete marked. Done
- * means every set of the plan as it stands now, like closing a day. A day
- * with no sets is never one: there is nothing in it to train.
+ * The days of the cursor's week and where each stands, from this week's
+ * sessions: what the day on the home screen can be changed to, the days done
+ * shown among them. Done means every set of the plan as it stands now, like
+ * closing a day. A day with no sets is never one: there is nothing in it to
+ * train.
  */
-export function weekChoices(
+export function weekDays(
     cursor: number,
     workouts: { id: string; name: string; exercises: SlottedExercise[] }[],
     sessions: { workoutId: string; completedAt: Date | null; logs: SlotLog[] }[]
@@ -55,23 +56,60 @@ export function weekChoices(
             complete.add(index);
         else if (session.completedAt) closed.add(index);
     }
-    return pickableDays(cursor, workouts.length, complete, closed)
+    return dayStatuses(cursor, workouts.length, complete, closed)
         .filter(({ index }) => flatSets(workouts[index].exercises).length > 0)
-        .map(({ index, incomplete }) => ({
+        .map(({ index, status }) => ({
             id: workouts[index].id,
             name: workouts[index].name,
             index,
-            incomplete,
+            status,
         }));
 }
 
 /**
- * Whether this week still has days to take up again: the cursor stays on its
- * last day, done or left, until they are done or the week is skipped.
+ * A workout's time done in full is over once it is read again: it is counted,
+ * and leaves the home screen. Guarded on what was read, so two reads count it
+ * once.
  */
-export const weekLeftOpen = (
-    ...args: Parameters<typeof weekChoices>
-): boolean => weekChoices(...args).length > 0;
+export function leaveDoneWorkout(routineId: string, cursor: number) {
+    return prisma.routine.updateMany({
+        where: { id: routineId, cursor, isActive: true },
+        data: {
+            cursor: { increment: 1 },
+            isActive: false,
+            pickedWorkoutId: null,
+        },
+    });
+}
+
+/**
+ * Where a routine's home screen goes once the day on it is over. Guarded on
+ * what was read, so a concurrent move cannot make it jump twice.
+ */
+function moveRoutineOn(
+    routine: { id: string; cursor: number },
+    next: { picked?: string; resume?: string }
+) {
+    // Back to the day the cursor stands on, which steps over the picked one
+    // when it gets there, already done.
+    if (next.picked)
+        return prisma.routine.updateMany({
+            where: { id: routine.id, pickedWorkoutId: next.picked },
+            data: { pickedWorkoutId: null },
+        });
+    // A day left incomplete takes the place of the week's last one.
+    if (next.resume)
+        return prisma.routine.updateMany({
+            where: { id: routine.id, cursor: routine.cursor },
+            data: { pickedWorkoutId: next.resume },
+        });
+    // On to the next day. Moving the cursor drops the pick, so none outlives
+    // its week.
+    return prisma.routine.updateMany({
+        where: { id: routine.id, cursor: routine.cursor },
+        data: { cursor: { increment: 1 }, pickedWorkoutId: null },
+    });
+}
 
 /** Today's workout from the user's active routine. */
 export async function todayWorkout(userId: string) {
@@ -125,68 +163,41 @@ export async function todayWorkout(userId: string) {
     ]);
 
     const logs = toLogs(session?.logs ?? [], workout.exercises);
-
-    // The day the user finished stays on screen until the next fetch: this is
-    // where it is left behind, not in `logSet`. Finished means every set of the
-    // plan as it stands now: taking the one set still waiting out of the day
-    // closes it too, and no log would ever arrive to close it otherwise.
-    // Guarded on the cursor we read, so a concurrent skip cannot make it jump
-    // two days.
-    //
-    // A workout moves on the same way, but there is no next time to show: it
-    // leaves the home screen, and is done again only when started again.
-    //
-    // A picked day leaves the cursor where it is: it goes back to the day it
-    // stood on, and steps over this one when it gets here, already complete.
-    // Moving the cursor drops the pick, so none outlives its week. One picked
-    // to be taken up again, closed with its blanks, is read until started.
-    //
-    // The last day of a week with days still to take up again does not leave
-    // it: it stays on screen, done in full or to be taken up again itself,
-    // until they are done or the week is skipped.
     const complete = isSessionComplete(workout.exercises, logs);
-    if (
-        session &&
-        (complete || (session.completedAt && day === position.workoutIndex))
-    ) {
-        const stays =
-            !single &&
-            day === position.workoutIndex &&
-            day === routine.workouts.length - 1 &&
-            weekLeftOpen(routine.cursor, routine.workouts, [
-                ...thisWeek.filter((s) => s.workoutId !== workout.id),
-                session,
+    const days = single
+        ? []
+        : weekDays(routine.cursor, routine.workouts, thisWeek);
+    const picked = day !== position.workoutIndex;
+
+    // A day that is over stays on screen, its sets still open to a fix, until
+    // the home screen is read again: this is where it is left behind, not in
+    // `logSet`. Over means every set of the plan as it stands now — taking the
+    // one set still waiting out of the day closes it too — or, on the cursor's
+    // day, closed with its blanks (`skipDay`). A picked day closed with its
+    // blanks is not over: it was picked to be taken up again.
+    if (session && (complete || (session.completedAt && !picked))) {
+        // The last day of a week with days left incomplete hands over to the
+        // first of them: the week is not over until they are done, or it is
+        // skipped. When that day is this one, it simply stays.
+        const resume =
+            !picked && day === routine.workouts.length - 1
+                ? days.find((d) => d.status === 'incomplete')
+                : undefined;
+        if (resume?.id !== workout.id) {
+            await prisma.$transaction([
+                prisma.workoutSession.updateMany({
+                    where: { id: session.id, completedAt: null },
+                    data: { completedAt: new Date() },
+                }),
+                // There is no next time of a workout to show: it is done
+                // again only when started again.
+                single
+                    ? leaveDoneWorkout(routine.id, routine.cursor)
+                    : moveRoutineOn(routine, {
+                          picked: picked ? workout.id : undefined,
+                          resume: resume?.id,
+                      }),
             ]);
-        await prisma.$transaction([
-            prisma.workoutSession.updateMany({
-                where: { id: session.id, completedAt: null },
-                data: { completedAt: new Date() },
-            }),
-            ...(stays
-                ? []
-                : [
-                      day !== position.workoutIndex
-                          ? prisma.routine.updateMany({
-                                where: {
-                                    id: routine.id,
-                                    pickedWorkoutId: workout.id,
-                                },
-                                data: { pickedWorkoutId: null },
-                            })
-                          : prisma.routine.updateMany({
-                                where: {
-                                    id: routine.id,
-                                    cursor: routine.cursor,
-                                },
-                                data: {
-                                    cursor: { increment: 1 },
-                                    isActive: single ? false : undefined,
-                                    pickedWorkoutId: null,
-                                },
-                            }),
-                  ]),
-        ]);
-        if (!stays) {
             if (single) return null;
             return todayWorkout(userId);
         }
@@ -197,12 +208,11 @@ export async function todayWorkout(userId: string) {
         finished: false as const,
         workout,
         day,
-        choices: weekChoices(routine.cursor, routine.workouts, thisWeek),
+        days,
         week,
         // A session is opened by starting the day (`startDay`) or by its
         // first set: either way, the day is under way — unless it was closed.
-        // One done in full stays shown as done.
-        started: session !== null && (!session.completedAt || complete),
+        started: session !== null && !session.completedAt,
         logs,
         locked: toLogs(
             session?.logs.filter((log) => isLockedLog(log, session.leftAt)) ??

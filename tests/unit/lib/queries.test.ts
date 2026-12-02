@@ -254,7 +254,7 @@ describe('todayWorkout', () => {
             userId_workoutId_week: { userId: 'ada', workoutId: 'w1', week: 3 },
         });
         expect(moveRoutine).toHaveBeenCalledWith({
-            where: { id: 'r1', cursor: 2 },
+            where: { id: 'r1', cursor: 2, isActive: true },
             data: {
                 cursor: { increment: 1 },
                 isActive: false,
@@ -274,11 +274,7 @@ describe('todayWorkout', () => {
         await todayWorkout('ada');
         expect(moveRoutine).toHaveBeenCalledWith({
             where: { id: 'r1', cursor: 2 },
-            data: {
-                cursor: { increment: 1 },
-                isActive: undefined,
-                pickedWorkoutId: null,
-            },
+            data: { cursor: { increment: 1 }, pickedWorkoutId: null },
         });
         expect(findActive).toHaveBeenCalledTimes(2);
     });
@@ -302,10 +298,10 @@ describe('todayWorkout', () => {
         logs,
     });
 
-    // The week still has a day to take up again: done, the last day stays
-    // on screen as done, and the cursor in its week.
-    it('keeps the last day of a week with days left incomplete', async () => {
-        findActive.mockResolvedValueOnce(lastDay());
+    // The week still has a day to take up again: done, the last day hands
+    // over to it, and the cursor stays in its week.
+    it('hands the last day of a week over to a day left incomplete', async () => {
+        findActive.mockResolvedValueOnce(lastDay()).mockResolvedValueOnce(null);
         findSession.mockResolvedValueOnce({
             id: 's3',
             workoutId: 'w2',
@@ -338,13 +334,42 @@ describe('todayWorkout', () => {
             },
         ]);
 
+        await todayWorkout('ada');
+        expect(moveRoutine).toHaveBeenCalledWith({
+            where: { id: 'r1', cursor: 3 },
+            data: { pickedWorkoutId: 'w1' },
+        });
+        expect(transaction).toHaveBeenCalledWith(['close', 'move']);
+    });
+
+    // Left with blanks itself, and the first such day: there is nowhere else
+    // to go, so it stays, read until it is taken up again.
+    it('keeps the last day of a week on screen when it is the one left', async () => {
+        const closed = { workoutId: 'w2', completedAt: new Date(), logs: [] };
+        findActive.mockResolvedValueOnce(lastDay());
+        findSession.mockResolvedValueOnce({ id: 's3', ...closed });
+        findSessions.mockResolvedValue([
+            w1([
+                {
+                    exerciseId: 'e1',
+                    slot: '1',
+                    weight: 60,
+                    reps: 8,
+                    effort: 'normal',
+                },
+            ]),
+            closed,
+        ]);
+
         const today = await todayWorkout('ada');
-        expect(moveRoutine).not.toHaveBeenCalled();
-        expect(closeSession).toHaveBeenCalled();
+        expect(transaction).not.toHaveBeenCalled();
         expect(today).toMatchObject({
             workout: { id: 'w2' },
-            started: true,
-            choices: [{ id: 'w1', incomplete: true }],
+            started: false,
+            days: [
+                { id: 'w1', status: 'done' },
+                { id: 'w2', status: 'incomplete' },
+            ],
         });
     });
 
@@ -379,11 +404,7 @@ describe('todayWorkout', () => {
         await todayWorkout('ada');
         expect(moveRoutine).toHaveBeenCalledWith({
             where: { id: 'r1', cursor: 3 },
-            data: {
-                cursor: { increment: 1 },
-                isActive: undefined,
-                pickedWorkoutId: null,
-            },
+            data: { cursor: { increment: 1 }, pickedWorkoutId: null },
         });
     });
 
@@ -400,7 +421,7 @@ describe('todayWorkout', () => {
         };
     };
 
-    it('puts the picked day on screen, with the days left to pick', async () => {
+    it('puts the picked day on screen, with the days of the week', async () => {
         findActive.mockResolvedValueOnce(picked());
         findSession.mockResolvedValueOnce(null);
 
@@ -411,24 +432,24 @@ describe('todayWorkout', () => {
         expect(today).toMatchObject({
             day: 1,
             workout: { id: 'w2' },
-            choices: [
-                { id: 'w1', name: 'Legs', index: 0 },
-                { id: 'w2', name: 'Push', index: 1 },
+            days: [
+                { id: 'w1', name: 'Legs', index: 0, status: 'pending' },
+                { id: 'w2', name: 'Push', index: 1, status: 'pending' },
             ],
         });
     });
 
     // Emptied by an edit of the plan: nothing to train, so not one to pick,
     // nor one left to take up again.
-    it('leaves a day with no sets out of the days to pick', async () => {
+    it('leaves a day with no sets out of the days', async () => {
         const routine = picked();
         routine.workouts[0] = { ...routine.workouts[0], exercises: [] };
         findActive.mockResolvedValueOnce(routine);
         findSession.mockResolvedValueOnce(null);
 
         const today = await todayWorkout('ada');
-        expect(today).toMatchObject({ choices: [{ id: 'w2', index: 1 }] });
-        expect(today && 'choices' in today && today.choices).toHaveLength(1);
+        expect(today).toMatchObject({ days: [{ id: 'w2', index: 1 }] });
+        expect(today && 'days' in today && today.days).toHaveLength(1);
     });
 
     // The cursor steps over it once it gets there, already complete.
@@ -457,9 +478,9 @@ describe('todayWorkout', () => {
         expect(today).toMatchObject({
             workout: { id: 'w2' },
             started: false,
-            choices: [
-                { id: 'w1', incomplete: false },
-                { id: 'w2', incomplete: true },
+            days: [
+                { id: 'w1', status: 'pending' },
+                { id: 'w2', status: 'incomplete' },
             ],
         });
     });

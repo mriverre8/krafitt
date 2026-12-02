@@ -31,11 +31,13 @@ import {
     filledSets,
     flatSets,
     isRoutineFinished,
+    isSessionComplete,
     routineStatus,
     toKind,
 } from '@/lib/progress';
 import {
     activeRoutine,
+    leaveDoneWorkout,
     retiredExerciseNames,
     sessionLogs,
     routineDetail,
@@ -81,19 +83,32 @@ export default async function WorkoutPage({
     if (!day) notFound();
 
     const complete = isRoutineComplete(workout, t);
+
+    // The time under way, for its finish button to word itself by.
+    const logs = toLogs(
+        owner && workout.isActive
+            ? await sessionLogs(user.id, day.id, workout.cursor + 1)
+            : [],
+        day.exercises
+    );
+    // Done in full, the time is over once it is read again: here, as on the
+    // home screen (`todayWorkout`), so it is not left under way and closed to
+    // editing.
+    const over = isSessionComplete(day.exercises, logs);
+    if (over) await leaveDoneWorkout(workout.id, workout.cursor);
+    const times = workout.cursor + (over ? 1 : 0);
+
     // Whether its owner is doing it now is theirs to know.
-    const inProgress = owner && workout.isActive;
+    const inProgress = owner && workout.isActive && !over;
     const status = routineStatus({
         isActive: inProgress,
         finished: false,
         canActivate: complete,
     });
 
-    const [retired, onHome, logged] = await Promise.all([
+    const [retired, onHome] = await Promise.all([
         owner && !inProgress ? retiredExerciseNames(workout.id) : undefined,
         owner && status === 'pending' ? activeRoutine(user.id) : null,
-        // The time under way, for its finish button to word itself by.
-        inProgress ? sessionLogs(user.id, day.id, workout.cursor + 1) : [],
     ]);
     // Starting takes the home screen from whatever is on it. A routine still
     // being trained loses its place, and is named before it does; a workout
@@ -123,7 +138,7 @@ export default async function WorkoutPage({
                                   // else is only ever shown a public one.
                                   `${t('workouts.meta', {
                                       exercises: day.exercises.length,
-                                      times: workout.cursor,
+                                      times,
                                   })} · ${t(
                                       workout.isPublic
                                           ? 'workout.public'
@@ -242,20 +257,19 @@ export default async function WorkoutPage({
                                 />
                             )}
                             <WhenNotEditing>
-                                {complete &&
-                                    (inProgress || workout.cursor > 0) && (
-                                        <HistoryLink
-                                            routineId={workout.id}
-                                            className={`${secondaryActionClass} ${pairClass}`}
-                                        />
-                                    )}
+                                {complete && (inProgress || times > 0) && (
+                                    <HistoryLink
+                                        routineId={workout.id}
+                                        className={`${secondaryActionClass} ${pairClass}`}
+                                    />
+                                )}
                                 {complete &&
                                     (inProgress ? (
                                         <FinishWorkoutButton
                                             routineId={workout.id}
                                             done={filledSets(
                                                 day.exercises,
-                                                toLogs(logged, day.exercises)
+                                                logs
                                             )}
                                             total={
                                                 flatSets(day.exercises).length

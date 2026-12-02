@@ -15,7 +15,7 @@ import {
     isSetEnabled,
     filledSets,
     isSetFilled,
-    isSessionComplete,
+    type DayStatus,
     type Duration,
     type Logs,
     type PreviousLogs,
@@ -41,8 +41,9 @@ import {
     Flag,
     Play,
     SkipForward,
+    X,
 } from 'lucide-react';
-import { unstable_rethrow, useRouter } from 'next/navigation';
+import { unstable_rethrow } from 'next/navigation';
 import { useEffect, useTransition } from 'react';
 import { showModal } from '@/store/modal';
 import { toast } from '@/store/toast';
@@ -67,13 +68,9 @@ export type TodayWorkoutProps = {
         edited, and not counted as done this time. */
     locked?: Logs;
     previous: PreviousLogs;
-    /** The days of this week that can be trained instead, this one among them. */
-    choices?: {
-        id: string;
-        name: string;
-        index: number;
-        incomplete: boolean;
-    }[];
+    /** The days of this week and where each stands, this one among them:
+        what the day can be changed to. */
+    days?: { id: string; name: string; index: number; status: DayStatus }[];
     /** A workout is one day done again and again: its "week" is which time
         this is, and it is finished rather than skipped. */
     kind?: RoutineKind;
@@ -93,7 +90,6 @@ export function TodayWorkout(props: TodayWorkoutProps) {
     } = props;
     const t = useT();
     const single = kind === 'workout';
-    const router = useRouter();
     const { logs, hydrate } = useSessionStore();
     const [pending, startTransition] = useTransition();
     // A routine's day is read before it is trained, and stays under way until
@@ -138,11 +134,15 @@ export function TodayWorkout(props: TodayWorkoutProps) {
         : t('today.progress', { done: doneSets, total: all.length });
 
     function onStart() {
-        run(() => startDay(workout.id, week));
+        // The zone tells the server whether a day left earlier is taken up
+        // again on the same calendar day.
+        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        run(() => startDay(workout.id, week, timeZone));
     }
 
-    // A day done in full is behind us as it stands: the next fetch moves the
-    // cursor past it, so there is nothing to finish, only to show.
+    // A day done in full is over: there is nothing to finish, only to show,
+    // and its sets stay open to a fix. It stays on screen until the home
+    // screen is read again, which moves on from it.
     const done = started && complete;
 
     // The set the day is waiting on: the first one, in plan order, that is
@@ -159,14 +159,17 @@ export function TodayWorkout(props: TodayWorkoutProps) {
     // Only before starting or once done: a day under way is finished or called
     // off first.
     const idle = !started || done;
-    const choices = props.choices ?? [];
-    // A day done in full is left out of the days to pick once it is closed.
-    const canChangeDay = idle && choices.some((c) => c.id !== workout.id);
+    const days = props.days ?? [];
+    // Days done in full are listed, but there is nothing in them to pick.
+    const canChangeDay =
+        idle && days.some((d) => d.id !== workout.id && d.status !== 'done');
     // A day left incomplete is taken up again rather than started afresh.
-    const incomplete = choices.some((c) => c.id === workout.id && c.incomplete);
+    const incomplete = days.some(
+        (d) => d.id === workout.id && d.status === 'incomplete'
+    );
     // The other days left incomplete, flagged on the button that reaches them.
-    const pendingDays = choices.filter(
-        (c) => c.id !== workout.id && c.incomplete
+    const pendingDays = days.filter(
+        (d) => d.id !== workout.id && d.status === 'incomplete'
     ).length;
     const changeDayLabel =
         pendingDays > 0
@@ -174,18 +177,11 @@ export function TodayWorkout(props: TodayWorkoutProps) {
             : t('today.changeDay');
     function onChangeDay() {
         showModal('pickDay', {
-            // A day done in full is not one to pick, the one on screen neither.
-            choices: done
-                ? choices.filter((c) => c.id !== workout.id)
-                : choices,
+            days,
             current: workout.id,
             onPick: (workoutId) => run(() => pickDay(routineId, workoutId)),
         });
     }
-
-    // The last day left of the week: once done there is nothing more to show
-    // in it, and the next fetch moves on to the next week, or ends the routine.
-    const lastOfWeek = !single && !choices.some((c) => c.id !== workout.id);
 
     // Skipping the last week of a routine with an end is finishing it.
     const lastWeek = totalWeeks !== null && week === totalWeeks;
@@ -217,29 +213,34 @@ export function TodayWorkout(props: TodayWorkoutProps) {
         });
     }
 
-    // With nothing logged there is nothing to end: once confirmed, it goes back
-    // to being read. Anything else moves on, and the sets left blank are lost
-    // for good. A workout has its own button, shared with its page.
+    // With nothing new logged the day is called off rather than finished, and
+    // the button says so. A day taken up again counts only what is new. A day
+    // with no sets could never be logged, so it is finished, and moved past,
+    // instead of being read for ever.
+    const cancels =
+        all.length > 0 && doneSets === filledSets(workout.exercises, locked);
+    const finishLabel = t(cancels ? 'today.cancel' : 'today.finish');
+
+    // Called off, the day goes back to how it was before it was started.
+    // Finished, it is closed with its blanks, to be taken up again later in
+    // the week. A workout has its own button, shared with its page.
     function onFinish() {
-        // A day with no sets could never be logged, so it is moved past instead
-        // of being read for ever. A day taken up again counts only what is new.
-        if (
-            doneSets === filledSets(workout.exercises, locked) &&
-            all.length > 0
-        ) {
+        if (cancels) {
             return showModal('confirm', {
-                title: t('today.finish'),
-                message: t('today.finishEmptyConfirm'),
-                confirmLabel: t('today.finishAnyway'),
+                title: finishLabel,
+                message: t('today.cancelConfirm'),
+                confirmLabel: finishLabel,
+                dismissLabel: t('today.keepTraining'),
                 onConfirm: () =>
                     run(async () => {
-                        await cancelDay(workout.id, week);
+                        const result = await cancelDay(workout.id, week);
+                        if (result) return result;
                         toast(t('toast.workoutCancelled'));
                     }),
             });
         }
         showModal('confirm', {
-            title: t('today.finish'),
+            title: finishLabel,
             message: t('today.finishConfirm'),
             confirmLabel: t('today.finishAnyway'),
             onConfirm: () =>
@@ -406,9 +407,9 @@ export function TodayWorkout(props: TodayWorkoutProps) {
                                     ? live.setIndex
                                     : undefined
                             }
+                            // Done in full, the sets stay open to a fix.
                             isSetEnabled={(setIndex) =>
                                 !pending &&
-                                !done &&
                                 !isSetFilled(locked, exercise.id, setIndex) &&
                                 isSetEnabled(
                                     workout.exercises,
@@ -436,25 +437,6 @@ export function TodayWorkout(props: TodayWorkoutProps) {
                                             reps,
                                             effort,
                                         });
-                                    // The last set of the week's last day: on to
-                                    // the next week, as finishing a workout does —
-                                    // or, in the last one, the routine ends.
-                                    if (
-                                        lastOfWeek &&
-                                        isSessionComplete(
-                                            workout.exercises,
-                                            useSessionStore.getState().logs
-                                        )
-                                    ) {
-                                        toast(
-                                            t(
-                                                lastWeek
-                                                    ? 'toast.routineFinished'
-                                                    : 'toast.workoutFinished'
-                                            )
-                                        );
-                                        router.refresh();
-                                    }
                                 })
                             }
                         />
@@ -462,14 +444,7 @@ export function TodayWorkout(props: TodayWorkoutProps) {
                 )}
 
             <div className={barClass}>
-                {single ? (
-                    <FinishWorkoutButton
-                        routineId={routineId}
-                        done={doneSets}
-                        total={all.length}
-                        className={`${primaryClass} flex w-full items-center justify-center gap-2`}
-                    />
-                ) : done ? (
+                {done ? (
                     <p
                         role="status"
                         className={`${doneClass} flex w-full items-center justify-center gap-2`}
@@ -480,27 +455,45 @@ export function TodayWorkout(props: TodayWorkoutProps) {
                         />
                         {t('today.done')}
                     </p>
-                ) : (
+                ) : single ? (
+                    <FinishWorkoutButton
+                        routineId={routineId}
+                        done={doneSets}
+                        total={all.length}
+                        className={`${primaryClass} flex w-full items-center justify-center gap-2`}
+                    />
+                ) : started ? (
                     <button
                         type="button"
                         disabled={pending}
-                        onClick={started ? onFinish : onStart}
+                        onClick={onFinish}
                         className={`${primaryClass} flex w-full items-center justify-center gap-2`}
                     >
-                        {started ? (
-                            <Flag
+                        {cancels ? (
+                            <X
                                 size={16}
                                 aria-hidden
                             />
                         ) : (
-                            <Play
+                            <Flag
                                 size={16}
                                 aria-hidden
                             />
                         )}
-                        {started
-                            ? t('today.finish')
-                            : t(incomplete ? 'today.continue' : 'today.start')}
+                        {finishLabel}
+                    </button>
+                ) : (
+                    <button
+                        type="button"
+                        disabled={pending}
+                        onClick={onStart}
+                        className={`${primaryClass} flex w-full items-center justify-center gap-2`}
+                    >
+                        <Play
+                            size={16}
+                            aria-hidden
+                        />
+                        {t(incomplete ? 'today.continue' : 'today.start')}
                     </button>
                 )}
             </div>

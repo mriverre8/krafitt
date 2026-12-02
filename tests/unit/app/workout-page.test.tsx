@@ -73,12 +73,16 @@ const workout = {
 };
 
 const state = { isActive: false, cursor: 0 };
+/** The sets of the time under way. */
+let logged: unknown[] = [];
+const leaveDoneWorkout = vi.fn();
 
 vi.mock('@/lib/queries', () => ({
     routineDetail: async () => ({ ...workout, ...state }),
     retiredExerciseNames: async () => ({}),
-    sessionLogs: async () => [],
+    sessionLogs: async () => logged,
     activeRoutine: async () => null,
+    leaveDoneWorkout: (...args: unknown[]) => leaveDoneWorkout(...args),
 }));
 
 async function renderPage() {
@@ -92,6 +96,8 @@ async function renderPage() {
 beforeEach(() => {
     state.isActive = false;
     state.cursor = 0;
+    logged = [];
+    leaveDoneWorkout.mockReset();
 });
 
 describe('the column of moves on a workout page', () => {
@@ -124,7 +130,32 @@ describe('the column of moves on a workout page', () => {
 
         expect(screen.queryByText('Edit')).not.toBeInTheDocument();
         expect(screen.queryByText('Start workout')).not.toBeInTheDocument();
-        expect(screen.getByText('Finish workout')).toBeInTheDocument();
+        // Nothing logged yet: ending it now calls it off.
+        expect(screen.getByText('Cancel workout')).toBeInTheDocument();
         expect(screen.getByText('History')).toBeInTheDocument();
+        expect(leaveDoneWorkout).not.toHaveBeenCalled();
+    });
+
+    // Done in full on the home screen and opened here before that was read
+    // again: the time is over here too, rather than left under way and closed
+    // to editing.
+    it('ends a time done in full when it is opened', async () => {
+        state.isActive = true;
+        state.cursor = 2;
+        logged = [
+            {
+                exerciseId: 'e1',
+                slot: '1',
+                weight: 100,
+                reps: 8,
+                effort: 'normal',
+            },
+        ];
+        await renderPage();
+
+        expect(leaveDoneWorkout).toHaveBeenCalledWith('w1', 2);
+        expect(screen.getByText('Edit')).toBeInTheDocument();
+        expect(screen.getByText('Start workout')).toBeInTheDocument();
+        expect(screen.getByText(/3 sessions/)).toBeInTheDocument();
     });
 });

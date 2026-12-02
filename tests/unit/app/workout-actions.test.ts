@@ -13,7 +13,7 @@ import {
     skipWeek,
     startDay,
 } from '@/app/actions';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const findFirst = vi.fn();
 const update = vi.fn();
@@ -21,7 +21,9 @@ const updateMany = vi.fn();
 const create = vi.fn();
 const transaction = vi.fn();
 const countLogs = vi.fn();
+const upsertLog = vi.fn();
 const upsertSession = vi.fn();
+const updateSession = vi.fn();
 const deleteSessions = vi.fn();
 const findSessions = vi.fn();
 const countSessions = vi.fn();
@@ -51,13 +53,17 @@ vi.mock('@/lib/db', () => ({
             updateMany: (...args: unknown[]) => updateMany(...args),
             create: (...args: unknown[]) => create(...args),
         },
-        setLog: { count: (...args: unknown[]) => countLogs(...args) },
+        setLog: {
+            count: (...args: unknown[]) => countLogs(...args),
+            upsert: (...args: unknown[]) => upsertLog(...args),
+        },
         workout: {
             findMany: (...args: unknown[]) => findWorkouts(...args),
             update: (...args: unknown[]) => updateWorkout(...args),
         },
         workoutSession: {
             upsert: (...args: unknown[]) => upsertSession(...args),
+            update: (...args: unknown[]) => updateSession(...args),
             deleteMany: (...args: unknown[]) => deleteSessions(...args),
             findMany: (...args: unknown[]) => findSessions(...args),
             count: (...args: unknown[]) => countSessions(...args),
@@ -125,7 +131,9 @@ beforeEach(() => {
         create,
         transaction,
         countLogs,
+        upsertLog,
         upsertSession,
+        updateSession,
         deleteSessions,
         findSessions,
         countSessions,
@@ -141,8 +149,10 @@ beforeEach(() => {
     ])
         mock.mockReset();
     redirect.mockClear();
-    requireRoutine.mockResolvedValue({ kind: 'routine' });
+    requireRoutine.mockResolvedValue({ id: 'r2', kind: 'routine' });
     updateMany.mockResolvedValue({ count: 1 });
+    updateSessions.mockResolvedValue({ count: 1 });
+    deleteSessions.mockResolvedValue({ count: 1 });
 });
 
 describe('setActiveRoutine', () => {
@@ -184,6 +194,7 @@ describe('setActiveRoutine', () => {
 describe('skipDay', () => {
     it('finishes a workout and takes it off the home screen', async () => {
         requireRoutine.mockResolvedValue({
+            id: 'r2',
             kind: 'workout',
             isActive: true,
             cursor: 2,
@@ -208,6 +219,7 @@ describe('skipDay', () => {
     // set — must not count the same time twice.
     it('leaves a workout that is no longer under way alone', async () => {
         requireRoutine.mockResolvedValue({
+            id: 'r2',
             kind: 'workout',
             isActive: false,
             cursor: 3,
@@ -223,6 +235,7 @@ describe('skipDay', () => {
     // write finds nothing to change.
     it('says so when another screen finished it first', async () => {
         requireRoutine.mockResolvedValue({
+            id: 'r2',
             kind: 'workout',
             isActive: true,
             cursor: 2,
@@ -237,6 +250,7 @@ describe('skipDay', () => {
     // Nothing logged, nothing done: it is called off, and is not counted.
     it('calls off a workout with nothing logged', async () => {
         requireRoutine.mockResolvedValue({
+            id: 'r2',
             kind: 'workout',
             isActive: true,
             cursor: 2,
@@ -253,10 +267,10 @@ describe('skipDay', () => {
         });
     });
 
-    // The cursor steps over it later, its session already complete.
+    // The cursor steps over it later, once it is done; the home screen goes
+    // back to the cursor's day.
     it('closes a picked day with its blanks, the cursor left alone', async () => {
         week2('d3');
-        findSessions.mockResolvedValue([]);
         updateSessions.mockReturnValue('close');
         updateMany.mockReturnValue('unpick');
         await skipDay('r2');
@@ -267,7 +281,7 @@ describe('skipDay', () => {
                 week: 2,
                 completedAt: null,
             },
-            data: { completedAt: expect.any(Date), leftAt: null },
+            data: { completedAt: expect.any(Date) },
         });
         expect(updateMany).toHaveBeenCalledWith({
             where: { id: 'r2', pickedWorkoutId: 'd3' },
@@ -276,62 +290,30 @@ describe('skipDay', () => {
         expect(transaction).toHaveBeenCalledWith(['close', 'unpick']);
     });
 
-    // The cursor's day is behind us already — the last of a week kept open:
-    // the day just left stays on screen rather than going back to it.
-    it('keeps a picked day on screen when the cursor day is closed', async () => {
-        week2('d3');
-        findSessions.mockResolvedValue([session('d0', new Date(), true)]);
+    // Closed with its blanks, to be taken up again: reading the home screen
+    // again is what moves on from it (`todayWorkout`).
+    it("closes the cursor's day and leaves the cursor to the home screen", async () => {
+        week2();
         updateSessions.mockReturnValue('close');
-        await skipDay('r2');
-        expect(updateMany).not.toHaveBeenCalled();
-        expect(transaction).toHaveBeenCalledWith(['close']);
-    });
-
-    it('leaves a routine active on its next day', async () => {
-        week2();
-        findSessions.mockResolvedValue([]);
-        await skipDay('r2');
-        expect(updateMany).toHaveBeenCalledWith({
-            where: { id: 'r2', cursor: 5 },
-            data: {
-                cursor: { increment: 1 },
-                isActive: undefined,
-                pickedWorkoutId: null,
-            },
-        });
-    });
-});
-
-describe('skipDay, on the last day of a week', () => {
-    // Left with blanks, it is one more day to take up again: the cursor stays
-    // in its week until they are done or the week is skipped.
-    it('closes the day and leaves the cursor in its week', async () => {
-        week2();
-        requireRoutine.mockResolvedValue({
-            kind: 'routine',
-            isActive: true,
-            cursor: 9,
-            durationWeeks: 4,
-            pickedWorkoutId: null,
-        });
-        findSessions.mockResolvedValue([session('d4', null, false)]);
         await skipDay('r2');
         expect(updateSessions).toHaveBeenCalledWith({
             where: {
                 userId: 'ada',
-                workoutId: 'd4',
+                workoutId: 'd0',
                 week: 2,
                 completedAt: null,
             },
-            data: { completedAt: expect.any(Date), leftAt: null },
+            data: { completedAt: expect.any(Date) },
         });
         expect(updateMany).not.toHaveBeenCalled();
+        expect(transaction).toHaveBeenCalledWith(['close']);
     });
 });
 
 /** Five days a week, the cursor on week 2's first: d0 is the day in order. */
 const week2 = (pickedWorkoutId: string | null = null) => {
     requireRoutine.mockResolvedValue({
+        id: 'r2',
         kind: 'routine',
         isActive: true,
         cursor: 5,
@@ -536,30 +518,93 @@ describe('logSet', () => {
         expect(upsertSession).not.toHaveBeenCalled();
     });
 
-    // What a day taken up again had when it was left is kept as it was.
-    it('refuses a set logged before the day was left', async () => {
-        const left = new Date('2026-10-01T10:00:00Z');
+    // A screen left open on a day the home screen has moved on from, or on
+    // one it never showed: nothing is written, nor a session opened.
+    it.each([
+        ['another day of the week', 'd3', 2],
+        ['the day of another week', 'd0', 1],
+    ])('refuses %s than the one on screen', async (_, workoutId, week) => {
+        week2();
+        await expect(
+            logSet(workoutId, week, 'e1', '1', 60, 8)
+        ).resolves.toEqual({ error: 'This workout is already finished' });
+        expect(upsertSession).not.toHaveBeenCalled();
+    });
+
+    /** `week2`'s d0, on screen, with its one set in or not. */
+    const onScreen = (
+        state: {
+            completedAt?: Date | null;
+            leftAt?: Date | null;
+            loggedAt?: Date;
+        } = {}
+    ) => {
+        week2();
+        const logs = state.loggedAt
+            ? [
+                  {
+                      ...session('d0', null, true).logs[0],
+                      createdAt: state.loggedAt,
+                  },
+              ]
+            : [];
         upsertSession.mockResolvedValue({
             id: 's1',
-            completedAt: null,
-            leftAt: left,
-            logs: [
-                {
-                    exerciseId: 'e1',
-                    slot: '1',
-                    weight: 60,
-                    reps: 8,
-                    effort: 'normal',
-                    createdAt: new Date('2026-10-01T09:30:00Z'),
-                },
-            ],
+            completedAt: state.completedAt ?? null,
+            leftAt: state.leftAt ?? null,
+            logs,
             workout: {
                 exercises: [
                     { id: 'e1', sets: [{ kind: 'normal', repMode: 'range' }] },
                 ],
             },
         });
-        await expect(logSet('d1', 2, 'e1', '1', 70, 8)).resolves.toEqual({
+    };
+
+    it('closes the day with its last set', async () => {
+        onScreen();
+        await expect(
+            logSet('d0', 2, 'e1', '1', 60, 8)
+        ).resolves.toBeUndefined();
+        expect(upsertLog).toHaveBeenCalled();
+        expect(updateSession).toHaveBeenCalledWith({
+            where: { id: 's1' },
+            data: { completedAt: expect.any(Date) },
+        });
+    });
+
+    // Done in full and still on screen: a set can be put right, and the day
+    // keeps when it was done.
+    it('takes a fix to a day done in full while it is on screen', async () => {
+        const done = new Date('2026-10-01T10:00:00Z');
+        onScreen({ completedAt: done, loggedAt: done });
+        await expect(
+            logSet('d0', 2, 'e1', '1', 62.5, 8)
+        ).resolves.toBeUndefined();
+        expect(upsertLog).toHaveBeenCalledWith(
+            expect.objectContaining({
+                update: { weight: 62.5, reps: 8, effort: 'normal' },
+            })
+        );
+        expect(updateSession).not.toHaveBeenCalled();
+    });
+
+    // Closed with its blanks: it is taken up again before anything goes in.
+    it('refuses a day closed with its blanks', async () => {
+        onScreen({ completedAt: new Date('2026-10-01T10:00:00Z') });
+        await expect(logSet('d0', 2, 'e1', '1', 60, 8)).resolves.toEqual({
+            error: 'This workout is already finished',
+        });
+        expect(upsertLog).not.toHaveBeenCalled();
+    });
+
+    // What a day taken up again had when it was left is kept as it was.
+    it('refuses a set logged before the day was left', async () => {
+        onScreen({
+            leftAt: new Date('2026-10-01T10:00:00Z'),
+            loggedAt: new Date('2026-10-01T09:30:00Z'),
+        });
+        await expect(logSet('d0', 2, 'e1', '1', 70, 8)).resolves.toEqual({
             error: 'This set was logged before and cannot be changed',
         });
     });
@@ -597,16 +642,52 @@ describe('startDay', () => {
         },
     });
 
-    // When it was left is kept: what it had by then stays as it was.
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    // Taken up on a later day, when it was left is kept: what it had by then
+    // stays as it was.
     it('opens a picked day again, keeping when it was left', async () => {
+        vi.setSystemTime(new Date('2026-10-03T10:00:00Z'));
         week2('d1');
         findSessionBy.mockResolvedValue(closed(false));
-        await expect(startDay('d1', 2)).resolves.toBeUndefined();
+        await expect(
+            startDay('d1', 2, 'Europe/Madrid')
+        ).resolves.toBeUndefined();
         expect(updateSessions).toHaveBeenCalledWith({
             where: { id: 's1', completedAt: left },
             data: { leftAt: left, completedAt: null },
         });
         expect(upsertSession).not.toHaveBeenCalled();
+    });
+
+    // Taken up the day it was left, it is the same sitting: what it had
+    // stays open to a fix.
+    it('opens a day taken up the day it was left with all it had', async () => {
+        vi.setSystemTime(new Date('2026-10-01T18:00:00Z'));
+        week2('d1');
+        findSessionBy.mockResolvedValue(closed(false));
+        await startDay('d1', 2, 'Europe/Madrid');
+        expect(updateSessions).toHaveBeenCalledWith({
+            where: { id: 's1', completedAt: left },
+            data: { completedAt: null },
+        });
+    });
+
+    // The calendar day is the user's: 22:00 and 02:00 the next day in UTC
+    // are one evening in New York.
+    it("tells the day by the user's time zone", async () => {
+        vi.setSystemTime(new Date('2026-10-02T02:00:00Z'));
+        week2('d1');
+        findSessionBy.mockResolvedValue({
+            ...closed(false),
+            completedAt: new Date('2026-10-01T22:00:00Z'),
+        });
+        await startDay('d1', 2, 'America/New_York');
+        expect(updateSessions.mock.calls[0][0].data).toEqual({
+            completedAt: null,
+        });
     });
 
     // A stale button, or a week behind: the closed session stays as it was.
@@ -650,9 +731,18 @@ describe('cancelDay', () => {
                 completedAt: null,
                 logs: { none: { createdAt: { gt: left } } },
             },
-            data: { completedAt: left, leftAt: null },
+            data: { completedAt: left },
         });
         expect(deleteSessions).not.toHaveBeenCalled();
+    });
+
+    // Nothing was called off: the user is told rather than shown a toast that
+    // says it was.
+    it('says so when a set got in first', async () => {
+        deleteSessions.mockResolvedValue({ count: 0 });
+        await expect(cancelDay('d1', 3)).resolves.toEqual({
+            error: 'This workout already has sets logged',
+        });
     });
 });
 

@@ -8,6 +8,8 @@ export type ConfirmModalProps = {
     title: string;
     message: string;
     confirmLabel?: string;
+    /** The way out, when "Cancel" would read as the action itself. */
+    dismissLabel?: string;
     danger?: boolean;
     onConfirm: () => void;
     onClose: () => void;
@@ -17,6 +19,7 @@ export function ConfirmModal({
     title,
     message,
     confirmLabel,
+    dismissLabel,
     danger = true,
     onConfirm,
     onClose,
@@ -35,7 +38,7 @@ export function ConfirmModal({
                     onClick={onClose}
                     className={ghostClass}
                 >
-                    {t('common.cancel')}
+                    {dismissLabel ?? t('common.cancel')}
                 </button>
                 <button
                     type="button"

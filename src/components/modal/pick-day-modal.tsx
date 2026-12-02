@@ -1,19 +1,20 @@
 'use client';
 
 import { useT } from '@/i18n/use-t';
+import type { DayStatus } from '@/lib/progress';
 import { badgeClass, cardLinkClass } from '@/lib/ui';
 import { Modal } from '@/components/modal/modal';
 
 export type PickDayModalProps = {
-    /** The days of this week not done in full, the one on screen among them. */
-    choices: { id: string; name: string; index: number; incomplete: boolean }[];
+    /** Every day of this week with sets, the one on screen among them. */
+    days: { id: string; name: string; index: number; status: DayStatus }[];
     current: string;
     onPick: (workoutId: string) => void;
     onClose: () => void;
 };
 
 export function PickDayModal({
-    choices,
+    days,
     current,
     onPick,
     onClose,
@@ -27,16 +28,19 @@ export function PickDayModal({
         >
             <p className="text-muted text-base">{t('today.changeDayBody')}</p>
             <ul className="space-y-2">
-                {choices.map((choice) => (
-                    <li key={choice.id}>
+                {days.map((day) => (
+                    <li key={day.id}>
                         <button
                             type="button"
-                            aria-current={choice.id === current || undefined}
-                            // The day on screen is already the one shown.
-                            disabled={choice.id === current}
+                            aria-current={day.id === current || undefined}
+                            // The day on screen is already the one shown, and
+                            // one done in full is there to be seen, not picked.
+                            disabled={
+                                day.id === current || day.status === 'done'
+                            }
                             onClick={() => {
                                 onClose();
-                                onPick(choice.id);
+                                onPick(day.id);
                             }}
                             className={`${cardLinkClass} aria-current:border-ink flex w-full items-center justify-between gap-3 text-left disabled:pointer-events-none`}
                         >
@@ -45,31 +49,55 @@ export function PickDayModal({
                                     aria-hidden
                                     className="figure border-line text-muted grid h-7 w-7 shrink-0 place-items-center rounded-md border text-sm leading-none"
                                 >
-                                    {choice.index + 1}
+                                    {day.index + 1}
                                 </span>
                                 <span className="text-ink truncate font-semibold">
-                                    {choice.name}
+                                    {day.name}
                                 </span>
                             </span>
-                            {choice.id === current ? (
-                                <span
-                                    className={`${badgeClass} bg-mark text-on-mark`}
-                                >
-                                    {t('today.changeDayCurrent')}
-                                </span>
-                            ) : (
-                                choice.incomplete && (
-                                    <span
-                                        className={`${badgeClass} border-line text-muted shrink-0 border border-dashed`}
-                                    >
-                                        {t('today.changeDayIncomplete')}
-                                    </span>
-                                )
-                            )}
+                            <DayBadge
+                                current={day.id === current}
+                                status={day.status}
+                            />
                         </button>
                     </li>
                 ))}
             </ul>
         </Modal>
     );
+}
+
+/** What a day of the list says about itself: on screen, done, or left
+    incomplete. A day still to come says nothing. */
+function DayBadge({
+    current,
+    status,
+}: {
+    current: boolean;
+    status: DayStatus;
+}) {
+    const t = useT();
+    if (current)
+        return (
+            <span className={`${badgeClass} bg-mark text-on-mark`}>
+                {t('today.changeDayCurrent')}
+            </span>
+        );
+    if (status === 'done')
+        return (
+            <span
+                className={`${badgeClass} border-done-ink text-done-ink shrink-0 border`}
+            >
+                {t('today.changeDayDone')}
+            </span>
+        );
+    if (status === 'incomplete')
+        return (
+            <span
+                className={`${badgeClass} border-line text-muted shrink-0 border border-dashed`}
+            >
+                {t('today.changeDayIncomplete')}
+            </span>
+        );
+    return null;
 }

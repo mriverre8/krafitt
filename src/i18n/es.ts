@@ -155,8 +155,10 @@ export const es: Dict = {
     'today.finish': 'Finalizar entrenamiento',
     'today.finishConfirm':
         'Este entrenamiento no está acabado. Las series en blanco se quedan en blanco. ¿Finalizarlo?',
-    'today.finishEmptyConfirm':
-        'No has registrado ninguna serie: el entrenamiento se cancela y no queda en el histórico. ¿Finalizarlo?',
+    'today.cancel': 'Cancelar entrenamiento',
+    'today.cancelConfirm':
+        'No has registrado ninguna serie nueva: el entrenamiento se cancela y todo queda como estaba. ¿Cancelarlo?',
+    'today.keepTraining': 'Seguir entrenando',
     'today.finishAnyway': 'Finalizar igualmente',
     'today.set': 'Serie {n}',
     'today.weightLabel': 'Peso serie {n}',
@@ -186,6 +188,7 @@ export const es: Dict = {
         'Elige otro día de esta semana. Los demás se quedan pendientes y siguen en su orden.',
     'today.changeDayCurrent': 'Ahora',
     'today.changeDayIncomplete': 'Incompleto',
+    'today.changeDayDone': 'Completado',
     'today.skipWeek': 'Saltar semana',
     'today.finishRoutine': 'Finalizar rutina',
     'today.finishRoutineConfirm':
@@ -590,6 +593,7 @@ export const es: Dict = {
     'error.weight': 'Peso no válido',
     'error.reps': 'Repeticiones no válidas',
     'error.alreadyFinished': 'Este entrenamiento ya está finalizado',
+    'error.nothingToCancel': 'Este entrenamiento ya tiene series registradas',
     'error.wrongExercise': 'Ese ejercicio no es de este entrenamiento',
     'error.planChanged':
         'La rutina ha cambiado: recarga para verla como está ahora',
