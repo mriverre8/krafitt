@@ -662,12 +662,18 @@ export async function routineHistory(routineId: string) {
     // How long each day took, for the summary above the history: only days
     // done in full in one sitting. One closed with blanks, or taken up again
     // — its start from the first try, its end from the last — says nothing,
-    // and nor does one filled in from the history.
+    // and nor does one filled in from the history: opened there, or a day
+    // trained in part whose blanks were filled in there after it was closed.
     const timings = sessions
         .filter(
             (session) =>
                 !session.leftAt &&
                 !session.backfilled &&
+                !session.logs.some(
+                    (log) =>
+                        session.completedAt !== null &&
+                        log.createdAt > session.completedAt
+                ) &&
                 isSessionComplete(
                     exercisesOf.get(session.workoutId) ?? [],
                     byDay[session.workoutId][session.week]

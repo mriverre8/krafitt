@@ -6,6 +6,7 @@ import {
     requestsOf,
     routinesOf,
     todayWorkout,
+    trainingDays,
 } from '@/lib/queries';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -180,6 +181,128 @@ describe('routineHistory', () => {
                 },
             },
         });
+    });
+
+    /** A day of `routine`: both sets of e1 in, logged at the times given. */
+    const day = (
+        week: number,
+        times: {
+            startedAt: Date;
+            completedAt: Date | null;
+            logged: [Date, Date];
+            leftAt?: Date;
+            backfilled?: boolean;
+        }
+    ) => ({
+        workoutId: 'w1',
+        week,
+        startedAt: times.startedAt,
+        completedAt: times.completedAt,
+        leftAt: times.leftAt ?? null,
+        backfilled: times.backfilled ?? false,
+        logs: times.logged.map((createdAt, i) => ({
+            exerciseId: 'e1',
+            slot: String(i + 1),
+            weight: 60,
+            reps: 8,
+            effort: 'normal',
+            createdAt,
+        })),
+    });
+    const at = (minutes: number) => new Date(Date.UTC(2026, 0, 5, 10, minutes));
+
+    // A session opened from the history is dated when it was written down:
+    // the export leaves it undated, and it says nothing of how long a day takes.
+    it('neither dates nor times a day filled in from the history', async () => {
+        findSessions.mockResolvedValue([
+            day(1, {
+                startedAt: at(0),
+                completedAt: at(45),
+                logged: [at(10), at(40)],
+            }),
+            day(2, {
+                startedAt: at(0),
+                completedAt: at(0),
+                logged: [at(0), at(1)],
+                backfilled: true,
+            }),
+        ]);
+        const history = await routineHistory('r1');
+        expect(history?.startedOn).toEqual({ w1: { 1: at(0) } });
+        expect(history?.timings).toEqual([
+            { startedAt: at(0), completedAt: at(45) },
+        ]);
+        // Its sets are still the week's.
+        expect(history?.byDay.w1[2].e1).toEqual({
+            0: { weight: 60, reps: 8, effort: 'normal' },
+            1: { weight: 60, reps: 8, effort: 'normal' },
+        });
+    });
+
+    // Trained in part and closed, then its blank filled in from the history:
+    // complete now, but its start and end are the half sitting's.
+    it('does not time a day whose blanks were filled in after it closed', async () => {
+        findSessions.mockResolvedValue([
+            day(1, {
+                startedAt: at(0),
+                completedAt: at(20),
+                logged: [at(15), at(50)],
+            }),
+        ]);
+        const history = await routineHistory('r1');
+        expect(history?.timings).toEqual([]);
+        // It keeps the date it was trained on.
+        expect(history?.startedOn).toEqual({ w1: { 1: at(0) } });
+    });
+
+    // A fix after the last set keeps the set's `createdAt`: still one sitting.
+    it('times a day done in one sitting, its last set at its close', async () => {
+        findSessions.mockResolvedValue([
+            day(1, {
+                startedAt: at(0),
+                completedAt: at(40),
+                logged: [at(10), at(40)],
+            }),
+        ]);
+        const history = await routineHistory('r1');
+        expect(history?.timings).toEqual([
+            { startedAt: at(0), completedAt: at(40) },
+        ]);
+    });
+});
+
+describe('trainingDays', () => {
+    // The calendar reads when a day was trained: one filled in from the history
+    // was trained on a day nobody wrote down.
+    it('leaves out the days filled in from the history', async () => {
+        const from = new Date(Date.UTC(2026, 0, 1));
+        await trainingDays('ada', from);
+        expect(findSessions.mock.calls[0][0]).toMatchObject({
+            where: {
+                userId: 'ada',
+                startedAt: { gte: from },
+                backfilled: false,
+            },
+        });
+    });
+
+    it('counts the sets of each day, skipping sessions with none', async () => {
+        findSessions.mockResolvedValue([
+            {
+                startedAt: new Date(Date.UTC(2026, 0, 5, 9)),
+                _count: { logs: 3 },
+            },
+            {
+                startedAt: new Date(Date.UTC(2026, 0, 5, 18)),
+                _count: { logs: 2 },
+            },
+            {
+                startedAt: new Date(Date.UTC(2026, 0, 6, 9)),
+                _count: { logs: 0 },
+            },
+        ]);
+        const days = await trainingDays('ada', new Date(Date.UTC(2026, 0, 1)));
+        expect(Object.values(days)).toEqual([5]);
     });
 });
 

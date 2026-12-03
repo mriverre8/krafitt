@@ -943,62 +943,55 @@ export async function logPastSet(
 
     // Checked before any session is opened, so a refused set leaves no empty
     // one behind.
-    const key = { userId_workoutId_week: { userId: user.id, workoutId, week } };
-    const [plan, logged] = await Promise.all([
-        prisma.workout.findUnique({
-            where: { id: workoutId },
-            include: { exercises: planExercises },
-        }),
-        prisma.setLog.findFirst({
-            where: {
-                exerciseId,
-                slot,
-                session: { userId: user.id, workoutId, week },
-            },
-            select: { id: true },
-        }),
-    ]);
+    const plan = await prisma.workout.findUnique({
+        where: { id: workoutId },
+        include: { exercises: planExercises },
+    });
     const exercise = plan?.exercises.find((item) => item.id === exerciseId);
     if (!exercise || exercise.preview)
         return { error: t('error.wrongExercise') };
     if (!setSlots(exercise.sets).includes(slot))
         return { error: t('error.planChanged') };
 
-    if (logged) {
-        // The numbers only: `createdAt` keeps when it was first logged.
-        await prisma.setLog.update({
-            where: { id: logged.id },
-            data: { weight, reps, effort },
-        });
-    } else {
-        const session = await prisma.workoutSession.upsert({
-            where: key,
-            // Closed from the start: a day behind the cursor is never under way.
-            create: {
-                userId: user.id,
-                routineId,
-                workoutId,
-                week,
-                backfilled: true,
-                completedAt: new Date(),
-            },
-            update: {},
-            select: { id: true },
-        });
-        // Two screens filling the same blank at once: the second one trips the
-        // unique slot and fails, rather than overwriting the first.
-        await prisma.setLog.create({
-            data: {
+    // A day already trained keeps its session as it is; only one never
+    // trained gets a new one, closed from the start: a day behind the cursor
+    // is never under way.
+    const session = await prisma.workoutSession.upsert({
+        where: { userId_workoutId_week: { userId: user.id, workoutId, week } },
+        create: {
+            userId: user.id,
+            routineId,
+            workoutId,
+            week,
+            backfilled: true,
+            completedAt: new Date(),
+        },
+        update: {},
+        select: { id: true },
+    });
+    // A set already logged has only its numbers changed: `createdAt` keeps
+    // when it was first logged. Two screens on the same set: the last save
+    // is what stays, as with any edit.
+    await prisma.setLog.upsert({
+        where: {
+            sessionId_exerciseId_slot: {
                 sessionId: session.id,
                 exerciseId,
                 slot,
-                weight,
-                reps,
-                effort,
-                createdAt: new Date(),
             },
-        });
-    }
+        },
+        create: {
+            sessionId: session.id,
+            exerciseId,
+            slot,
+            weight,
+            reps,
+            effort,
+            // The app's clock, like `completedAt`'s: the two are compared.
+            createdAt: new Date(),
+        },
+        update: { weight, reps, effort },
+    });
 
     revalidatePath(`/progress/${routineId}`);
     // What the home screen shows as "last time" may be this set now.
