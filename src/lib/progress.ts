@@ -170,17 +170,14 @@ export const WORKOUT_STATUSES = [
 ] as const satisfies readonly RoutineStatus[];
 
 /**
- * The times a workout's history draws: every one done, and the one under way
- * while it is active, never the ones not started. Up to ten of them, then it
- * pages on the way an open-ended routine does, each window starting at the
- * last row of the one before.
+ * The times a workout's history draws: always ten, the last of them the one
+ * after the cursor — under way, or still to be done. Fewer than ten done fills
+ * the rest with times not started yet; past that the window rolls on by one,
+ * the oldest time dropping off as each new one opens at the end.
  */
-export function workoutRuns(cursor: number, isActive: boolean): number[] {
-    const last = cursor + (isActive ? 1 : 0);
-    if (last <= 0) return [];
-    // `historyWeeks` windows on the run after the cursor; the last one drawn
-    // is the one to window on here.
-    return historyWeeks(null, last - 1, 1).filter((run) => run <= last);
+export function workoutRuns(cursor: number): number[] {
+    const first = Math.max(1, cursor + 2 - HISTORY_WINDOW);
+    return Array.from({ length: HISTORY_WINDOW }, (_, i) => first + i);
 }
 
 /** What a set is made of, in the order it is argued over: the bar first, then
