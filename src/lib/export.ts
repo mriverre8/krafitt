@@ -23,7 +23,8 @@ export type ExportRoutine = {
     }[];
 };
 
-export type TrainedWeek = { startedAt: Date; logs: Logs };
+/** No date for a week filled in from the history: it was never dated. */
+export type TrainedWeek = { startedAt?: Date; logs: Logs };
 
 /** Columns an open-ended routine gets: it has no last week to stop at. */
 const OPEN_WEEKS = 10;

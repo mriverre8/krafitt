@@ -1,7 +1,12 @@
 'use client';
 
 import type { Period } from '@/lib/period';
-import { historyWeeks, weekState, type Duration } from '@/lib/progress';
+import {
+    historyWeeks,
+    isWeekClosed,
+    weekState,
+    type Duration,
+} from '@/lib/progress';
 import { useId, useState } from 'react';
 import { DayPanel, type HistoryDay } from '@/components/history/day-panel';
 import { DaySwitcher } from '@/components/routine/day-switcher';
@@ -16,6 +21,7 @@ export function RoutineHistory({
     initialDay = 0,
     weeks,
     period,
+    canLog = false,
 }: {
     days: HistoryDay[];
     durationWeeks: Duration;
@@ -29,6 +35,8 @@ export function RoutineHistory({
         duration and how far in it is. */
     weeks?: number[];
     period?: Period;
+    /** Whoever trains the routine may fill in the sets left blank. */
+    canLog?: boolean;
 }) {
     const baseId = useId();
     const [selected, setSelected] = useState(initialDay);
@@ -58,21 +66,33 @@ export function RoutineHistory({
                 <DayPanel
                     key={day.id}
                     day={day}
-                    rows={rows.map((week) => ({
-                        week,
-                        state: weekState(
+                    rows={rows.map((week) => {
+                        const state = weekState(
                             cursor,
                             week,
                             position,
                             days.length,
                             picked
-                        ),
-                        logs: day.weeks[week] ?? {},
-                    }))}
+                        );
+                        const closed = isWeekClosed(cursor, week, days.length);
+                        return {
+                            week,
+                            // A day of this week behind the cursor can still
+                            // be picked and taken up again: its blanks are
+                            // still to come, not missed.
+                            state:
+                                state === 'past' && !closed
+                                    ? 'upcoming'
+                                    : state,
+                            logs: day.weeks[week] ?? {},
+                            editable: closed,
+                        };
+                    })}
                     id={`${baseId}-panel-${position}`}
                     labelledBy={`${baseId}-tab-${position}`}
                     hidden={position !== index}
                     period={period}
+                    canLog={canLog}
                 />
             ))}
         </div>

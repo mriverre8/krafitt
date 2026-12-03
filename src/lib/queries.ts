@@ -589,7 +589,8 @@ export function countSharedRoutines(
  * Every day the user logged something since `from`, as ISO date → sets logged.
  * Sessions across every routine, active or not: the graph is about the person,
  * not about one plan. A session that was opened and never logged into is not a
- * day trained, so it is left out.
+ * day trained, so it is left out — and so is one filled in from the history,
+ * whose date is when it was written down, not when it was trained.
  *
  * ponytail: days are keyed in UTC, which is the server's day, not necessarily
  * the user's. Send the client's offset in if a late-night set ever lands on the
@@ -597,7 +598,7 @@ export function countSharedRoutines(
  */
 export async function trainingDays(userId: string, from: Date) {
     const sessions = await prisma.workoutSession.findMany({
-        where: { userId, startedAt: { gte: from } },
+        where: { userId, startedAt: { gte: from }, backfilled: false },
         select: { startedAt: true, _count: { select: { logs: true } } },
     });
 
@@ -652,16 +653,27 @@ export async function routineHistory(routineId: string) {
             session.logs,
             exercisesOf.get(session.workoutId) ?? []
         );
-        (startedOn[session.workoutId] ??= {})[session.week] = session.startedAt;
+        // One filled in from the history has no date of its own to give.
+        if (!session.backfilled)
+            (startedOn[session.workoutId] ??= {})[session.week] =
+                session.startedAt;
     }
 
     // How long each day took, for the summary above the history: only days
     // done in full in one sitting. One closed with blanks, or taken up again
-    // — its start from the first try, its end from the last — says nothing.
+    // — its start from the first try, its end from the last — says nothing,
+    // and nor does one filled in from the history: opened there, or a day
+    // trained in part whose blanks were filled in there after it was closed.
     const timings = sessions
         .filter(
             (session) =>
                 !session.leftAt &&
+                !session.backfilled &&
+                !session.logs.some(
+                    (log) =>
+                        session.completedAt !== null &&
+                        log.createdAt > session.completedAt
+                ) &&
                 isSessionComplete(
                     exercisesOf.get(session.workoutId) ?? [],
                     byDay[session.workoutId][session.week]

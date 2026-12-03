@@ -2,7 +2,11 @@
 
 import { useT } from '@/i18n/use-t';
 import type { Period } from '@/lib/period';
+import { setSlots } from '@/lib/history';
 import type { Logs, WeekState } from '@/lib/progress';
+import { formatReps } from '@/lib/reps';
+import { setName, setPlaces } from '@/lib/sets';
+import { showModal } from '@/store/modal';
 import { useState } from 'react';
 import { ExerciseStats } from '@/components/history/exercise-stats';
 import { HistoryExercise } from '@/components/history/history-exercise';
@@ -15,7 +19,12 @@ export type HistoryDay = {
     weeks: Record<number, Logs>;
 };
 
-export type WeekRow = { week: number; state: WeekState; logs: Logs };
+export type WeekRow = {
+    week: number;
+    state: WeekState;
+    logs: Logs;
+    editable?: boolean;
+};
 
 export function DayPanel({
     day,
@@ -23,7 +32,8 @@ export function DayPanel({
     id,
     labelledBy,
     hidden,
-    period,
+    period = 'week',
+    canLog = false,
 }: {
     day: HistoryDay;
     rows: WeekRow[];
@@ -31,11 +41,45 @@ export function DayPanel({
     labelledBy: string;
     hidden: boolean;
     period?: Period;
+    /** Whoever trains the routine may fill in the sets left blank. */
+    canLog?: boolean;
 }) {
     const t = useT();
     const [selected, setSelected] = useState(0);
     const position = Math.min(selected, Math.max(day.exercises.length - 1, 0));
     const exercise = day.exercises[position];
+
+    function logPast(week: number, setIndex: number) {
+        const set = exercise.sets[setIndex];
+        const place = setPlaces(exercise.sets)[setIndex];
+        // The last week before this one that set was logged in: the guide the
+        // home screen gives too.
+        const before = Object.keys(day.weeks)
+            .map(Number)
+            .filter((w) => w < week)
+            .sort((a, b) => b - a)
+            .find((w) => day.weeks[w][exercise.id]?.[setIndex]);
+        const value =
+            before === undefined
+                ? undefined
+                : day.weeks[before][exercise.id]?.[setIndex];
+        showModal('logSet', {
+            workoutId: day.id,
+            week,
+            exerciseId: exercise.id,
+            exerciseName: exercise.name,
+            slot: setSlots(exercise.sets)[setIndex],
+            name: setName(place),
+            repMode: set.repMode,
+            target: formatReps(set, t),
+            saved: day.weeks[week]?.[exercise.id]?.[setIndex],
+            previous:
+                value && before !== undefined
+                    ? { ...value, week: before }
+                    : undefined,
+            period,
+        });
+    }
 
     return (
         <div
@@ -85,12 +129,14 @@ export function DayPanel({
                         rows={rows.map((row) => ({
                             week: row.week,
                             state: row.state,
+                            editable: row.editable,
                             sets: row.logs[exercise.id] ?? {},
                         }))}
                         position={position}
                         total={day.exercises.length}
                         onSelect={setSelected}
                         period={period}
+                        onLog={canLog ? logPast : undefined}
                     />
 
                     <ExerciseStats

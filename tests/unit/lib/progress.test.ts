@@ -2,6 +2,7 @@ import {
     HISTORY_WINDOW,
     historyWeeks,
     isRoutineFinished,
+    isWeekClosed,
     isRoutineLocked,
     isSessionComplete,
     isSetEnabled,
@@ -380,27 +381,36 @@ describe('routineStatus', () => {
     });
 });
 
+describe('isWeekClosed', () => {
+    it('closes the weeks before the cursor’s, never its own', () => {
+        // Cursor 5 of 2 days a week: week 3, its first day behind.
+        expect(isWeekClosed(5, 2, 2)).toBe(true);
+        expect(isWeekClosed(5, 3, 2)).toBe(false);
+        expect(isWeekClosed(5, 4, 2)).toBe(false);
+        expect(isWeekClosed(5, 0, 2)).toBe(false);
+    });
+
+    it('closes every time of a workout already done', () => {
+        expect(isWeekClosed(3, 3, 1)).toBe(true);
+        expect(isWeekClosed(3, 4, 1)).toBe(false);
+    });
+});
+
 describe('workoutRuns', () => {
     const range = (from: number, to: number) =>
         Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
-    it('draws the times done and nothing ahead of them', () => {
-        expect(workoutRuns(0, false)).toEqual([]);
-        expect(workoutRuns(3, false)).toEqual([1, 2, 3]);
+    it('fills ten columns, the ones not reached yet left to come', () => {
+        expect(workoutRuns(0)).toEqual(range(1, 10));
+        expect(workoutRuns(3)).toEqual(range(1, 10));
+        // Nine done: the tenth is the next one, still in the first ten.
+        expect(workoutRuns(9)).toEqual(range(1, 10));
     });
 
-    it('draws the time under way while it is being done', () => {
-        expect(workoutRuns(0, true)).toEqual([1]);
-        expect(workoutRuns(3, true)).toEqual([1, 2, 3, 4]);
-    });
-
-    it('holds ten, and then pages on like an open-ended routine', () => {
-        expect(workoutRuns(10, false)).toEqual(range(1, 10));
-        // The eleventh opens a window that starts on the tenth.
-        expect(workoutRuns(11, false)).toEqual([10, 11]);
-        expect(workoutRuns(12, false)).toEqual([10, 11, 12]);
-        expect(workoutRuns(19, false)).toEqual(range(10, 19));
-        expect(workoutRuns(20, false)).toEqual([19, 20]);
+    it('rolls on by one, the next time always last', () => {
+        expect(workoutRuns(10)).toEqual(range(2, 11));
+        expect(workoutRuns(11)).toEqual(range(3, 12));
+        expect(workoutRuns(50)).toEqual(range(42, 51));
     });
 });
 

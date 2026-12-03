@@ -200,6 +200,10 @@ model WorkoutSession {
   /// When a day taken up again had been closed: its sets from before stay as
   /// they were. Kept once it is done, so it is not read as one sitting.
   leftAt      DateTime?
+  /// Opened from the history to fill in a day that was never trained: its
+  /// dates are when it was filled in, not when it was done, so the calendar,
+  /// the export and the session lengths leave it out.
+  backfilled  Boolean   @default(false)
 
   logs SetLog[]
 

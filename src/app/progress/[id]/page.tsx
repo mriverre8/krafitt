@@ -89,11 +89,10 @@ export default async function RoutineProgressPage({
                         )}
                         initialDay={initialDay}
                         weeks={
-                            workout
-                                ? workoutRuns(routine.cursor, routine.isActive)
-                                : undefined
+                            workout ? workoutRuns(routine.cursor) : undefined
                         }
                         period={workout ? 'run' : 'week'}
+                        canLog={routine.creatorId === user.id}
                     />
                 </>
             )}

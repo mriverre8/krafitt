@@ -45,6 +45,7 @@ import {
     sectionOf,
     shownDay,
     toEffort,
+    isWeekClosed,
     toKind,
     type Effort,
 } from '@/lib/progress';
@@ -790,6 +791,15 @@ export async function deleteWorkout(workoutId: string) {
 
 // ---------- training ----------
 
+/** What is wrong with a set's numbers, if anything: the same for a set logged
+    today as for one filled in from the history. */
+const setValueError = (t: Translate, weight: number, reps: number) => {
+    if (!Number.isFinite(weight) || weight < WEIGHT.min || weight > WEIGHT.max)
+        return t('error.weight');
+    if (!Number.isInteger(reps) || reps < REPS.min || reps > REPS.max)
+        return t('error.reps');
+};
+
 /**
  * The set is named by its slot (`lib/history.ts`), not by its place in the
  * list: the plan can be edited while a screen is open on it, and a place sent
@@ -808,10 +818,8 @@ export async function logSet(
     const effort: Effort = toEffort(rawEffort);
     const t = await getT();
 
-    if (!Number.isFinite(weight) || weight < WEIGHT.min || weight > WEIGHT.max)
-        return { error: t('error.weight') };
-    if (!Number.isInteger(reps) || reps < REPS.min || reps > REPS.max)
-        return { error: t('error.reps') };
+    const invalid = setValueError(t, weight, reps);
+    if (invalid) return { error: invalid };
 
     const routineId = await routineIdOfWorkout(workoutId);
     const routine = await requireRoutine(routineId, user.id);
@@ -894,6 +902,100 @@ export async function logSet(
             data: { completedAt: new Date() },
         });
     }
+}
+
+/**
+ * Filling in or fixing, from the history, a set of a week that is over.
+ * The order of the sets is not asked for, as it is on the day itself: any of
+ * them can be filled in.
+ *
+ * A set already logged only has its numbers changed: when it was logged stays
+ * what it was, and so do the dates of its day. A day never trained has no
+ * session yet, and gets one marked `backfilled`: its dates are today's, not
+ * the day's, so nothing reads it as trained today.
+ */
+export async function logPastSet(
+    workoutId: string,
+    week: number,
+    exerciseId: string,
+    slot: string,
+    weight: number,
+    reps: number,
+    rawEffort?: string
+) {
+    const user = await requireUser();
+    const effort: Effort = toEffort(rawEffort);
+    const t = await getT();
+
+    const invalid = setValueError(t, weight, reps);
+    if (invalid) return { error: invalid };
+
+    const routineId = await routineIdOfWorkout(workoutId);
+    const routine = await requireRoutine(routineId, user.id);
+    // Only a week that is over: the one being trained, its days left behind
+    // included, is trained and fixed from the home screen.
+    const days = await dayIds(routineId);
+    if (
+        !Number.isInteger(week) ||
+        !isWeekClosed(routine.cursor, week, days.length)
+    )
+        return { error: t('error.dayNotAvailable') };
+
+    // Checked before any session is opened, so a refused set leaves no empty
+    // one behind.
+    const plan = await prisma.workout.findUnique({
+        where: { id: workoutId },
+        include: { exercises: planExercises },
+    });
+    const exercise = plan?.exercises.find((item) => item.id === exerciseId);
+    if (!exercise || exercise.preview)
+        return { error: t('error.wrongExercise') };
+    if (!setSlots(exercise.sets).includes(slot))
+        return { error: t('error.planChanged') };
+
+    // A day already trained keeps its session as it is; only one never
+    // trained gets a new one, closed from the start: a day behind the cursor
+    // is never under way.
+    const session = await prisma.workoutSession.upsert({
+        where: { userId_workoutId_week: { userId: user.id, workoutId, week } },
+        create: {
+            userId: user.id,
+            routineId,
+            workoutId,
+            week,
+            backfilled: true,
+            completedAt: new Date(),
+        },
+        update: {},
+        select: { id: true },
+    });
+    // A set already logged has only its numbers changed: `createdAt` keeps
+    // when it was first logged. Two screens on the same set: the last save
+    // is what stays, as with any edit.
+    await prisma.setLog.upsert({
+        where: {
+            sessionId_exerciseId_slot: {
+                sessionId: session.id,
+                exerciseId,
+                slot,
+            },
+        },
+        create: {
+            sessionId: session.id,
+            exerciseId,
+            slot,
+            weight,
+            reps,
+            effort,
+            // The app's clock, like `completedAt`'s: the two are compared.
+            createdAt: new Date(),
+        },
+        update: { weight, reps, effort },
+    });
+
+    revalidatePath(`/progress/${routineId}`);
+    // What the home screen shows as "last time" may be this set now.
+    revalidatePath('/');
 }
 
 /**

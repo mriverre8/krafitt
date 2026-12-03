@@ -239,6 +239,38 @@ describe('routineWorkbook', () => {
         expect(cells(sheet, 9).slice(4)).toEqual(["0/45''"]);
     });
 
+    // Filled in from the history: its sets are the week's, but it was never
+    // dated, so the date row stays blank above them.
+    it('writes the sets of a week with no date, leaving its date blank', async () => {
+        const book = await read(
+            await routineWorkbook(
+                {
+                    name: 'PPL',
+                    durationWeeks: 2,
+                    workouts: [
+                        {
+                            name: 'A',
+                            exercises: [
+                                { id: 'e1', name: 'Squat', sets: [range] },
+                            ],
+                            weeks: {
+                                2: {
+                                    logs: {
+                                        e1: { 0: { weight: 100, reps: 5 } },
+                                    },
+                                },
+                            },
+                        },
+                    ],
+                },
+                t
+            )
+        );
+        const sheet = book.worksheets[0];
+        expect(sheet.getCell('F4').value).toBeNull();
+        expect(sheet.getCell('F8').value).toBe('100/5');
+    });
+
     it('gives an open-ended routine as many weeks as it has trained', async () => {
         const book = await read(
             await routineWorkbook(
