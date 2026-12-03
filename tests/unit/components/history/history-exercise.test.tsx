@@ -25,9 +25,15 @@ const rows: HistoryRow[] = [
     {
         week: 1,
         state: 'past',
+        editable: true,
         sets: { 0: { weight: 80, reps: 5 }, 1: { weight: 60, reps: 12 } },
     },
-    { week: 2, state: 'past', sets: { 0: { weight: 82.5, reps: 5 } } },
+    {
+        week: 2,
+        state: 'past',
+        editable: true,
+        sets: { 0: { weight: 82.5, reps: 5 } },
+    },
     {
         week: 3,
         state: 'current',
@@ -57,6 +63,43 @@ describe('HistoryExercise', () => {
         expect(
             screen.getByRole('rowheader', { name: 'Set 2, AMRAP' })
         ).toBeInTheDocument();
+    });
+
+    // Only a missed blank can be filled in, and only by whoever trains it:
+    // without `onLog` the table is read-only, as on the landing page.
+    it('lets a missed blank be filled in, and nothing else', () => {
+        const onLog = vi.fn();
+        show({ onLog });
+        const buttons = screen.getAllByRole('button', { name: /^Not logged/ });
+        expect(buttons).toHaveLength(1);
+        expect(buttons[0]).toHaveAccessibleName(
+            'Not logged. Log set 2, Week 2'
+        );
+        fireEvent.click(buttons[0]);
+        expect(onLog).toHaveBeenCalledWith(2, 1);
+    });
+
+    // Weeks 1 and 2 are behind: their three sets in can be fixed. Week 3 is
+    // the one under way, fixed on the home screen instead.
+    it('lets a set logged on a past day be fixed, not one under way', () => {
+        const onLog = vi.fn();
+        show({ onLog });
+        const buttons = screen.getAllByRole('button', { name: /Edit set/ });
+        expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
+            '80 kg, 5 reps. Edit set 1, Week 1',
+            '82.5 kg, 5 reps, Improved. Edit set 1, Week 2',
+            '60 kg, 12 reps. Edit set 2, Week 1',
+        ]);
+        fireEvent.click(buttons[1]);
+        expect(onLog).toHaveBeenCalledWith(2, 0);
+    });
+
+    it('draws past cells as plain text when nothing can fill them', () => {
+        show();
+        expect(
+            screen.queryAllByRole('button', { name: /Not logged|Edit set/ })
+        ).toHaveLength(0);
+        expect(screen.getByText('80 kg, 5 reps')).toBeInTheDocument();
     });
 
     it('gives every column its week', () => {

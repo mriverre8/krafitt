@@ -26,13 +26,12 @@ export async function GET(
 
     const workouts = routine.workouts.map((workout) => ({
         ...workout,
+        // Every week with a session; a filled-in one has logs but no date.
         weeks: Object.fromEntries(
-            Object.entries(startedOn[workout.id] ?? {}).map(
-                ([week, startedAt]) => [
-                    week,
-                    { startedAt, logs: byDay[workout.id]?.[+week] ?? {} },
-                ]
-            )
+            Object.entries(byDay[workout.id] ?? {}).map(([week, logs]) => [
+                week,
+                { startedAt: startedOn[workout.id]?.[+week], logs },
+            ])
         ),
     }));
 

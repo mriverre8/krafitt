@@ -10,27 +10,13 @@ import {
 import { REPS, WEIGHT } from '@/lib/constants';
 import { isTimed } from '@/lib/reps';
 import { inputClass } from '@/lib/ui';
+import { kilos } from '@/lib/utils';
 import { EffortMark } from '@/components/workout/effort-mark';
 import { EffortSelector } from '@/components/workout/effort-selector';
 import { BoxNote } from '@/components/workout/box-note';
 import { MinutesHint } from '@/components/workout/minutes-hint';
 import { ArrowRight, Check, Layers, LayersPlus } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-
-/** Kilos as typed: digits and one decimal point, a comma read as the point —
-    it is what a Spanish or Catalan decimal keypad offers — and no more digits
-    either side of it than `WEIGHT` allows. Text boxes rather than number ones,
-    as in the editor: a number box takes a minus sign. */
-function kilos(value: string) {
-    const [whole, ...decimals] = value
-        .replace(/,/g, '.')
-        .replace(/[^\d.]/g, '')
-        .split('.');
-    const kept = whole.slice(0, WEIGHT.digits);
-    return decimals.length
-        ? `${kept}.${decimals.join('').slice(0, WEIGHT.decimals)}`
-        : kept;
-}
 
 export function SetRow({
     setIndex,

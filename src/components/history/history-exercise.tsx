@@ -16,13 +16,21 @@ import { PERIOD_WORDS, type Period } from '@/lib/period';
 import { formatLogged, formatReps, isTimed } from '@/lib/reps';
 import { setName, setPlaces, setShortLabel } from '@/lib/sets';
 import { cardClass, iconButtonClass } from '@/lib/ui';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { ExerciseView } from '@/components/workout/workout-exercise';
+
+/** A past cell that opens the log. The button stays the size of what it
+    shows, so the table lays out as before; a layer under it spans the whole
+    cell (its `relative` box) and takes the tap, highlighted as a soft tile. */
+const pastButtonClass =
+    'inline-flex cursor-pointer items-center before:absolute before:inset-0.5 before:-z-10 before:rounded-md hover:before:bg-surface2 focus-visible:before:bg-surface2';
 
 export type HistoryRow = {
     week: number;
     state: WeekState;
+    /** A week that is over: its cells open the log, given `onLog`. */
+    editable?: boolean;
     sets: Record<number, SetValue | undefined>;
 };
 
@@ -33,6 +41,7 @@ export function HistoryExercise({
     total,
     onSelect,
     period = 'week',
+    onLog,
 }: {
     exercise: ExerciseView;
     rows: HistoryRow[];
@@ -41,6 +50,9 @@ export function HistoryExercise({
     onSelect: (position: number) => void;
     /** What each column counts: a week of a routine, a time a workout was done. */
     period?: Period;
+    /** Given, a "not logged" cell is a button that fills it in. Only for whoever
+        trains the routine: anyone else is reading their log. */
+    onLog?: (week: number, setIndex: number) => void;
 }) {
     const t = useT();
     const words = PERIOD_WORDS[period];
@@ -52,6 +64,13 @@ export function HistoryExercise({
         n: position + 1,
         total,
     };
+
+    /** How a past cell that opens the log names itself: which set, which day. */
+    const pastLabel = (
+        key: 'progress.logPastLabel' | 'progress.editPastLabel',
+        setIndex: number,
+        week: number
+    ) => t(key, { set: names[setIndex], when: t(words.label, { n: week }) });
 
     const carried: Record<number, SetValue | undefined> = {};
     const moves = rows.map((row) => {
@@ -76,6 +95,10 @@ export function HistoryExercise({
                 ? 'text-done-ink'
                 : 'text-danger'
             : 'text-ink';
+
+    /* Every cell keeps a `w-2.5` slot on its right for the effort mark, and a
+       `pl-2.5` the same width on its left to balance it: the numbers and
+       symbols centre in the column, and the mark hangs off to the side. */
 
     /** The week being trained is banded down its whole column: with ten weeks
         side by side, "where am I" has to survive a horizontal scroll. The band is
@@ -187,7 +210,7 @@ export function HistoryExercise({
                                         </span>
                                         <span
                                             aria-hidden
-                                            className={`figure inline-flex text-sm leading-none ${
+                                            className={`figure inline-flex pl-2.5 text-sm leading-none ${
                                                 current
                                                     ? 'text-ink'
                                                     : 'text-muted'
@@ -242,6 +265,10 @@ export function HistoryExercise({
                                     {rows.map((row, rowIndex) => {
                                         const value = row.sets[setIndex];
                                         const cell = `px-2 py-2.5 ${rule} ${band(row)}`;
+                                        // The button's hit area is drawn on
+                                        // the cell itself, so it needs one
+                                        // to lay it against.
+                                        const tappable = `${cell} relative z-0`;
 
                                         if (value) {
                                             const move =
@@ -272,76 +299,142 @@ export function HistoryExercise({
                                                       reps: value.reps,
                                                   });
 
+                                            const heard =
+                                                said +
+                                                (move
+                                                    ? `, ${t(
+                                                          move.dir === 'up'
+                                                              ? 'progress.up'
+                                                              : 'progress.down'
+                                                      )}`
+                                                    : '') +
+                                                (mark
+                                                    ? `, ${t(EFFORT_SAID[mark])}`
+                                                    : '');
+                                            const figure = (
+                                                <span
+                                                    aria-hidden
+                                                    className="figure inline-flex items-start pl-2.5 text-base whitespace-nowrap"
+                                                >
+                                                    <span
+                                                        className={tone(
+                                                            move,
+                                                            'weight'
+                                                        )}
+                                                    >
+                                                        {value.weight === 0
+                                                            ? t(
+                                                                  'progress.bodyweight'
+                                                              )
+                                                            : value.weight}
+                                                        ×
+                                                    </span>
+                                                    <span
+                                                        className={tone(
+                                                            move,
+                                                            'reps'
+                                                        )}
+                                                    >
+                                                        {formatLogged(
+                                                            set.repMode,
+                                                            value.reps,
+                                                            t
+                                                        )}
+                                                    </span>
+                                                    <span className="w-2.5 shrink-0">
+                                                        {Mark && (
+                                                            <Mark
+                                                                size={10}
+                                                                aria-hidden
+                                                                strokeWidth={3}
+                                                                className={`ml-0.5 ${tone(move, 'effort')}`}
+                                                            />
+                                                        )}
+                                                    </span>
+                                                </span>
+                                            );
+
+                                            // A week that is over can be fixed
+                                            // from here; the one being trained
+                                            // is fixed on the home screen.
+                                            if (row.editable && onLog)
+                                                return (
+                                                    <td
+                                                        key={row.week}
+                                                        className={tappable}
+                                                    >
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                onLog(
+                                                                    row.week,
+                                                                    setIndex
+                                                                )
+                                                            }
+                                                            aria-label={`${heard}. ${pastLabel(
+                                                                'progress.editPastLabel',
+                                                                setIndex,
+                                                                row.week
+                                                            )}`}
+                                                            className={
+                                                                pastButtonClass
+                                                            }
+                                                        >
+                                                            {figure}
+                                                        </button>
+                                                    </td>
+                                                );
                                             return (
                                                 <td
                                                     key={row.week}
                                                     className={cell}
                                                 >
                                                     <span className="sr-only">
-                                                        {said +
-                                                            (move
-                                                                ? `, ${t(
-                                                                      move.dir ===
-                                                                          'up'
-                                                                          ? 'progress.up'
-                                                                          : 'progress.down'
-                                                                  )}`
-                                                                : '') +
-                                                            (mark
-                                                                ? `, ${t(
-                                                                      EFFORT_SAID[
-                                                                          mark
-                                                                      ]
-                                                                  )}`
-                                                                : '')}
+                                                        {heard}
                                                     </span>
-                                                    <span
-                                                        aria-hidden
-                                                        className="figure inline-flex items-start text-base whitespace-nowrap"
-                                                    >
-                                                        <span
-                                                            className={tone(
-                                                                move,
-                                                                'weight'
-                                                            )}
-                                                        >
-                                                            {value.weight === 0
-                                                                ? t(
-                                                                      'progress.bodyweight'
-                                                                  )
-                                                                : value.weight}
-                                                            ×
-                                                        </span>
-                                                        <span
-                                                            className={tone(
-                                                                move,
-                                                                'reps'
-                                                            )}
-                                                        >
-                                                            {formatLogged(
-                                                                set.repMode,
-                                                                value.reps,
-                                                                t
-                                                            )}
-                                                        </span>
-                                                        <span className="w-2.5 shrink-0">
-                                                            {Mark && (
-                                                                <Mark
-                                                                    size={10}
-                                                                    aria-hidden
-                                                                    strokeWidth={
-                                                                        3
-                                                                    }
-                                                                    className={`ml-0.5 ${tone(move, 'effort')}`}
-                                                                />
-                                                            )}
-                                                        </span>
-                                                    </span>
+                                                    {figure}
                                                 </td>
                                             );
                                         }
 
                                         const missed = row.state === 'past';
+                                        if (missed && row.editable && onLog)
+                                            return (
+                                                <td
+                                                    key={row.week}
+                                                    className={tappable}
+                                                >
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            onLog(
+                                                                row.week,
+                                                                setIndex
+                                                            )
+                                                        }
+                                                        aria-label={`${t('progress.missed')}. ${pastLabel(
+                                                            'progress.logPastLabel',
+                                                            setIndex,
+                                                            row.week
+                                                        )}`}
+                                                        className={`group figure text-muted hover:text-ink pl-2.5 text-base ${pastButtonClass}`}
+                                                    >
+                                                        <span
+                                                            aria-hidden
+                                                            className="group-hover:hidden group-focus-visible:hidden"
+                                                        >
+                                                            —
+                                                        </span>
+                                                        <Plus
+                                                            size={14}
+                                                            aria-hidden
+                                                            strokeWidth={2.5}
+                                                            className="hidden group-hover:block group-focus-visible:block"
+                                                        />
+                                                        <span className="w-2.5 shrink-0" />
+                                                    </button>
+                                                </td>
+                                            );
                                         return (
                                             <td
                                                 key={row.week}
@@ -356,7 +449,7 @@ export function HistoryExercise({
                                                 </span>
                                                 <span
                                                     aria-hidden
-                                                    className={`figure inline-flex text-base ${
+                                                    className={`figure inline-flex pl-2.5 text-base ${
                                                         missed
                                                             ? 'text-muted'
                                                             : 'text-line'

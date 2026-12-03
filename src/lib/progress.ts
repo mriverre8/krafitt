@@ -243,6 +243,20 @@ export function weekState(
     return cursor > position ? 'past' : 'upcoming';
 }
 
+/**
+ * Whether a week is over, and its days can be filled in or fixed from the
+ * history. Not the cursor's own week, even its days behind the cursor: any of
+ * them left incomplete can still be picked and trained from the home screen.
+ * A workout's "weeks" are its times, so that is every one done.
+ */
+export function isWeekClosed(
+    cursor: number,
+    week: number,
+    workoutCount: number
+): boolean {
+    return week >= 1 && week < currentWeek(cursor, workoutCount);
+}
+
 /** Every workout of every week is behind the cursor. An empty routine is never
     finished, however far the cursor has been pushed — nor is an open-ended one,
     which has no last week to reach. */

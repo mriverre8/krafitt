@@ -11,6 +11,7 @@ const modals = {
     duration: dynamic(() =>
         import('./duration-modal').then((m) => m.DurationModal)
     ),
+    logSet: dynamic(() => import('./log-set-modal').then((m) => m.LogSetModal)),
     pickDay: dynamic(() =>
         import('./pick-day-modal').then((m) => m.PickDayModal)
     ),

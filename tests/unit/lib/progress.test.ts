@@ -2,6 +2,7 @@ import {
     HISTORY_WINDOW,
     historyWeeks,
     isRoutineFinished,
+    isWeekClosed,
     isRoutineLocked,
     isSessionComplete,
     isSetEnabled,
@@ -377,6 +378,21 @@ describe('routineStatus', () => {
         expect(routineStatus({ ...shelf, canActivate: false })).toBe(
             'incomplete'
         );
+    });
+});
+
+describe('isWeekClosed', () => {
+    it('closes the weeks before the cursor’s, never its own', () => {
+        // Cursor 5 of 2 days a week: week 3, its first day behind.
+        expect(isWeekClosed(5, 2, 2)).toBe(true);
+        expect(isWeekClosed(5, 3, 2)).toBe(false);
+        expect(isWeekClosed(5, 4, 2)).toBe(false);
+        expect(isWeekClosed(5, 0, 2)).toBe(false);
+    });
+
+    it('closes every time of a workout already done', () => {
+        expect(isWeekClosed(3, 3, 1)).toBe(true);
+        expect(isWeekClosed(3, 4, 1)).toBe(false);
     });
 });
 

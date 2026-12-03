@@ -2,6 +2,7 @@
 
 import type { ConfirmModalProps } from '@/components/modal/confirm-modal';
 import type { DurationModalProps } from '@/components/modal/duration-modal';
+import type { LogSetModalProps } from '@/components/modal/log-set-modal';
 import type { PickDayModalProps } from '@/components/modal/pick-day-modal';
 import type { RenameRoutineModalProps } from '@/components/modal/rename-routine-modal';
 import type { ReorderDaysModalProps } from '@/components/modal/reorder-days-modal';
@@ -22,6 +23,7 @@ import { create } from 'zustand';
 type ModalProps = {
     confirm: Omit<ConfirmModalProps, 'onClose'>;
     duration: Omit<DurationModalProps, 'onClose'>;
+    logSet: Omit<LogSetModalProps, 'onClose'>;
     pickDay: Omit<PickDayModalProps, 'onClose'>;
     rename: Omit<RenameRoutineModalProps, 'onClose'>;
     reorderDays: Omit<ReorderDaysModalProps, 'onClose'>;

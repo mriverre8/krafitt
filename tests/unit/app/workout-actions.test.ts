@@ -2,6 +2,7 @@ import {
     createWorkout,
     duplicateRoutine,
     cancelDay,
+    logPastSet,
     logSet,
     pickDay,
     renameWorkout,
@@ -22,6 +23,10 @@ const create = vi.fn();
 const transaction = vi.fn();
 const countLogs = vi.fn();
 const upsertLog = vi.fn();
+const createLog = vi.fn();
+const findLog = vi.fn();
+const updateLog = vi.fn();
+const findWorkout = vi.fn();
 const upsertSession = vi.fn();
 const updateSession = vi.fn();
 const deleteSessions = vi.fn();
@@ -56,9 +61,13 @@ vi.mock('@/lib/db', () => ({
         setLog: {
             count: (...args: unknown[]) => countLogs(...args),
             upsert: (...args: unknown[]) => upsertLog(...args),
+            create: (...args: unknown[]) => createLog(...args),
+            findFirst: (...args: unknown[]) => findLog(...args),
+            update: (...args: unknown[]) => updateLog(...args),
         },
         workout: {
             findMany: (...args: unknown[]) => findWorkouts(...args),
+            findUnique: (...args: unknown[]) => findWorkout(...args),
             update: (...args: unknown[]) => updateWorkout(...args),
         },
         workoutSession: {
@@ -132,6 +141,10 @@ beforeEach(() => {
         transaction,
         countLogs,
         upsertLog,
+        createLog,
+        findLog,
+        updateLog,
+        findWorkout,
         upsertSession,
         updateSession,
         deleteSessions,
@@ -497,6 +510,127 @@ describe('renameWorkout', () => {
         await expect(renameWorkout('d1', {}, data)).rejects.toThrow(
             'You do not have access to this routine'
         );
+    });
+});
+
+describe('logPastSet', () => {
+    /** `week2`'s plan for any day, read by `logPastSet` before it writes. */
+    const pastPlan = () => {
+        week2();
+        findWorkout.mockResolvedValue({
+            exercises: [
+                { id: 'e1', sets: [{ kind: 'normal', repMode: 'range' }] },
+            ],
+        });
+        findLog.mockResolvedValue(null);
+        upsertSession.mockResolvedValue({ id: 's9' });
+    };
+
+    // Only past cells: the day under way and those to come are trained, and
+    // fixed, from the home screen.
+    it.each([
+        ['the day under way', 'd0', 2],
+        ['a day still to come', 'd3', 2],
+        ['a week still to come', 'd0', 3],
+    ])('refuses %s', async (_, workoutId, week) => {
+        pastPlan();
+        await expect(
+            logPastSet(workoutId, week, 'e1', '1', 60, 8)
+        ).resolves.toEqual({ error: 'That day cannot be trained now' });
+        expect(upsertSession).not.toHaveBeenCalled();
+        expect(createLog).not.toHaveBeenCalled();
+        expect(updateLog).not.toHaveBeenCalled();
+    });
+
+    // Cursor 7 is week 2, day 3: d0 of week 2 is behind it, but can still be
+    // picked and trained again from the home screen.
+    it('refuses a day of the week being trained, even one behind', async () => {
+        pastPlan();
+        requireRoutine.mockResolvedValue({
+            id: 'r2',
+            kind: 'routine',
+            isActive: true,
+            cursor: 7,
+            durationWeeks: 4,
+            pickedWorkoutId: null,
+        });
+        findLog.mockResolvedValue({ id: 'l1' });
+        await expect(logPastSet('d0', 2, 'e1', '1', 60, 8)).resolves.toEqual({
+            error: 'That day cannot be trained now',
+        });
+        expect(updateLog).not.toHaveBeenCalled();
+    });
+
+    // A set already logged only has its numbers changed: when it was logged,
+    // and its day's dates, stay as they were.
+    it('fixes a set already logged, keeping when it was logged', async () => {
+        pastPlan();
+        findLog.mockResolvedValue({ id: 'l1' });
+        await expect(
+            logPastSet('d3', 1, 'e1', '1', 62.5, 7, 'fail')
+        ).resolves.toBeUndefined();
+        expect(updateLog).toHaveBeenCalledWith({
+            where: { id: 'l1' },
+            data: { weight: 62.5, reps: 7, effort: 'fail' },
+        });
+        expect(upsertSession).not.toHaveBeenCalled();
+        expect(createLog).not.toHaveBeenCalled();
+    });
+
+    it('refuses a set the plan no longer has, opening nothing', async () => {
+        pastPlan();
+        await expect(logPastSet('d3', 1, 'e1', '2', 60, 8)).resolves.toEqual({
+            error: expect.stringMatching(/reload/i),
+        });
+        expect(upsertSession).not.toHaveBeenCalled();
+    });
+
+    // A day never trained gets a session marked as filled in, so the
+    // calendar does not read it as trained today.
+    it('fills in a blank of a day behind the cursor', async () => {
+        pastPlan();
+        await expect(
+            logPastSet('d3', 1, 'e1', '1', 60, 8, 'hard')
+        ).resolves.toBeUndefined();
+        expect(upsertSession.mock.calls[0][0]).toMatchObject({
+            where: {
+                userId_workoutId_week: {
+                    userId: 'ada',
+                    workoutId: 'd3',
+                    week: 1,
+                },
+            },
+            create: { backfilled: true, completedAt: expect.any(Date) },
+            update: {},
+        });
+        expect(createLog.mock.calls[0][0].data).toMatchObject({
+            sessionId: 's9',
+            exerciseId: 'e1',
+            slot: '1',
+            weight: 60,
+            reps: 8,
+            effort: 'hard',
+        });
+    });
+
+    // A workout's times behind the cursor are the ones done.
+    it('fills in a workout only up to the times done', async () => {
+        pastPlan();
+        requireRoutine.mockResolvedValue({
+            id: 'r2',
+            kind: 'workout',
+            isActive: false,
+            cursor: 3,
+            pickedWorkoutId: null,
+        });
+        findWorkouts.mockResolvedValue([{ id: 'w' }]);
+
+        await expect(logPastSet('w', 4, 'e1', '1', 60, 8)).resolves.toEqual({
+            error: 'That day cannot be trained now',
+        });
+        await expect(
+            logPastSet('w', 3, 'e1', '1', 60, 8)
+        ).resolves.toBeUndefined();
     });
 });
 

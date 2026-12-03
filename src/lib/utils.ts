@@ -1,3 +1,20 @@
+import { WEIGHT } from './constants';
+
+/** Kilos as typed: digits and one decimal point, a comma read as the point —
+    it is what a Spanish or Catalan decimal keypad offers — and no more digits
+    either side of it than `WEIGHT` allows. Text boxes rather than number ones,
+    as in the editor: a number box takes a minus sign. */
+export function kilos(value: string) {
+    const [whole, ...decimals] = value
+        .replace(/,/g, '.')
+        .replace(/[^\d.]/g, '')
+        .split('.');
+    const kept = whole.slice(0, WEIGHT.digits);
+    return decimals.length
+        ? `${kept}.${decimals.join('').slice(0, WEIGHT.decimals)}`
+        : kept;
+}
+
 /** An email as the searches compare it: case and stray spaces don't make it
     another address. */
 export const normalEmail = (email: string) => email.trim().toLowerCase();

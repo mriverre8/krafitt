@@ -224,6 +224,44 @@ describe('RoutineHistory', () => {
         expect(panel('Pull A')).toBeVisible();
     });
 
+    // Cursor 5 is week 3, day 2: day 1 of week 3 is behind it, but can still
+    // be picked and trained, so only week 2's blank opens the log.
+    it('opens the log only on weeks that are over', () => {
+        render(
+            <RoutineHistory
+                {...base}
+                cursor={5}
+                canLog
+            />
+        );
+        expect(
+            within(weekCell('Week 2', 1)).getByRole('button', {
+                name: /Log set 2, Week 2/,
+            })
+        ).toBeInTheDocument();
+        expect(
+            within(weekCell('Week 3', 0)).queryByRole('button')
+        ).not.toBeInTheDocument();
+    });
+
+    // The same day, left half done: it can be taken up again any time this
+    // week, so its blanks are still to come rather than missed.
+    it('reads the blanks of a day of this week left behind as still to come', () => {
+        render(
+            <RoutineHistory
+                {...base}
+                cursor={5}
+            />
+        );
+        expect(
+            within(weekCell('Week 3', 0)).getByText('Not trained yet')
+        ).toBeInTheDocument();
+        // A week that is over keeps calling its blanks missed.
+        expect(
+            within(weekCell('Week 2', 1)).getByText('Not logged')
+        ).toBeInTheDocument();
+    });
+
     it('has nothing to show for a routine with no days', () => {
         const { container } = render(
             <RoutineHistory
