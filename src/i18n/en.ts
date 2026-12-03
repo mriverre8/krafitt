@@ -219,6 +219,7 @@ export const en = {
     'progress.editPastLabel': 'Edit set {set}, {when}',
     'progress.logPastDetail': '{when} · {set}',
     'progress.lastTime': 'Last session: {value}',
+    'progress.editHint': 'Tap a past cell to edit it',
     'progress.fieldWeight': 'Weight',
     'progress.fieldReps': 'Reps',
     'progress.fieldSeconds': 'Seconds',

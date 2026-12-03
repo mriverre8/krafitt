@@ -221,6 +221,7 @@ export const ca: Dict = {
     'progress.editPastLabel': 'Editar la sèrie {set}, {when}',
     'progress.logPastDetail': '{when} · {set}',
     'progress.lastTime': 'Sessió anterior: {value}',
+    'progress.editHint': 'Toca una cel·la passada per editar-la',
     'progress.fieldWeight': 'Pes',
     'progress.fieldReps': 'Repeticions',
     'progress.fieldSeconds': 'Segons',

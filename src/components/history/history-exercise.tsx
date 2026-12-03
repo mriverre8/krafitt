@@ -16,7 +16,7 @@ import { PERIOD_WORDS, type Period } from '@/lib/period';
 import { formatLogged, formatReps, isTimed } from '@/lib/reps';
 import { setName, setPlaces, setShortLabel } from '@/lib/sets';
 import { cardClass, iconButtonClass } from '@/lib/ui';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Plus } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { ExerciseView } from '@/components/workout/workout-exercise';
 
@@ -467,6 +467,19 @@ export function HistoryExercise({
                     </tbody>
                 </table>
             </div>
+
+            {/* The cells give no sign of being pressable until pointed at,
+                and a phone never points: said once, under the table. */}
+            {onLog && (
+                <p className="text-muted mt-3 flex items-center gap-1.5 text-xs">
+                    <Pencil
+                        size={12}
+                        aria-hidden
+                        className="shrink-0"
+                    />
+                    {t('progress.editHint')}
+                </p>
+            )}
         </section>
     );
 }

@@ -102,6 +102,17 @@ describe('HistoryExercise', () => {
         expect(screen.getByText('80 kg, 5 reps')).toBeInTheDocument();
     });
 
+    // Only whoever can fill the cells in is told they can.
+    it('says the cells can be fixed only when they can', () => {
+        const hint = 'Tap a past cell to edit it';
+        const { unmount } = show({ onLog: vi.fn() });
+        expect(screen.getByText(hint)).toBeInTheDocument();
+        unmount();
+
+        show();
+        expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    });
+
     it('gives every column its week', () => {
         show();
         expect(
