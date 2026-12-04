@@ -554,6 +554,52 @@ describe('logPastSet', () => {
         expectNoWrites();
     });
 
+    // A day of this week done in full and gone from the home screen is only
+    // read there: it is fixed from the history. Cursor 7 is week 2, d2 on
+    // screen.
+    describe('a day of the week being trained', () => {
+        const exercises = [
+            { id: 'e1', sets: [{ kind: 'normal', repMode: 'range' }] },
+        ];
+        const set = { exerciseId: 'e1', slot: '1', weight: 60, reps: 8 };
+        const atCursor7 = (pickedWorkoutId: string | null = null) => {
+            pastPlan();
+            requireRoutine.mockResolvedValue({
+                id: 'r2',
+                kind: 'routine',
+                isActive: true,
+                cursor: 7,
+                durationWeeks: 4,
+                pickedWorkoutId,
+            });
+        };
+
+        it('fixes one done in full, off the home screen', async () => {
+            atCursor7();
+            findSessionBy.mockResolvedValue({
+                logs: [set],
+                workout: { exercises },
+            });
+            await expect(
+                logPastSet('d0', 2, 'e1', '1', 62.5, 8)
+            ).resolves.toBeUndefined();
+            expect(upsertLog).toHaveBeenCalled();
+        });
+
+        it.each([
+            ['left with blanks', 'd0', null, []],
+            ['on the home screen', 'd2', null, [set]],
+            ['picked onto the home screen', 'd0', 'd0', [set]],
+        ])('refuses one %s', async (_, workoutId, picked, logs) => {
+            atCursor7(picked);
+            findSessionBy.mockResolvedValue({ logs, workout: { exercises } });
+            await expect(
+                logPastSet(workoutId, 2, 'e1', '1', 60, 8)
+            ).resolves.toEqual({ error: 'That day cannot be trained now' });
+            expectNoWrites();
+        });
+    });
+
     it('refuses a set the plan no longer has, opening nothing', async () => {
         pastPlan();
         await expect(logPastSet('d3', 1, 'e1', '2', 60, 8)).resolves.toEqual({

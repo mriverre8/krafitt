@@ -38,6 +38,7 @@ import type {
 import { matchExercises, setSlots, toLogs } from '@/lib/history';
 import {
     currentWeek,
+    isDayFixable,
     isRoutineFinished,
     isSessionComplete,
     isSetEnabled,
@@ -905,7 +906,8 @@ export async function logSet(
 }
 
 /**
- * Filling in or fixing, from the history, a set of a week that is over.
+ * Filling in or fixing, from the history, a set of a week that is over — or
+ * fixing one of a day of this week done in full and gone from the home screen.
  * The order of the sets is not asked for, as it is on the day itself: any of
  * them can be filled in.
  *
@@ -932,14 +934,35 @@ export async function logPastSet(
 
     const routineId = await routineIdOfWorkout(workoutId);
     const routine = await requireRoutine(routineId, user.id);
-    // Only a week that is over: the one being trained, its days left behind
-    // included, is trained and fixed from the home screen.
+    // A week that is over, or a day of this one done in full that is not on
+    // the home screen: the one there, and any left with blanks, are trained
+    // and fixed from the home screen.
     const days = await dayIds(routineId);
-    if (
-        !Number.isInteger(week) ||
-        !isWeekClosed(routine.cursor, week, days.length)
-    )
-        return { error: t('error.dayNotAvailable') };
+    if (!Number.isInteger(week)) return { error: t('error.dayNotAvailable') };
+    if (!isWeekClosed(routine.cursor, week, days.length)) {
+        const done = await prisma.workoutSession.findUnique({
+            where: {
+                userId_workoutId_week: { userId: user.id, workoutId, week },
+            },
+            select: {
+                logs: true,
+                workout: { include: { exercises: planExercises } },
+            },
+        });
+        const { exercises } = done?.workout ?? { exercises: [] };
+        if (
+            !isDayFixable(
+                routine.cursor,
+                week,
+                days.indexOf(workoutId),
+                days.length,
+                days.indexOf(routine.pickedWorkoutId ?? ''),
+                !!done &&
+                    isSessionComplete(exercises, toLogs(done.logs, exercises))
+            )
+        )
+            return { error: t('error.dayNotAvailable') };
+    }
 
     // Checked before any session is opened, so a refused set leaves no empty
     // one behind.

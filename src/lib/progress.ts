@@ -257,6 +257,27 @@ export function isWeekClosed(
     return week >= 1 && week < currentWeek(cursor, workoutCount);
 }
 
+/**
+ * Whether a day's sets can be fixed from the history: every day of a week
+ * that is over, and a day of the cursor's own week done in full, unless it is
+ * the one on the home screen — that one is still fixed there.
+ */
+export function isDayFixable(
+    cursor: number,
+    week: number,
+    workoutIndex: number,
+    workoutCount: number,
+    picked: number,
+    complete: boolean
+): boolean {
+    if (isWeekClosed(cursor, week, workoutCount)) return true;
+    return (
+        complete &&
+        week === currentWeek(cursor, workoutCount) &&
+        workoutIndex !== shownDay(cursor, workoutCount, picked)
+    );
+}
+
 /** Every workout of every week is behind the cursor. An empty routine is never
     finished, however far the cursor has been pushed — nor is an open-ended one,
     which has no last week to reach. */

@@ -244,6 +244,36 @@ describe('RoutineHistory', () => {
         ).not.toBeInTheDocument();
     });
 
+    // Cursor 1 is week 1, Pull A on screen: Push A, done in full, is off the
+    // home screen and only fixed from here — unless it is picked back onto it.
+    it('opens the log on a day of this week done in full, off the home screen', () => {
+        const { unmount } = render(
+            <RoutineHistory
+                {...base}
+                cursor={1}
+                canLog
+            />
+        );
+        expect(
+            within(weekCell('Week 1', 0)).getByRole('button', {
+                name: /Edit set 1, Week 1/,
+            })
+        ).toBeInTheDocument();
+        unmount();
+
+        render(
+            <RoutineHistory
+                {...base}
+                cursor={1}
+                picked={0}
+                canLog
+            />
+        );
+        expect(
+            within(weekCell('Week 1', 0)).queryByRole('button')
+        ).not.toBeInTheDocument();
+    });
+
     // The same day, left half done: it can be taken up again any time this
     // week, so its blanks are still to come rather than missed.
     it('reads the blanks of a day of this week left behind as still to come', () => {
