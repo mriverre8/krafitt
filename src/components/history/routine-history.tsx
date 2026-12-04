@@ -3,6 +3,8 @@
 import type { Period } from '@/lib/period';
 import {
     historyWeeks,
+    isDayFixable,
+    isSessionComplete,
     isWeekClosed,
     weekState,
     type Duration,
@@ -85,7 +87,17 @@ export function RoutineHistory({
                                     ? 'upcoming'
                                     : state,
                             logs: day.weeks[week] ?? {},
-                            editable: closed,
+                            editable: isDayFixable(
+                                cursor,
+                                week,
+                                position,
+                                days.length,
+                                picked,
+                                isSessionComplete(
+                                    day.exercises,
+                                    day.weeks[week] ?? {}
+                                )
+                            ),
                         };
                     })}
                     id={`${baseId}-panel-${position}`}

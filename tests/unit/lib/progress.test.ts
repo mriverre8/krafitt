@@ -2,6 +2,7 @@ import {
     HISTORY_WINDOW,
     historyWeeks,
     isRoutineFinished,
+    isDayFixable,
     isWeekClosed,
     isRoutineLocked,
     isSessionComplete,
@@ -393,6 +394,32 @@ describe('isWeekClosed', () => {
     it('closes every time of a workout already done', () => {
         expect(isWeekClosed(3, 3, 1)).toBe(true);
         expect(isWeekClosed(3, 4, 1)).toBe(false);
+    });
+});
+
+describe('isDayFixable', () => {
+    // Cursor 4 of 3 days a week: week 2, its second day (index 1) on screen.
+    it('fixes any day of a week that is over', () => {
+        expect(isDayFixable(4, 1, 1, 3, -1, false)).toBe(true);
+    });
+
+    it('fixes a day of this week done in full, off the home screen', () => {
+        expect(isDayFixable(4, 2, 0, 3, -1, true)).toBe(true);
+        expect(isDayFixable(4, 2, 2, 3, -1, true)).toBe(true);
+        // Left with blanks: taken up again from the home screen.
+        expect(isDayFixable(4, 2, 0, 3, -1, false)).toBe(false);
+    });
+
+    it('never the day on the home screen, picked or the cursor’s own', () => {
+        expect(isDayFixable(4, 2, 1, 3, -1, true)).toBe(false);
+        expect(isDayFixable(4, 2, 2, 3, 2, true)).toBe(false);
+        // Another day picked: the cursor's own is off the screen.
+        expect(isDayFixable(4, 2, 1, 3, 2, true)).toBe(true);
+    });
+
+    it('never a week still to come, nor a workout’s time under way', () => {
+        expect(isDayFixable(4, 3, 0, 3, -1, true)).toBe(false);
+        expect(isDayFixable(3, 4, 0, 1, -1, true)).toBe(false);
     });
 });
 

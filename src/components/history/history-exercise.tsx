@@ -29,7 +29,8 @@ const pastButtonClass =
 export type HistoryRow = {
     week: number;
     state: WeekState;
-    /** A week that is over: its cells open the log, given `onLog`. */
+    /** A week that is over, or a day of this one done in full and off the
+        home screen: its cells open the log, given `onLog`. */
     editable?: boolean;
     sets: Record<number, SetValue | undefined>;
 };
@@ -354,7 +355,7 @@ export function HistoryExercise({
                                                 </span>
                                             );
 
-                                            // A week that is over can be fixed
+                                            // A day that is over can be fixed
                                             // from here; the one being trained
                                             // is fixed on the home screen.
                                             if (row.editable && onLog)
