@@ -75,6 +75,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
                         <NavBar
                             userId={user?.id ?? null}
                             userName={user?.name ?? null}
+                            username={user?.username ?? null}
                             userImage={user?.image ?? null}
                             theme={theme}
                         />

@@ -21,11 +21,13 @@ import { showModal } from '@/store/modal';
 export function UserMenu({
     id,
     name,
+    username,
     image,
     theme,
 }: {
     id: string;
     name: string;
+    username?: string;
     image: string | null;
     theme: Theme;
 }) {
@@ -109,6 +111,7 @@ export function UserMenu({
                             showModal('settings', {
                                 theme,
                                 userName: name,
+                                username: username ?? '',
                                 userImage: image,
                             });
                         }}

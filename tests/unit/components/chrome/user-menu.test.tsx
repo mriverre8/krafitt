@@ -25,6 +25,7 @@ function openMenu(props: Partial<Parameters<typeof UserMenu>[0]> = {}) {
         <UserMenu
             id="u1"
             name="Ada"
+            username="ada_l"
             image={null}
             theme="dark"
             {...props}
@@ -87,6 +88,7 @@ describe('UserMenu', () => {
             props: {
                 theme: 'dark',
                 userName: 'Ada',
+                username: 'ada_l',
                 userImage: 'https://example.test/ada.png',
             },
         });

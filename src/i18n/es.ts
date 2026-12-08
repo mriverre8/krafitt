@@ -58,6 +58,7 @@ export const es: Dict = {
     'nav.menu': 'Menú',
     'nav.profile': 'Perfil',
     'nav.back': 'Volver',
+    'nav.name': 'Nombre',
     'nav.username': 'Nombre de usuario',
     'nav.picture': 'Foto de perfil',
     'nav.uploadPicture': 'Subir',

@@ -51,6 +51,7 @@ describe('NavBar', () => {
             <NavBar
                 userId="u1"
                 userName="Ada"
+                username="ada_l"
                 userImage={null}
                 theme="dark"
             />
@@ -89,6 +90,7 @@ describe('NavBar', () => {
             <NavBar
                 userId="u1"
                 userName="Ada"
+                username="ada_l"
                 userImage={null}
                 theme="dark"
             />
@@ -137,6 +139,7 @@ describe('NavBar', () => {
             <NavBar
                 userId="u1"
                 userName="Ada"
+                username="ada_l"
                 userImage={null}
                 theme="dark"
             />
@@ -146,7 +149,12 @@ describe('NavBar', () => {
 
         expect(useModalStore.getState().open).toEqual({
             kind: 'settings',
-            props: { theme: 'dark', userName: 'Ada', userImage: null },
+            props: {
+                theme: 'dark',
+                userName: 'Ada',
+                username: 'ada_l',
+                userImage: null,
+            },
         });
         await waitFor(() => expect(menu).not.toBeInTheDocument());
     });
@@ -192,6 +200,7 @@ describe('NavBar', () => {
             <NavBar
                 userId="u1"
                 userName="Ada"
+                username="ada_l"
                 userImage="https://avatars.githubusercontent.com/u/1"
                 theme="dark"
             />
@@ -205,6 +214,7 @@ describe('NavBar', () => {
             <NavBar
                 userId="u1"
                 userName="Ada"
+                username="ada_l"
                 userImage="https://avatars.githubusercontent.com/u/1"
                 theme="dark"
             />
@@ -215,6 +225,7 @@ describe('NavBar', () => {
         expect(useModalStore.getState().open?.props).toEqual({
             theme: 'dark',
             userName: 'Ada',
+            username: 'ada_l',
             userImage: 'https://avatars.githubusercontent.com/u/1',
         });
     });

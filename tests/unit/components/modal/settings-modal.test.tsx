@@ -126,8 +126,10 @@ describe('SettingsModal picture', () => {
 });
 
 describe('SettingsModal username', () => {
-    const field = () => screen.getByLabelText('Username');
-    const saveButton = () => screen.getByRole('button', { name: 'Save' });
+    const field = () => screen.getByLabelText('Name');
+    const usernameField = () => screen.getByLabelText('Username');
+    const saveButton = (index = 0) =>
+        screen.getAllByRole('button', { name: 'Save' })[index];
 
     it('cannot be saved until it changes', () => {
         open();
@@ -168,11 +170,33 @@ describe('SettingsModal username', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent('Taken');
         expect(screen.getByText('AL')).toBeInTheDocument();
     });
+
+    it('saves the username separately from the display name', async () => {
+        open({ username: 'ada_l' });
+        fireEvent.change(usernameField(), { target: { value: 'Grace_H' } });
+        fireEvent.click(saveButton(1));
+
+        await waitFor(() =>
+            expect(updateUser).toHaveBeenCalledWith({ username: 'grace_h' })
+        );
+        expect(refresh).toHaveBeenCalled();
+        expect(saveButton(1)).toBeDisabled();
+    });
+
+    it('does not save an invalid username', () => {
+        open({ username: 'ada_l' });
+        fireEvent.change(usernameField(), { target: { value: 'a!' } });
+        expect(usernameField()).toBeInvalid();
+        fireEvent.click(saveButton(1));
+
+        expect(updateUser).not.toHaveBeenCalled();
+    });
 });
 
 describe('SettingsModal account', () => {
     it('hides everything about the account when signed out', () => {
         open({ userName: null });
+        expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
         expect(screen.queryByLabelText('Username')).not.toBeInTheDocument();
         expect(screen.queryByText('Profile picture')).not.toBeInTheDocument();
         expect(screen.queryByText('Delete account')).not.toBeInTheDocument();
