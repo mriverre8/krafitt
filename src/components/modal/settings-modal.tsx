@@ -4,7 +4,12 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useT } from '@/i18n/use-t';
 import { authClient } from '@/lib/auth-client';
-import { USER_NAME_MAX } from '@/lib/constants';
+import {
+    USER_NAME_MAX,
+    USERNAME_MAX,
+    USERNAME_MIN,
+    USERNAME_PATTERN,
+} from '@/lib/constants';
 import { compressImageToBase64 } from '@/lib/image';
 import type { Theme } from '@/lib/theme';
 import {
@@ -25,6 +30,7 @@ import { Trash, Upload } from 'lucide-react';
 export type SettingsModalProps = {
     theme: Theme;
     userName?: string | null;
+    username?: string | null;
     userImage?: string | null;
     onClose: () => void;
 };
@@ -32,6 +38,7 @@ export type SettingsModalProps = {
 export function SettingsModal({
     theme,
     userName,
+    username,
     userImage,
     onClose,
 }: SettingsModalProps) {
@@ -42,18 +49,41 @@ export function SettingsModal({
     const [uploading, setUploading] = useState(false);
     const [imageError, setImageError] = useState<string | undefined>();
     const [savedName, setSavedName] = useState(userName ?? '');
-    const [error, setError] = useState<string | undefined>();
-    const [saving, setSaving] = useState(false);
+    const [newUsername, setNewUsername] = useState(username ?? '');
+    const [savedUsername, setSavedUsername] = useState(username ?? '');
+    const [nameError, setNameError] = useState<string | undefined>();
+    const [usernameError, setUsernameError] = useState<string | undefined>();
+    const [savingName, setSavingName] = useState(false);
+    const [savingUsername, setSavingUsername] = useState(false);
 
     async function saveName(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        setSaving(true);
-        setError(undefined);
+        setSavingName(true);
+        setNameError(undefined);
         const result = await authClient.updateUser({ name });
-        setSaving(false);
-        if (result.error) setError(result.error.message ?? t('auth.failed'));
+        setSavingName(false);
+        if (result.error)
+            setNameError(result.error.message ?? t('auth.failed'));
         else {
             setSavedName(name);
+            router.refresh();
+        }
+    }
+
+    async function saveUsername(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setSavingUsername(true);
+        setUsernameError(undefined);
+        const normalizedUsername = newUsername.toLowerCase();
+        const result = await authClient.updateUser({
+            username: normalizedUsername,
+        });
+        setSavingUsername(false);
+        if (result.error)
+            setUsernameError(result.error.message ?? t('auth.failed'));
+        else {
+            setNewUsername(normalizedUsername);
+            setSavedUsername(normalizedUsername);
             router.refresh();
         }
     }
@@ -154,27 +184,62 @@ export function SettingsModal({
                             onSubmit={saveName}
                             className="flex flex-col gap-2"
                         >
-                            <span className={labelClass}>
-                                {t('nav.username')}
-                            </span>
+                            <span className={labelClass}>{t('nav.name')}</span>
                             <div className="flex items-center gap-2">
                                 <input
                                     value={name}
                                     onChange={(e) => setName(e.target.value)}
                                     required
                                     maxLength={USER_NAME_MAX}
-                                    aria-label={t('nav.username')}
+                                    aria-label={t('nav.name')}
                                     className={`${inputClass} h-10 py-0`}
                                 />
                                 <button
                                     type="submit"
-                                    disabled={saving || name === savedName}
+                                    disabled={savingName || name === savedName}
                                     className={`${primaryClass} inline-flex h-10 items-center justify-center py-0 text-sm md:text-base`}
                                 >
                                     {t('common.save')}
                                 </button>
                             </div>
-                            <FormError message={error} />
+                            <FormError message={nameError} />
+                        </form>
+
+                        <form
+                            onSubmit={saveUsername}
+                            className="flex flex-col gap-2"
+                        >
+                            <span className={labelClass}>
+                                {t('nav.username')}
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    value={newUsername}
+                                    onChange={(e) =>
+                                        setNewUsername(e.target.value)
+                                    }
+                                    required
+                                    minLength={USERNAME_MIN}
+                                    maxLength={USERNAME_MAX}
+                                    pattern={USERNAME_PATTERN}
+                                    autoComplete="username"
+                                    autoCapitalize="none"
+                                    spellCheck={false}
+                                    aria-label={t('nav.username')}
+                                    className={`${inputClass} h-10 py-0`}
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={
+                                        savingUsername ||
+                                        newUsername === savedUsername
+                                    }
+                                    className={`${primaryClass} inline-flex h-10 items-center justify-center py-0 text-sm md:text-base`}
+                                >
+                                    {t('common.save')}
+                                </button>
+                            </div>
+                            <FormError message={usernameError} />
                         </form>
 
                         <div className="flex items-center justify-between gap-3">

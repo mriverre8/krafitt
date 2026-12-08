@@ -22,11 +22,13 @@ const linkClass = (active: boolean) =>
 export function NavBar({
     userId,
     userName,
+    username,
     userImage,
     theme,
 }: {
     userId: string | null;
     userName: string | null;
+    username?: string | null;
     userImage: string | null;
     theme: Theme;
 }) {
@@ -99,6 +101,7 @@ export function NavBar({
                     <UserMenu
                         id={userId}
                         name={userName}
+                        username={username ?? ''}
                         image={userImage}
                         theme={theme}
                     />

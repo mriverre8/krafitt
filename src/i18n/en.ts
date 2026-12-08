@@ -56,6 +56,7 @@ export const en = {
     'nav.menu': 'Menu',
     'nav.profile': 'Profile',
     'nav.back': 'Back',
+    'nav.name': 'Name',
     'nav.username': 'Username',
     'nav.picture': 'Profile picture',
     'nav.uploadPicture': 'Upload',
