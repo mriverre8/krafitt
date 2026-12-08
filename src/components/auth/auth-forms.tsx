@@ -2,7 +2,13 @@
 
 import { useT } from '@/i18n/use-t';
 import { authClient } from '@/lib/auth-client';
-import { EMAIL_PATTERN, USER_NAME_MAX } from '@/lib/constants';
+import {
+    EMAIL_PATTERN,
+    USERNAME_MAX,
+    USERNAME_MIN,
+    USERNAME_PATTERN,
+    USER_NAME_MAX,
+} from '@/lib/constants';
 import { inputClass, primaryClass } from '@/lib/ui';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -21,23 +27,29 @@ export function AuthForms() {
     async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        const email = String(data.get('email'));
         const password = String(data.get('password'));
 
         setLoading(true);
         setError(undefined);
         const result =
             mode === 'login'
-                ? await authClient.signIn.email({ email, password })
+                ? await signIn(String(data.get('identifier')).trim(), password)
                 : await authClient.signUp.email({
-                      email,
+                      email: String(data.get('email')),
                       password,
                       name: String(data.get('name')),
+                      username: String(data.get('username')),
                   });
         setLoading(false);
 
         if (result.error) setError(result.error.message ?? t('auth.failed'));
         else router.refresh();
+    }
+
+    function signIn(identifier: string, password: string) {
+        return identifier.includes('@')
+            ? authClient.signIn.email({ email: identifier, password })
+            : authClient.signIn.username({ username: identifier, password });
     }
 
     return (
@@ -70,26 +82,51 @@ export function AuthForms() {
                 className="space-y-3"
             >
                 {mode === 'signup' && (
+                    <>
+                        <input
+                            name="name"
+                            required
+                            maxLength={USER_NAME_MAX}
+                            aria-label={t('auth.name')}
+                            placeholder={t('auth.name')}
+                            className={inputClass}
+                        />
+                        <input
+                            name="username"
+                            required
+                            minLength={USERNAME_MIN}
+                            maxLength={USERNAME_MAX}
+                            pattern={USERNAME_PATTERN}
+                            title={t('auth.usernameHint')}
+                            autoComplete="username"
+                            aria-label={t('auth.username')}
+                            placeholder={t('auth.username')}
+                            className={inputClass}
+                        />
+                    </>
+                )}
+                {mode === 'login' ? (
                     <input
-                        name="name"
+                        name="identifier"
                         required
-                        maxLength={USER_NAME_MAX}
-                        aria-label={t('auth.name')}
-                        placeholder={t('auth.name')}
+                        autoComplete="username"
+                        aria-label={t('auth.emailOrUsername')}
+                        placeholder={t('auth.emailOrUsername')}
+                        className={inputClass}
+                    />
+                ) : (
+                    <input
+                        name="email"
+                        type="email"
+                        required
+                        pattern={EMAIL_PATTERN}
+                        title={t('auth.emailHint')}
+                        autoComplete="email"
+                        aria-label={t('auth.email')}
+                        placeholder={t('auth.email')}
                         className={inputClass}
                     />
                 )}
-                <input
-                    name="email"
-                    type="email"
-                    required
-                    pattern={EMAIL_PATTERN}
-                    title={t('auth.emailHint')}
-                    autoComplete="email"
-                    aria-label={t('auth.email')}
-                    placeholder={t('auth.email')}
-                    className={inputClass}
-                />
                 <input
                     name="password"
                     type="password"

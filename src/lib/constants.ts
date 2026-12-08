@@ -9,6 +9,11 @@ export const USER_NAME_MAX = 30;
 
 export const EMAIL_PATTERN = '[^\\s@]+@[^\\s@]+\\.[a-zA-Z]{2,}';
 
+/** Better Auth's default username rules. */
+export const USERNAME_MIN = 3;
+export const USERNAME_MAX = 30;
+export const USERNAME_PATTERN = '[a-zA-Z0-9_.]+';
+
 export const WEEKS = { min: 1, max: 52, digits: 2 };
 export const EXERCISES = { max: 30 };
 export const SETS = { min: 1, max: 20 };
