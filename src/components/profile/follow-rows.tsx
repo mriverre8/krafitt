@@ -55,9 +55,14 @@ export async function FollowRows({
                                 src={person.image}
                                 className="size-8 text-sm md:size-10 md:text-base"
                             />
-                            <span className="display truncate text-xl md:text-2xl">
-                                {person.name}
-                            </span>
+                            <div className="min-w-0">
+                                <span className="display block truncate text-xl md:text-2xl">
+                                    {person.name}
+                                </span>
+                                <span className="text-muted block truncate text-sm font-medium">
+                                    @{person.username}
+                                </span>
+                            </div>
                         </Link>
                         {person.id !== viewerId && (
                             <FollowButton

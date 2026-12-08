@@ -226,6 +226,7 @@ export default async function WorkoutPage({
                             <PersonCard
                                 id={workout.creatorId}
                                 name={workout.creator.name}
+                                username={workout.creator.username}
                                 image={workout.creator.image}
                             />
                             {!complete && (

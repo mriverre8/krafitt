@@ -269,7 +269,6 @@ export const en = {
     'progress.stats.runVolumeChange': 'Volume vs. previous time',
     'progress.stats.runStalled': 'Stalled · {n} sessions',
 
-    'profile.memberSince': 'Member since {date}',
     'profile.followers': '{count} {count|follower|followers}',
     'profile.following': '{count} following',
     'profile.follow': 'Follow',

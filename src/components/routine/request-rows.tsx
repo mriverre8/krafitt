@@ -63,6 +63,9 @@ export async function RequestRows({
                                 >
                                     {sender.name}
                                 </Link>
+                                <p className="text-muted truncate text-sm font-medium">
+                                    @{sender.username}
+                                </p>
                                 <p className="text-muted text-sm">
                                     {t(what, { routine: routine.name })}
                                 </p>

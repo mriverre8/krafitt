@@ -8,7 +8,7 @@ const find = vi.fn();
 const send = vi.fn();
 const onClose = vi.fn();
 
-const ada = { id: 'ada', name: 'Ada', image: null };
+const ada = { id: 'ada', name: 'Ada', username: 'ada', image: null };
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -50,6 +50,7 @@ describe('SendRoutineModal', () => {
             await screen.findByRole('img', { name: 'Person found' })
         ).toBeInTheDocument();
         expect(screen.getByText('Ada')).toBeInTheDocument();
+        expect(screen.getByText('@ada')).toBeInTheDocument();
         expect(
             screen.queryByRole('button', { name: 'Search' })
         ).not.toBeInTheDocument();

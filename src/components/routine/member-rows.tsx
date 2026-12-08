@@ -53,11 +53,16 @@ export async function MemberRows({ routineId }: { routineId: string }) {
                         </Link>
                         <Link
                             href={`/profile/${person.id}`}
-                            className={`hover:text-accent display block min-w-0 truncate text-xl transition-colors md:text-2xl ${
+                            className={`hover:text-accent min-w-0 transition-colors ${
                                 pending ? 'text-muted' : ''
                             }`}
                         >
-                            {person.name}
+                            <span className="display block truncate text-xl md:text-2xl">
+                                {person.name}
+                            </span>
+                            <span className="text-muted block truncate text-sm font-medium">
+                                @{person.username}
+                            </span>
                         </Link>
                         {pending && (
                             <span

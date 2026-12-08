@@ -272,7 +272,6 @@ export const es: Dict = {
     'progress.stats.runVolumeChange': 'Volumen frente a la sesión anterior',
     'progress.stats.runStalled': 'Estancado · {n} sesiones',
 
-    'profile.memberSince': 'Miembro desde {date}',
     'profile.followers': '{count} {count|seguidor|seguidores}',
     'profile.following': '{count} {count|seguido|seguidos}',
     'profile.follow': 'Seguir',

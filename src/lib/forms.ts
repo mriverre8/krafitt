@@ -16,7 +16,12 @@ export type FormAction = (
 /** Someone the member search turned up: always a person who can still be
     added, because a search that finds the owner or someone already in answers
     with a message instead. */
-export type FoundUser = { id: string; name: string; image: string | null };
+export type FoundUser = {
+    id: string;
+    name: string;
+    username: string;
+    image: string | null;
+};
 
 /**
  * What searching for someone to add answers with. `notice` rather than `error`

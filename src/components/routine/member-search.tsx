@@ -111,9 +111,14 @@ export function MemberSearch({ routineId }: { routineId: string }) {
                         src={found.image}
                         className="size-8 text-sm md:size-10 md:text-base"
                     />
-                    <span className="display min-w-0 flex-1 truncate text-xl md:text-2xl">
-                        {found.name}
-                    </span>
+                    <div className="min-w-0 flex-1">
+                        <span className="display block truncate text-xl md:text-2xl">
+                            {found.name}
+                        </span>
+                        <span className="text-muted block truncate text-sm font-medium">
+                            @{found.username}
+                        </span>
+                    </div>
                     <ActionButton
                         action={async () => {
                             const result = await inviteRoutineMember(

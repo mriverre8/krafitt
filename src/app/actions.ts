@@ -1411,7 +1411,7 @@ export async function findRoutineMember(
 const userByEmail = (email: string) =>
     prisma.user.findFirst({
         where: { email: { equals: email.trim(), mode: 'insensitive' } },
-        select: { id: true, name: true, image: true },
+        select: { id: true, name: true, username: true, image: true },
     });
 
 /**

@@ -22,9 +22,9 @@ vi.mock('@/lib/queries', () => ({
     routineInvites: (...args: unknown[]) => invites(...args),
 }));
 
-const ada = { id: 'ada', name: 'Ada', image: null };
-const bob = { id: 'bob', name: 'Bob', image: null };
-const cleo = { id: 'cleo', name: 'Cleo', image: null };
+const ada = { id: 'ada', name: 'Ada', username: 'ada', image: null };
+const bob = { id: 'bob', name: 'Bob', username: 'bob', image: null };
+const cleo = { id: 'cleo', name: 'Cleo', username: 'cleo', image: null };
 
 beforeEach(() => {
     members.mockReset().mockResolvedValue([ada, bob]);
@@ -39,14 +39,21 @@ describe('MemberRows', () => {
     it('links every person to their own profile', async () => {
         render(await rows());
 
-        expect(screen.getByRole('link', { name: 'Ada' })).toHaveAttribute(
+        expect(screen.getByRole('link', { name: /Ada/ })).toHaveAttribute(
             'href',
             '/profile/ada'
         );
-        expect(screen.getByRole('link', { name: 'Bob' })).toHaveAttribute(
+        expect(screen.getByRole('link', { name: /Bob/ })).toHaveAttribute(
             'href',
             '/profile/bob'
         );
+    });
+
+    it('shows each username below their name', async () => {
+        render(await rows());
+
+        expect(screen.getByText('@ada')).toBeInTheDocument();
+        expect(screen.getByText('@bob')).toBeInTheDocument();
     });
 
     // A card in the home screen's empty-state language, but with no button of
