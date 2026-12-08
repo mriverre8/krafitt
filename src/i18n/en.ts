@@ -125,6 +125,10 @@ export const en = {
     'auth.name': 'Name',
     'auth.email': 'Email',
     'auth.emailHint': 'Something like name@example.com',
+    'auth.emailOrUsername': 'Email or username',
+    'auth.username': 'Username',
+    'auth.usernameHint':
+        '3–30 characters: letters, numbers, underscores and periods only',
     'auth.password': 'Password',
     'auth.passwordPlaceholder': 'Password (min. 8)',
     'auth.submitLogin': 'Log in',

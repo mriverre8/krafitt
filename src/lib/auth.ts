@@ -2,8 +2,25 @@ import { getT } from '@/i18n/server';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
+import { username } from 'better-auth/plugins';
 import { headers } from 'next/headers';
 import { prisma } from './db';
+import { usernameCandidate, usernameFromEmail } from './usernames';
+
+/** Gives OAuth users the same mandatory, unique username as email sign-ups. */
+async function usernameForEmail(email: string) {
+    const base = usernameFromEmail(email);
+
+    for (let ordinal = 1; ; ordinal += 1) {
+        const candidate = usernameCandidate(base, ordinal);
+        const existing = await prisma.user.findUnique({
+            where: { username: candidate },
+            select: { id: true },
+        });
+
+        if (!existing) return candidate;
+    }
+}
 
 export const auth = betterAuth({
     database: prismaAdapter(prisma, { provider: 'postgresql' }),
@@ -22,7 +39,20 @@ export const auth = betterAuth({
         },
     },
     user: { deleteUser: { enabled: true } },
-    plugins: [nextCookies()],
+    databaseHooks: {
+        user: {
+            create: {
+                before: async (user) => {
+                    if (typeof user.username === 'string' && user.username)
+                        return;
+                    return {
+                        data: { username: await usernameForEmail(user.email) },
+                    };
+                },
+            },
+        },
+    },
+    plugins: [username({ displayUsername: false }), nextCookies()],
 });
 
 /** The current request's user, or null. */

@@ -127,6 +127,10 @@ export const ca: Dict = {
     'auth.name': 'Nom',
     'auth.email': 'Correu',
     'auth.emailHint': 'Alguna cosa com nom@exemple.com',
+    'auth.emailOrUsername': 'Correu o nom d’usuari',
+    'auth.username': 'Nom d’usuari',
+    'auth.usernameHint':
+        'De 3 a 30 caràcters: només lletres, números, guions baixos i punts',
     'auth.password': 'Contrasenya',
     'auth.passwordPlaceholder': 'Contrasenya (mín. 8)',
     'auth.submitLogin': 'Entrar',
