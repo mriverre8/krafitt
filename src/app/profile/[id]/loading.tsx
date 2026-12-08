@@ -9,11 +9,7 @@ export default function Loading() {
                     <Bar className="size-16 shrink-0 rounded-md! md:size-20" />
                     <div className="min-w-0 flex-1">
                         <Bar className="h-[33.1px] w-2/3 md:h-[44.2px]" />
-                        {/* "Member since" in wide caps: two lines on a phone. */}
-                        <div className="mt-1.5 h-[26.4px] space-y-0.5 md:h-[14.4px]">
-                            <Bar className={`w-40 ${eyebrowLine}`} />
-                            <Bar className={`w-12 md:hidden ${eyebrowLine}`} />
-                        </div>
+                        <Bar className="h-5 w-28" />
                         <Bar className="mt-2 h-5 w-48" />
                     </div>
                 </div>

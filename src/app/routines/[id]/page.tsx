@@ -251,6 +251,7 @@ export default async function RoutinePage({
                             <PersonCard
                                 id={routine.creatorId}
                                 name={routine.creator.name}
+                                username={routine.creator.username}
                                 image={routine.creator.image}
                             />
                             {!complete && (

@@ -234,6 +234,7 @@ export function profileUser(userId: string) {
         where: { id: userId },
         select: {
             name: true,
+            username: true,
             image: true,
             createdAt: true,
             _count: { select: { followers: true, following: true } },
@@ -281,7 +282,9 @@ export async function followList(
     tab: FollowTab,
     page: { skip: number; take: number }
 ) {
-    const person = { select: { id: true, name: true, image: true } };
+    const person = {
+        select: { id: true, name: true, username: true, image: true },
+    };
     const follows = await prisma.follow.findMany({
         where: followSide(userId, tab),
         orderBy: { createdAt: 'desc' },
@@ -483,7 +486,11 @@ export async function routineMembers(routineId: string) {
     const members = await prisma.routineMember.findMany({
         where: { routineId },
         orderBy: { createdAt: 'asc' },
-        select: { user: { select: { id: true, name: true, image: true } } },
+        select: {
+            user: {
+                select: { id: true, name: true, username: true, image: true },
+            },
+        },
     });
     return members.map(({ user }) => user);
 }
@@ -494,7 +501,9 @@ export async function routineInvites(routineId: string) {
         where: { routineId, kind: 'member' },
         orderBy: { createdAt: 'asc' },
         select: {
-            recipient: { select: { id: true, name: true, image: true } },
+            recipient: {
+                select: { id: true, name: true, username: true, image: true },
+            },
         },
     });
     return invites.map(({ recipient }) => recipient);
@@ -526,7 +535,14 @@ export function requestsOf(
                 select: {
                     name: true,
                     kind: true,
-                    creator: { select: { id: true, name: true, image: true } },
+                    creator: {
+                        select: {
+                            id: true,
+                            name: true,
+                            username: true,
+                            image: true,
+                        },
+                    },
                 },
             },
         },
@@ -691,7 +707,7 @@ export async function routineDetail(routineId: string) {
     return prisma.routine.findUnique({
         where: { id: routineId },
         include: {
-            creator: { select: { name: true, image: true } },
+            creator: { select: { name: true, username: true, image: true } },
             // members: the options menu counts them beside the way in.
             _count: { select: { sessions: true, members: true } },
             workouts: {

@@ -63,7 +63,7 @@ const workout = {
     name: 'Leg day',
     kind: 'workout',
     creatorId: 'u1',
-    creator: { name: 'Me', image: null },
+    creator: { name: 'Me', username: 'me', image: null },
     isPublic: false,
     isActive: false,
     cursor: 0,

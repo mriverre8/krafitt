@@ -14,7 +14,7 @@ vi.mock('@/app/actions', () => ({
     declineRequest: vi.fn(),
 }));
 
-const ada = { id: 'ada', name: 'Ada', image: null };
+const ada = { id: 'ada', name: 'Ada', username: 'ada', image: null };
 const request = (
     id: string,
     kind: 'member' | 'send',
@@ -47,10 +47,11 @@ describe('RequestRows', () => {
         expect(
             screen.getByText('Wants to send you Legs and join it as a member')
         ).toBeInTheDocument();
-        expect(screen.getAllByRole('link', { name: 'Ada' })[0]).toHaveAttribute(
+        expect(screen.getAllByRole('link', { name: /Ada/ })[0]).toHaveAttribute(
             'href',
             '/profile/ada'
         );
+        expect(screen.getAllByText('@ada')).toHaveLength(2);
     });
 
     it('leaves the member part out of a plain send', async () => {

@@ -14,7 +14,7 @@ vi.mock('@/app/actions', () => ({
 const search = vi.mocked(findRoutineMember);
 const add = vi.mocked(inviteRoutineMember);
 
-const ada = { id: 'ada', name: 'Ada', image: null };
+const ada = { id: 'ada', name: 'Ada', username: 'ada', image: null };
 
 /** Whatever the next search answers with. */
 const answers = (state: MemberSearchState) =>
@@ -111,6 +111,7 @@ describe('MemberSearch', () => {
         look();
 
         expect(await screen.findByText('Ada')).toBeInTheDocument();
+        expect(screen.getByText('@ada')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
     });
 

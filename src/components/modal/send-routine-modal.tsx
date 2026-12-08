@@ -127,16 +127,21 @@ export function SendRoutineModal({
                 </div>
                 {matched && (
                     <div
-                        className={`${cardClass} mt-2 flex items-center gap-2 px-2! py-1.5!`}
+                        className={`${cardClass} mt-2 flex items-center gap-3 p-2!`}
                     >
                         <Avatar
                             name={found.user.name}
                             src={found.user.image}
-                            className="size-6 text-[0.625rem]"
+                            className="size-8 text-sm"
                         />
-                        <span className="display min-w-0 flex-1 truncate text-lg">
-                            {found.user.name}
-                        </span>
+                        <div className="min-w-0 flex-1">
+                            <span className="display block truncate text-xl">
+                                {found.user.name}
+                            </span>
+                            <span className="text-muted block truncate text-sm font-medium">
+                                @{found.user.username}
+                            </span>
+                        </div>
                     </div>
                 )}
             </form>

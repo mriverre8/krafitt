@@ -10,10 +10,12 @@ import Link from 'next/link';
 export function PersonCard({
     id,
     name,
+    username,
     image,
 }: {
     id: string;
     name: string;
+    username: string;
     image?: string | null;
 }) {
     return (
@@ -26,7 +28,14 @@ export function PersonCard({
                 src={image}
                 className="size-8 text-sm md:size-10 md:text-base"
             />
-            <span className="display truncate text-xl md:text-2xl">{name}</span>
+            <div className="min-w-0">
+                <span className="display block truncate text-xl md:text-2xl">
+                    {name}
+                </span>
+                <span className="text-muted block truncate text-sm font-medium">
+                    @{username}
+                </span>
+            </div>
         </Link>
     );
 }

@@ -4,7 +4,7 @@ import { ShareProfileButton } from '@/components/profile/share-profile-button';
 import { TrainingYear } from '@/components/profile/training-year';
 import { RoutineCard } from '@/components/routine/routine-card';
 import { Pagination } from '@/components/ui/pagination';
-import { getLocale, getT } from '@/i18n/server';
+import { getT } from '@/i18n/server';
 import { currentUser } from '@/lib/auth';
 import { paginate } from '@/lib/pagination';
 import { isRoutineFinished, profileRoutines } from '@/lib/progress';
@@ -33,11 +33,10 @@ export default async function ProfilePage({
     const today = new Date();
     const end = dayKey(today);
     const yearStart = new Date(utc(today.getUTCFullYear(), 0, 1));
-    const [{ id }, { page: askedPage }, t, locale] = await Promise.all([
+    const [{ id }, { page: askedPage }, t] = await Promise.all([
         params,
         searchParams,
         getT(),
-        getLocale(),
     ]);
     const me = id === viewer.id;
     const [user, routines, days, following] = await Promise.all([
@@ -70,11 +69,6 @@ export default async function ProfilePage({
         published.length
     );
 
-    const memberSince = new Intl.DateTimeFormat(locale, {
-        month: 'long',
-        year: 'numeric',
-    }).format(user.createdAt);
-
     return (
         <div className="space-y-6">
             <div className="space-y-4">
@@ -88,8 +82,8 @@ export default async function ProfilePage({
                         <h1 className="display truncate text-4xl md:text-5xl">
                             {user.name}
                         </h1>
-                        <p className="eyebrow text-muted mt-1.5">
-                            {t('profile.memberSince', { date: memberSince })}
+                        <p className="text-muted truncate text-sm font-medium">
+                            @{user.username}
                         </p>
                         <p className="figure text-muted mt-2 flex flex-wrap gap-x-4 text-sm">
                             <Link

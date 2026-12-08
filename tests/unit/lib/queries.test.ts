@@ -48,8 +48,8 @@ vi.mock('@/lib/db', () => ({
     },
 }));
 
-const ada = { id: 'ada', name: 'Ada', image: null };
-const bob = { id: 'bob', name: 'Bob', image: null };
+const ada = { id: 'ada', name: 'Ada', username: 'ada', image: null };
+const bob = { id: 'bob', name: 'Bob', username: 'bob', image: null };
 
 /** Ada's routine: one day, one exercise of two working sets. */
 const routine = {
