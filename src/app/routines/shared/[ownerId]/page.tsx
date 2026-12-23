@@ -46,7 +46,7 @@ export default async function OwnerSharedRoutinesPage({
     return (
         <div className="space-y-6">
             <header>
-                <BackButton fallback="/routines/shared" />
+                <BackButton fallback="/routines?tab=shared" />
                 <h1 className="mt-5 flex min-w-0 items-center gap-3">
                     <Avatar
                         name={owner.name}

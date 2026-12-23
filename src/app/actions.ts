@@ -1460,9 +1460,8 @@ export async function removeRoutineMember(routineId: string, userId: string) {
     revalidatePath(`/routines/${routineId}/people`);
     revalidatePath(`/routines/${routineId}`);
     revalidatePath('/routines');
-    revalidatePath('/routines/shared');
 
-    if (leaving) redirect('/routines/shared');
+    if (leaving) redirect('/routines?tab=shared');
 }
 
 // ---------- requests ----------
@@ -1500,7 +1499,6 @@ export async function acceptRequest(requestId: string) {
         revalidatePath(`/routines/${routineId}/people`);
         // The share badge shows on a private routine once somebody is in it.
         revalidatePath(`/routines/${routineId}`);
-        revalidatePath('/routines/shared');
     } else {
         const routine = await routineDetail(routineId);
         if (!routine) return { error: t('error.routineNotFound') };

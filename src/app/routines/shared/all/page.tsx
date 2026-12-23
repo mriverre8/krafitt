@@ -31,7 +31,7 @@ export default async function AllSharedRoutinesPage({
     return (
         <div className="space-y-6">
             <header>
-                <BackButton fallback="/routines/shared" />
+                <BackButton fallback="/routines?tab=shared" />
                 <h1 className="display text-6xl">
                     {t('routines.sharedTitle')}
                 </h1>
