@@ -35,7 +35,31 @@ const PLAN_COLUMNS = 4;
 /** In points: Excel's own 15 leaves no room to write a weight in by hand. */
 const ROW_HEIGHT = 24;
 
+/** A drop or rest-pause row: shorter, but still room to write in. */
+const SUB_ROW_HEIGHT = 18;
+
 const line: Partial<ExcelJS.Borders> = { bottom: { style: 'thin' } };
+
+/** Between the sets of an exercise: fainter than the line that closes it. */
+const faint: Partial<ExcelJS.Border> = {
+    style: 'thin',
+    color: { argb: 'FFBFBFBF' },
+};
+const setLine: Partial<ExcelJS.Borders> = { bottom: faint };
+
+/** What makes a drop or rest-pause read as more of the set above it. */
+const subFont: Partial<ExcelJS.Font> = {
+    name: 'Calibri',
+    size: 11,
+    color: { argb: 'FF595959' },
+};
+const subFill: ExcelJS.Fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FFF2F2F2' },
+};
+/** The fill hides the sheet's own grid: this puts its columns back. */
+const subColumns: Partial<ExcelJS.Borders> = { left: faint, right: faint };
 
 const ABBREVIATIONS: Record<Technique, string> = {
     warmup: 'WUP.',
@@ -148,6 +172,7 @@ export async function routineWorkbook(
             header.getCell(c).font = { bold: true };
         underline(header, width);
 
+        const subRows = new Set<number>();
         for (const exercise of workout.exercises) {
             sheet.addRow([]);
             // A row per set, drops and rest-pauses included; only the
@@ -168,7 +193,20 @@ export async function routineWorkbook(
                     }),
                 ]);
                 if (i === 0) row.getCell(1).font = { bold: true };
-                if (i === exercise.sets.length - 1) underline(row, width);
+                if (setKind(set) !== 'normal') {
+                    subRows.add(row.number);
+                    for (let c = 1; c <= width; c += 1) {
+                        row.getCell(c).font = subFont;
+                        row.getCell(c).fill = subFill;
+                        row.getCell(c).border = subColumns;
+                    }
+                }
+                // No line between a set and its drops or rest-pauses: they
+                // are one block.
+                const next = exercise.sets[i + 1];
+                if (!next) underline(row, width);
+                else if (setKind(next) === 'normal')
+                    underline(row, width, setLine);
             });
         }
 
@@ -176,7 +214,7 @@ export async function routineWorkbook(
         // the day's name are only a margin, and keep Excel's height.
         sheet.eachRow({ includeEmpty: true }, (row, number) => {
             if (number < 3) return;
-            row.height = ROW_HEIGHT;
+            row.height = subRows.has(number) ? SUB_ROW_HEIGHT : ROW_HEIGHT;
             for (let c = 1; c <= width; c += 1)
                 row.getCell(c).alignment = {
                     vertical: 'middle',
@@ -212,13 +250,16 @@ function repRange(set: RepSpec, t: Translate): string {
     }
 }
 
-/** A working set's own technique; a drop or rest-pause by its short name. */
+/** A working set's own technique; a drop or rest-pause by its short name,
+    behind an arrow: it hangs off the set above. */
 function technique(set: PlannedSet): string {
     switch (setKind(set)) {
         case 'drop':
-            return set.value == null ? 'D.S.' : `D.S. (${set.value}%)`;
+            return set.value == null ? '↳ D.S.' : `↳ D.S. (${set.value}%)`;
         case 'rest':
-            return set.value == null ? 'R.P.' : `R.P. (${clock(set.value)})`;
+            return set.value == null
+                ? '↳ R.P.'
+                : `↳ R.P. (${clock(set.value)})`;
         default: {
             const written = set.technique?.trim() ?? '';
             return SHORT.get(written.toLowerCase()) ?? written;
@@ -271,6 +312,9 @@ export function xlsxResponse(bytes: Uint8Array<ArrayBuffer>, name: string) {
     });
 }
 
-function underline(row: ExcelJS.Row, width: number) {
-    for (let c = 1; c <= width; c += 1) row.getCell(c).border = line;
+function underline(row: ExcelJS.Row, width: number, border = line) {
+    for (let c = 1; c <= width; c += 1) {
+        const cell = row.getCell(c);
+        cell.border = { ...cell.border, ...border };
+    }
 }
