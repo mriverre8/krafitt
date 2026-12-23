@@ -4,6 +4,7 @@ import type { Translate } from '@/i18n/config';
 import { getT } from '@/i18n/server';
 import {
     requireEditableRoutine,
+    requireOwner,
     requireRoutine,
     requireUnstartedRoutine,
     routineIdOfWorkout,
@@ -821,37 +822,64 @@ export async function logSet(
 
     const invalid = setValueError(t, weight, reps);
     if (invalid) return { error: invalid };
+    if (!Number.isInteger(week)) return { error: t('error.alreadyFinished') };
 
-    const routineId = await routineIdOfWorkout(workoutId);
-    const routine = await requireRoutine(routineId, user.id);
+    // All it takes to judge the set, in one read: this runs between sets, with
+    // the user waiting on it.
+    const day = await prisma.workout.findUnique({
+        where: { id: workoutId },
+        include: {
+            exercises: planExercises,
+            routine: {
+                include: {
+                    workouts: {
+                        orderBy: { order: 'asc' },
+                        select: { id: true },
+                    },
+                },
+            },
+            sessions: {
+                where: { userId: user.id, week },
+                include: { logs: true },
+            },
+        },
+    });
+    if (!day) throw new Error(t('error.workoutNotFound'));
+    const { exercises } = day;
+    const routine = await requireOwner(day.routine, user.id);
     // Only the day on the home screen takes sets: a screen left open after it
     // was finished or moved on from must not write into a day behind it, nor
     // open one ahead.
-    if (!(await isOnScreen(routine, workoutId, week)))
+    const days = routine.workouts.map((w) => w.id);
+    if (!isOnScreen(routine, days, workoutId, week))
         return { error: t('error.alreadyFinished') };
 
     // A routine's day is usually opened by starting it (`startDay`); a workout's
     // time, by its first set. Opened here too either way: the session may be
     // gone by now — called off from another screen — or predate starting.
-    const session = await prisma.workoutSession.upsert({
-        where: { userId_workoutId_week: { userId: user.id, workoutId, week } },
-        create: { userId: user.id, routineId, workoutId, week },
-        update: {},
-        include: {
-            logs: true,
-            workout: { include: { exercises: planExercises } },
-        },
-    });
-    const logs = toLogs(session.logs, session.workout.exercises);
-    const complete = isSessionComplete(session.workout.exercises, logs);
+    const session =
+        day.sessions[0] ??
+        (await prisma.workoutSession.upsert({
+            where: {
+                userId_workoutId_week: { userId: user.id, workoutId, week },
+            },
+            create: {
+                userId: user.id,
+                routineId: routine.id,
+                workoutId,
+                week,
+            },
+            update: {},
+            include: { logs: true },
+        }));
+    const logs = toLogs(session.logs, exercises);
+    const complete = isSessionComplete(exercises, logs);
     // A day done in full stays open to a fix until it leaves the screen. One
     // closed with its blanks is taken up again first (`startDay`).
     if (session.completedAt && !complete)
         return { error: t('error.alreadyFinished') };
 
-    const exercise = session.workout.exercises.find(
-        (item) => item.id === exerciseId
-    );
+    const exercise = exercises.find((item) => item.id === exerciseId);
     // Shown on the day, never logged: the client never offers it either.
     if (!exercise || exercise.preview)
         return { error: t('error.wrongExercise') };
@@ -864,7 +892,7 @@ export async function logSet(
         return { error: t('error.setLocked') };
 
     // Sequential order is enforced here, not only by disabling inputs on the client.
-    if (!isSetEnabled(session.workout.exercises, logs, exerciseId, setIndex)) {
+    if (!isSetEnabled(exercises, logs, exerciseId, setIndex)) {
         return { error: t('error.fillPrevious') };
     }
 
@@ -893,10 +921,7 @@ export async function logSet(
 
     // Closed by its last set, a fix after keeps when it was done. Nothing is
     // revalidated: the day stays on screen until the home screen is read again.
-    if (
-        !session.completedAt &&
-        isSessionComplete(session.workout.exercises, logs)
-    ) {
+    if (!session.completedAt && isSessionComplete(exercises, logs)) {
         await prisma.workoutSession.update({
             where: { id: session.id },
             // `leftAt` stays: a day taken up again is not one sitting.
@@ -1024,24 +1049,24 @@ export async function logPastSet(
 /**
  * Whether the day is the one the home screen trains. A workout's is the time
  * after the cursor while it is active; a routine's, the day of the cursor's
- * week shown there — picked, or the cursor's own.
+ * week shown there — picked, or the cursor's own. `days` in the order the
+ * cursor walks them.
  */
-async function isOnScreen(
+function isOnScreen(
     routine: {
-        id: string;
         kind: string;
         isActive: boolean;
         cursor: number;
         durationWeeks: number | null;
         pickedWorkoutId: string | null;
     },
+    days: string[],
     workoutId: string,
     week: number
 ) {
     if (!routine.isActive) return false;
     if (toKind(routine.kind) === 'workout') return week === routine.cursor + 1;
 
-    const days = await dayIds(routine.id);
     const position = positionFromCursor(
         routine.cursor,
         days.length,

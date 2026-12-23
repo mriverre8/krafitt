@@ -80,7 +80,10 @@ vi.mock('@/lib/db', () => ({
         $transaction: (...args: unknown[]) => transaction(...args),
     },
 }));
-vi.mock('@/lib/access', () => ({
+vi.mock('@/lib/access', async (importOriginal) => ({
+    // The real check on a routine already read: `logSet` goes through it.
+    requireOwner: (await importOriginal<typeof import('@/lib/access')>())
+        .requireOwner,
     requireRoutine: (...args: unknown[]) => requireRoutine(...args),
     requireEditableRoutine: (...args: unknown[]) => requireRoutine(...args),
     requireUnstartedRoutine: (...args: unknown[]) => requireUnstarted(...args),
@@ -732,6 +735,29 @@ describe('logPastSet', () => {
 });
 
 describe('logSet', () => {
+    /** What `logSet` reads: the day's plan, its routine and its session. */
+    const dayRead = (routine: object, sessions: object[] = []) =>
+        findWorkout.mockResolvedValue({
+            exercises: [
+                { id: 'e1', sets: [{ kind: 'normal', repMode: 'range' }] },
+            ],
+            routine: {
+                id: 'r2',
+                creatorId: 'ada',
+                workouts: ['d0', 'd1', 'd2', 'd3', 'd4'].map((id) => ({ id })),
+                ...routine,
+            },
+            sessions,
+        });
+    /** The cursor on week 2's first day: d0 is the one on screen. */
+    const routine = {
+        kind: 'routine',
+        isActive: true,
+        cursor: 5,
+        durationWeeks: 4,
+        pickedWorkoutId: null,
+    };
+
     // A screen left open after the workout was finished or called off: the
     // closed time stays as it was, and the next one is not opened early.
     it.each([
@@ -742,7 +768,7 @@ describe('logSet', () => {
             4,
         ],
     ])('refuses a workout %s', async (_, state, week) => {
-        requireRoutine.mockResolvedValue({ kind: 'workout', ...state });
+        dayRead({ kind: 'workout', ...state });
         await expect(logSet('d1', week, 'e1', 's1', 60, 8)).resolves.toEqual({
             error: 'This workout is already finished',
         });
@@ -755,14 +781,49 @@ describe('logSet', () => {
         ['another day of the week', 'd3', 2],
         ['the day of another week', 'd0', 1],
     ])('refuses %s than the one on screen', async (_, workoutId, week) => {
-        week2();
+        dayRead(routine);
         await expect(
             logSet(workoutId, week, 'e1', '1', 60, 8)
         ).resolves.toEqual({ error: 'This workout is already finished' });
         expect(upsertSession).not.toHaveBeenCalled();
     });
 
-    /** `week2`'s d0, on screen, with its one set in or not. */
+    // Logging is the owner's alone, whoever else may read the routine.
+    it('writes nothing to a routine that is not the user’s', async () => {
+        dayRead({ ...routine, creatorId: 'bob' });
+        await expect(logSet('d0', 2, 'e1', '1', 60, 8)).rejects.toThrow(
+            'You do not have access to this routine'
+        );
+        expect(upsertSession).not.toHaveBeenCalled();
+        expect(upsertLog).not.toHaveBeenCalled();
+    });
+
+    // A workout's time is opened by its first set.
+    it('opens the session when there is none yet', async () => {
+        dayRead(routine);
+        upsertSession.mockResolvedValue({
+            id: 's1',
+            completedAt: null,
+            leftAt: null,
+            logs: [],
+        });
+        await expect(
+            logSet('d0', 2, 'e1', '1', 60, 8)
+        ).resolves.toBeUndefined();
+        expect(upsertSession).toHaveBeenCalledWith(
+            expect.objectContaining({
+                create: {
+                    userId: 'ada',
+                    routineId: 'r2',
+                    workoutId: 'd0',
+                    week: 2,
+                },
+            })
+        );
+        expect(upsertLog).toHaveBeenCalled();
+    });
+
+    /** `routine`'s d0, on screen and started, with its one set in or not. */
     const onScreen = (
         state: {
             completedAt?: Date | null;
@@ -770,7 +831,6 @@ describe('logSet', () => {
             loggedAt?: Date;
         } = {}
     ) => {
-        week2();
         const logs = state.loggedAt
             ? [
                   {
@@ -779,17 +839,14 @@ describe('logSet', () => {
                   },
               ]
             : [];
-        upsertSession.mockResolvedValue({
-            id: 's1',
-            completedAt: state.completedAt ?? null,
-            leftAt: state.leftAt ?? null,
-            logs,
-            workout: {
-                exercises: [
-                    { id: 'e1', sets: [{ kind: 'normal', repMode: 'range' }] },
-                ],
+        dayRead(routine, [
+            {
+                id: 's1',
+                completedAt: state.completedAt ?? null,
+                leftAt: state.leftAt ?? null,
+                logs,
             },
-        });
+        ]);
     };
 
     it('closes the day with its last set', async () => {
@@ -797,6 +854,7 @@ describe('logSet', () => {
         await expect(
             logSet('d0', 2, 'e1', '1', 60, 8)
         ).resolves.toBeUndefined();
+        expect(upsertSession).not.toHaveBeenCalled();
         expect(upsertLog).toHaveBeenCalled();
         expect(updateSession).toHaveBeenCalledWith({
             where: { id: 's1' },

@@ -1,6 +1,8 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  // An `include` is one query with joins, not one round trip per level.
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {
