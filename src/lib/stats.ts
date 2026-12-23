@@ -169,6 +169,15 @@ export function exerciseStats(
 
 export type SessionTiming = { startedAt: Date; completedAt: Date | null };
 
+/** A stalled exercise, by where it sits: its day's place in the routine and its
+    own in the day. */
+export type StalledExercise = {
+    day: number;
+    exercise: number;
+    /** Weeks in a row without improving. */
+    count: number;
+};
+
 export type RoutineStats = {
     /** Days finished in full. */
     done: number;
@@ -180,7 +189,7 @@ export type RoutineStats = {
     /** Sets those days asked for. */
     setsDue: number;
     /** Exercises in the plan stalled for `STALL_WEEKS` or more. */
-    stalled: number;
+    stalled: StalledExercise[];
     volume: number;
     records: number;
     /** Every logged set, by how it felt. */
@@ -204,14 +213,19 @@ export function routineStats(
     >;
     let volume = 0;
     let records = 0;
-    let stalled = 0;
+    const stalled: StalledExercise[] = [];
 
-    for (const day of days) {
-        for (const exercise of day.exercises) {
+    for (const [dayIndex, day] of days.entries()) {
+        for (const [index, exercise] of day.exercises.entries()) {
             const stats = exerciseStats(exercise, day.weeks);
             volume += stats.volume.reduce((sum, w) => sum + w.kg, 0);
             records += stats.records;
-            if (stats.stalled >= STALL_WEEKS) stalled++;
+            if (stats.stalled >= STALL_WEEKS)
+                stalled.push({
+                    day: dayIndex,
+                    exercise: index,
+                    count: stats.stalled,
+                });
         }
         for (const logs of Object.values(day.weeks))
             for (const sets of Object.values(logs))

@@ -32,6 +32,7 @@ export function DayPanel({
     id,
     labelledBy,
     hidden,
+    initialExercise = 0,
     period = 'week',
     canLog = false,
 }: {
@@ -40,12 +41,14 @@ export function DayPanel({
     id: string;
     labelledBy: string;
     hidden: boolean;
+    /** The exercise to open on, counted from 0. */
+    initialExercise?: number;
     period?: Period;
     /** Whoever trains the routine may fill in the sets left blank. */
     canLog?: boolean;
 }) {
     const t = useT();
-    const [selected, setSelected] = useState(0);
+    const [selected, setSelected] = useState(initialExercise);
     const position = Math.min(selected, Math.max(day.exercises.length - 1, 0));
     const exercise = day.exercises[position];
 

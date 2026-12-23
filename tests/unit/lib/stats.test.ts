@@ -179,7 +179,7 @@ describe('routineStats', () => {
             due: 5,
             setsDone: 4,
             setsDue: 10,
-            stalled: 0,
+            stalled: [],
             volume: 1525,
             records: 1,
             efforts: { fail: 0, hard: 1, normal: 3, easy: 0 },
@@ -206,7 +206,7 @@ describe('routineStats', () => {
     });
 
     // Squat has not moved in three weeks; bench beat week 1 in week 2.
-    it('counts the exercises stalled across every day', () => {
+    it('lists the exercises stalled across every day, by where they sit', () => {
         const squat = { ...bench, id: 'e2' };
         const same = { e2: { 0: { weight: 140, reps: 5 } } };
         const stats = routineStats(
@@ -220,6 +220,6 @@ describe('routineStats', () => {
             [],
             0
         );
-        expect(stats.stalled).toBe(1);
+        expect(stats.stalled).toEqual([{ day: 1, exercise: 0, count: 3 }]);
     });
 });

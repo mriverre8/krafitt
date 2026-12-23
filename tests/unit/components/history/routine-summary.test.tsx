@@ -8,7 +8,7 @@ const stats: RoutineStats = {
     due: 4,
     setsDone: 30,
     setsDue: 40,
-    stalled: 3,
+    stalled: [0, 1, 2].map((exercise) => ({ day: 0, exercise, count: 3 })),
     volume: 12340,
     records: 2,
     efforts: { fail: 1, hard: 1, normal: 2, easy: 0 },

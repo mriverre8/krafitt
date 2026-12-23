@@ -1,6 +1,5 @@
 import { BackButton } from '@/components/ui/back-button';
-import { RoutineHistory } from '@/components/history/routine-history';
-import { RoutineSummary } from '@/components/history/routine-summary';
+import { RoutineProgress } from '@/components/history/routine-progress';
 import { ExportButton } from '@/components/routine/export-button';
 import { getT } from '@/i18n/server';
 import { currentUser } from '@/lib/auth';
@@ -61,40 +60,33 @@ export default async function RoutineProgressPage({
                     {t('routine.noWorkouts')}
                 </p>
             ) : (
-                <>
-                    <RoutineSummary
-                        stats={routineStats(days, timings, routine.cursor)}
-                        week={
-                            workout
-                                ? routine.cursor
-                                : routine.durationWeeks
-                                  ? Math.min(week, routine.durationWeeks)
-                                  : week
-                        }
-                        weeks={routine.durationWeeks}
-                        period={workout ? 'run' : 'week'}
-                    />
+                <RoutineProgress
+                    stats={routineStats(days, timings, routine.cursor)}
+                    week={
+                        workout
+                            ? routine.cursor
+                            : routine.durationWeeks
+                              ? Math.min(week, routine.durationWeeks)
+                              : week
+                    }
+                    days={days}
+                    durationWeeks={routine.durationWeeks}
+                    cursor={routine.cursor}
+                    picked={routine.workouts.findIndex(
+                        (w) => w.id === routine.pickedWorkoutId
+                    )}
+                    initialDay={initialDay}
+                    weeks={workout ? workoutRuns(routine.cursor) : undefined}
+                    period={workout ? 'run' : 'week'}
+                    canLog={routine.creatorId === user.id}
+                >
                     {!workout && (
                         <ExportButton
                             href={`/progress/${routine.id}/export`}
                             className={secondaryActionClass}
                         />
                     )}
-                    <RoutineHistory
-                        days={days}
-                        durationWeeks={routine.durationWeeks}
-                        cursor={routine.cursor}
-                        picked={routine.workouts.findIndex(
-                            (w) => w.id === routine.pickedWorkoutId
-                        )}
-                        initialDay={initialDay}
-                        weeks={
-                            workout ? workoutRuns(routine.cursor) : undefined
-                        }
-                        period={workout ? 'run' : 'week'}
-                        canLog={routine.creatorId === user.id}
-                    />
-                </>
+                </RoutineProgress>
             )}
         </div>
     );

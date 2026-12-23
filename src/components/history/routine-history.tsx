@@ -21,6 +21,7 @@ export function RoutineHistory({
     cursor,
     picked = -1,
     initialDay = 0,
+    initialExercise,
     weeks,
     period,
     canLog = false,
@@ -33,6 +34,8 @@ export function RoutineHistory({
     picked?: number;
     /** The day tab to open on, counted from 0. Past the last day means the last. */
     initialDay?: number;
+    /** The exercise that day opens on, counted from 0. */
+    initialExercise?: number;
     /** The rows to draw. Left out, they are a routine's: worked out from its
         duration and how far in it is. */
     weeks?: number[];
@@ -103,6 +106,9 @@ export function RoutineHistory({
                     id={`${baseId}-panel-${position}`}
                     labelledBy={`${baseId}-tab-${position}`}
                     hidden={position !== index}
+                    initialExercise={
+                        position === initialDay ? initialExercise : undefined
+                    }
                     period={period}
                     canLog={canLog}
                 />
