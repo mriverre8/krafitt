@@ -822,7 +822,9 @@ export async function logSet(
 
     const invalid = setValueError(t, weight, reps);
     if (invalid) return { error: invalid };
-    if (!Number.isInteger(week)) return { error: t('error.alreadyFinished') };
+    // It goes into the query below, which throws on what the column cannot hold.
+    if (!Number.isInteger(week) || week < 1 || week > 2 ** 31 - 1)
+        return { error: t('error.alreadyFinished') };
 
     // All it takes to judge the set, in one read: this runs between sets, with
     // the user waiting on it.

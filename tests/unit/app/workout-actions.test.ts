@@ -788,6 +788,41 @@ describe('logSet', () => {
         expect(upsertSession).not.toHaveBeenCalled();
     });
 
+    // The session is taken as it comes: read without the user or the week, a set
+    // would land on someone else's or on a week already trained. The days in any
+    // other order would put another one on screen.
+    it('reads the session of the user and week, and the days in order', async () => {
+        dayRead(routine);
+        await logSet('d0', 1, 'e1', '1', 60, 8);
+        expect(findWorkout).toHaveBeenCalledWith({
+            where: { id: 'd0' },
+            include: expect.objectContaining({
+                routine: {
+                    include: {
+                        workouts: expect.objectContaining({
+                            orderBy: { order: 'asc' },
+                        }),
+                    },
+                },
+                sessions: expect.objectContaining({
+                    where: { userId: 'ada', week: 1 },
+                }),
+            }),
+        });
+    });
+
+    // The week comes from the client and goes into the query, which throws on
+    // one the column cannot hold.
+    it.each([NaN, undefined, 1.5, 0, 2 ** 31])(
+        'refuses a week of %s without reading anything',
+        async (week) => {
+            await expect(
+                logSet('d0', week as number, 'e1', '1', 60, 8)
+            ).resolves.toEqual({ error: 'This workout is already finished' });
+            expect(findWorkout).not.toHaveBeenCalled();
+        }
+    );
+
     // Logging is the owner's alone, whoever else may read the routine.
     it('writes nothing to a routine that is not the user’s', async () => {
         dayRead({ ...routine, creatorId: 'bob' });
