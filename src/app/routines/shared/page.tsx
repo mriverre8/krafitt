@@ -1,44 +1,6 @@
-import { SharedOwnerBlocks } from '@/components/routine/routine-lists';
-import { BackButton } from '@/components/ui/back-button';
-import { getT } from '@/i18n/server';
-import { currentUser } from '@/lib/auth';
-import { PREVIEW_SIZE } from '@/lib/pagination';
-import { countSharingOwners, sharingOwners } from '@/lib/queries';
-import { ghostClass } from '@/lib/ui';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-export default async function SharedRoutinesPage() {
-    const user = await currentUser();
-    if (!user) redirect('/');
-
-    const [total, owners, t] = await Promise.all([
-        countSharingOwners(user.id),
-        sharingOwners(user.id, { skip: 0, take: PREVIEW_SIZE }),
-        getT(),
-    ]);
-
-    return (
-        <div className="space-y-6">
-            <header>
-                <BackButton
-                    fallback="/routines"
-                    skipHistory
-                />
-                <h1 className="display text-6xl">
-                    {t('routines.sharedTitle')}
-                </h1>
-            </header>
-
-            <SharedOwnerBlocks owners={owners} />
-            {total > PREVIEW_SIZE && (
-                <Link
-                    href="/routines/shared/all"
-                    className={`${ghostClass} block text-center`}
-                >
-                    {t('routines.viewMore')}
-                </Link>
-            )}
-        </div>
-    );
+/** Shared routines are a tab of the index now; old links still land on it. */
+export default function SharedRoutinesPage() {
+    redirect('/routines?tab=shared');
 }

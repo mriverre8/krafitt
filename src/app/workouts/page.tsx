@@ -31,7 +31,6 @@ export default async function WorkoutsPage() {
                     <RequestsTab
                         count={requests}
                         section="/workouts"
-                        t={t}
                     />
                 </nav>
             )}
