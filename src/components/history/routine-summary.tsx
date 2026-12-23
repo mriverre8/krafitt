@@ -6,6 +6,7 @@ import { PERIOD_WORDS, type Period } from '@/lib/period';
 import { EFFORTS } from '@/lib/progress';
 import { STALL_WEEKS, type RoutineStats } from '@/lib/stats';
 import { labelClass } from '@/lib/ui';
+import { ChevronRight } from 'lucide-react';
 
 /** The routine at a glance, above the day it is reading: how much of it was
     turned up for, how much was lifted, and how it felt. */
@@ -14,6 +15,7 @@ export function RoutineSummary({
     week,
     weeks,
     period = 'week',
+    onStalled,
 }: {
     stats: RoutineStats;
     /** The week being trained — or, counting runs, how many times it was done. */
@@ -21,6 +23,8 @@ export function RoutineSummary({
     /** How many there are; null for an open-ended routine. */
     weeks: number | null;
     period?: Period;
+    /** Given, the stalled row is a button while there is any to show. */
+    onStalled?: () => void;
 }) {
     const t = useT();
     const words = PERIOD_WORDS[period];
@@ -30,7 +34,12 @@ export function RoutineSummary({
 
     const sets = EFFORTS.reduce((sum, e) => sum + stats.efforts[e], 0);
 
-    const tiles = [
+    const tiles: {
+        label: string;
+        value: string;
+        detail: string;
+        onPress?: () => void;
+    }[] = [
         {
             label: t('progress.stats.adherence'),
             value: stats.setsDue
@@ -73,10 +82,11 @@ export function RoutineSummary({
         },
         {
             label: t('progress.stats.stalledCount'),
-            value: number.format(stats.stalled),
+            value: number.format(stats.stalled.length),
             detail: t(words.stalledCount, {
                 n: STALL_WEEKS,
             }),
+            onPress: stats.stalled.length > 0 ? onStalled : undefined,
         },
     ];
 
@@ -100,10 +110,32 @@ export function RoutineSummary({
                     {tiles.map((tile) => (
                         <div
                             key={tile.label}
-                            className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 px-4 py-3"
+                            className={`grid grid-cols-[1fr_auto] items-baseline gap-x-4 px-4 py-3 ${
+                                tile.onPress
+                                    ? 'hover:bg-surface2 relative transition-colors'
+                                    : ''
+                            }`}
                         >
                             <dt className="text-ink text-sm font-semibold">
-                                {tile.label}
+                                {tile.onPress ? (
+                                    // The button is the label, but its hit
+                                    // area is the whole row.
+                                    <button
+                                        type="button"
+                                        aria-haspopup="dialog"
+                                        onClick={tile.onPress}
+                                        className="inline-flex items-center gap-1 before:absolute before:inset-0"
+                                    >
+                                        {tile.label}
+                                        <ChevronRight
+                                            size={14}
+                                            aria-hidden
+                                            className="text-muted"
+                                        />
+                                    </button>
+                                ) : (
+                                    tile.label
+                                )}
                             </dt>
                             <dd className="figure text-ink row-span-2 self-center text-2xl leading-none">
                                 {tile.value}

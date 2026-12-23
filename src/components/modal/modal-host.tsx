@@ -27,6 +27,9 @@ const modals = {
     settings: dynamic(() =>
         import('./settings-modal').then((m) => m.SettingsModal)
     ),
+    stalled: dynamic(() =>
+        import('./stalled-modal').then((m) => m.StalledModal)
+    ),
 };
 
 export function ModalHost() {

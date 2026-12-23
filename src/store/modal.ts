@@ -8,6 +8,7 @@ import type { RenameRoutineModalProps } from '@/components/modal/rename-routine-
 import type { ReorderDaysModalProps } from '@/components/modal/reorder-days-modal';
 import type { SendRoutineModalProps } from '@/components/modal/send-routine-modal';
 import type { SettingsModalProps } from '@/components/modal/settings-modal';
+import type { StalledModalProps } from '@/components/modal/stalled-modal';
 import { create } from 'zustand';
 
 /**
@@ -29,6 +30,7 @@ type ModalProps = {
     reorderDays: Omit<ReorderDaysModalProps, 'onClose'>;
     send: Omit<SendRoutineModalProps, 'onClose'>;
     settings: Omit<SettingsModalProps, 'onClose'>;
+    stalled: Omit<StalledModalProps, 'onClose'>;
 };
 
 type ModalKind = keyof ModalProps;
