@@ -97,11 +97,24 @@ describe('routineWorkbook', () => {
         // their own, but only the four working sets are counted.
         expect(cells(sheet, 7)).toEqual([]);
         expect(cells(sheet, 8)).toEqual(['CURL', 4, '7-10', 'S.S.']);
-        expect(cells(sheet, 9).slice(2, 4)).toEqual(['7-10', 'D.S. (20%)']);
+        expect(cells(sheet, 9).slice(2, 4)).toEqual(['7-10', '↳ D.S. (20%)']);
         expect(sheet.getCell('C10').value).toBe('AMRAP');
         expect(sheet.getCell('C11').value).toBe("1' 30''");
         expect(sheet.getCell('C12').value).toBe('12');
-        expect(cells(sheet, 13).slice(2, 4)).toEqual(['3', "R.P. (20'')"]);
+        expect(cells(sheet, 13).slice(2, 4)).toEqual(['3', "↳ R.P. (20'')"]);
+        // The drop reads as part of its set: shaded across the weeks, shorter,
+        // and with the line under the group rather than inside it.
+        expect(sheet.getCell('G9').fill).toMatchObject({ pattern: 'solid' });
+        expect(sheet.getCell('G8').fill).toMatchObject({ pattern: 'none' });
+        expect([9, 13].map((r) => sheet.getRow(r).height)).toEqual([18, 18]);
+        expect(sheet.getCell('D8').border?.bottom).toBeUndefined();
+        expect(sheet.getCell('D9').border.bottom?.color?.argb).toBe('FFBFBFBF');
+        expect(sheet.getCell('D12').border?.bottom).toBeUndefined();
+        // The fill hides the grid, so its columns are drawn, and survive the
+        // line that closes the group.
+        expect(sheet.getCell('D9').border.left?.style).toBe('thin');
+        expect(sheet.getCell('G13').border.right?.style).toBe('thin');
+        expect(sheet.getCell('D9').font.size).toBe(11);
         expect(sheet.getCell('G13').border.bottom?.style).toBe('thin');
         expect(cells(sheet, 14)).toEqual([]);
         // Taller rows to write in by hand, the gaps between exercises
