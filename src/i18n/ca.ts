@@ -233,6 +233,7 @@ export const ca: Dict = {
     'progress.fieldEffort': 'Esforç',
     'progress.upcoming': 'Encara sense entrenar',
     'progress.tableCaption': '{exercise}: cada sèrie, setmana a setmana',
+    'progress.dayDuration': 'Durada mitjana: {n} min',
     'progress.stats.title': 'Resum',
     'progress.stats.adherence': 'Constància',
     'progress.stats.adherenceDetail':
@@ -254,7 +255,6 @@ export const ca: Dict = {
     'progress.stats.best': 'Millor sèrie',
     'progress.stats.e1rm': '1RM estimat',
     'progress.stats.sinceFirst': '{change} des de la primera setmana',
-    'progress.stats.volumeChange': 'Volum respecte a la setmana anterior',
     'progress.stats.stalled': 'Estancat · {n} setmanes',
     'progress.stats.stalledHint':
         'Cap sèrie supera l’anterior des de fa temps: toca canviar alguna cosa',
@@ -270,7 +270,6 @@ export const ca: Dict = {
     'progress.stats.runRecordsDetail':
         'Sessions que van superar la teva millor marca o les teves repeticions',
     'progress.stats.runSinceFirst': '{change} des de la primera sessió',
-    'progress.stats.runVolumeChange': 'Volum respecte a la sessió anterior',
     'progress.stats.runStalled': 'Estancat · {n} sessions',
 
     'profile.followers': '{count} {count|seguidor|seguidors}',

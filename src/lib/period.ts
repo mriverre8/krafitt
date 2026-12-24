@@ -16,7 +16,6 @@ export const PERIOD_WORDS = {
         stalledCount: 'progress.stats.stalledCountDetail',
         records: 'progress.stats.recordsDetail',
         sinceFirst: 'progress.stats.sinceFirst',
-        volumeChange: 'progress.stats.volumeChange',
         stalled: 'progress.stats.stalled',
     },
     run: {
@@ -27,7 +26,6 @@ export const PERIOD_WORDS = {
         stalledCount: 'progress.stats.runStalledCountDetail',
         records: 'progress.stats.runRecordsDetail',
         sinceFirst: 'progress.stats.runSinceFirst',
-        volumeChange: 'progress.stats.runVolumeChange',
         stalled: 'progress.stats.runStalled',
     },
 } as const satisfies Record<Period, Record<string, TKey>>;

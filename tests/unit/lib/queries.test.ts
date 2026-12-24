@@ -232,7 +232,7 @@ describe('routineHistory', () => {
         const history = await routineHistory('r1');
         expect(history?.startedOn).toEqual({ w1: { 1: at(0) } });
         expect(history?.timings).toEqual([
-            { startedAt: at(0), completedAt: at(45) },
+            { workoutId: 'w1', startedAt: at(0), completedAt: at(45) },
         ]);
         // Its sets are still the week's.
         expect(history?.byDay.w1[2].e1).toEqual({
@@ -268,7 +268,7 @@ describe('routineHistory', () => {
         ]);
         const history = await routineHistory('r1');
         expect(history?.timings).toEqual([
-            { startedAt: at(0), completedAt: at(40) },
+            { workoutId: 'w1', startedAt: at(0), completedAt: at(40) },
         ]);
     });
 

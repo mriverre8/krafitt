@@ -50,6 +50,19 @@ describe('DayPanel', () => {
         ).toBeInTheDocument();
     });
 
+    it('says how long the day takes on average, once there is one to time', () => {
+        const { rerender } = render(<DayPanel {...base} />);
+        expect(screen.queryByText(/Average duration/)).not.toBeInTheDocument();
+
+        rerender(
+            <DayPanel
+                {...base}
+                day={{ ...day, minutes: 52 }}
+            />
+        );
+        expect(screen.getByText('Average duration: 52 min')).toBeVisible();
+    });
+
     // Two glyphs stand in for the blanks in the grid, and neither is obvious
     // on sight.
     it('spells out what an empty cell means', () => {

@@ -72,8 +72,12 @@ export default function Loading() {
                 <DaySwitcherSkeleton />
 
                 <div className="space-y-4">
-                    <div className="h-[33.1px]">
+                    <div>
                         <Bar className="h-[33.1px] w-1/2" />
+                        <Line
+                            className="mt-2 h-5"
+                            bar="w-40"
+                        />
                     </div>
                     <Line
                         className="h-6"
@@ -98,8 +102,8 @@ export default function Loading() {
                     </div>
 
                     {/* `ExerciseStats`: best set and estimated max side by
-                        side, then the two weeks of volume. */}
-                    <div className={`${cardClass} space-y-4`}>
+                        side. */}
+                    <div className={cardClass}>
                         <div className="grid grid-cols-2 gap-4">
                             {[0, 1].map((figure) => (
                                 <div key={figure}>
@@ -111,22 +115,6 @@ export default function Loading() {
                                             bar="w-16"
                                         />
                                     </div>
-                                </div>
-                            ))}
-                        </div>
-                        <div className="space-y-2">
-                            <div className="flex h-9 items-start justify-between gap-2">
-                                <Bar className={`w-48 ${eyebrowLine}`} />
-                                <Bar className="h-3.5 w-16" />
-                            </div>
-                            {[0, 1].map((week) => (
-                                <div
-                                    key={week}
-                                    className="flex h-5 items-center gap-3"
-                                >
-                                    <Bar className="h-3 w-14" />
-                                    <Bar className="h-2.5 flex-1" />
-                                    <Bar className="h-3.5 w-14" />
                                 </div>
                             ))}
                         </div>
