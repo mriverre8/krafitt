@@ -4,6 +4,7 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { username } from 'better-auth/plugins';
 import { headers } from 'next/headers';
+import { cache } from 'react';
 import { prisma } from './db';
 import { usernameCandidate, usernameFromEmail } from './usernames';
 
@@ -39,6 +40,8 @@ export const auth = betterAuth({
         },
     },
     user: { deleteUser: { enabled: true } },
+    // The session and its user in one query instead of two.
+    advanced: { database: { joins: true } },
     databaseHooks: {
         user: {
             create: {
@@ -55,11 +58,12 @@ export const auth = betterAuth({
     plugins: [username({ displayUsername: false }), nextCookies()],
 });
 
-/** The current request's user, or null. */
-export async function currentUser() {
+/** The current request's user, or null. Read once per render: the layout and
+    the page both ask. */
+export const currentUser = cache(async () => {
     const session = await auth.api.getSession({ headers: await headers() });
     return session?.user ?? null;
-}
+});
 
 /** Same as currentUser but throws: for server actions. */
 export async function requireUser() {

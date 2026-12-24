@@ -23,6 +23,7 @@ const create = vi.fn();
 const transaction = vi.fn();
 const countLogs = vi.fn();
 const upsertLog = vi.fn();
+const findLogs = vi.fn();
 const findWorkout = vi.fn();
 const upsertSession = vi.fn();
 const updateSession = vi.fn();
@@ -58,6 +59,7 @@ vi.mock('@/lib/db', () => ({
         setLog: {
             count: (...args: unknown[]) => countLogs(...args),
             upsert: (...args: unknown[]) => upsertLog(...args),
+            findMany: (...args: unknown[]) => findLogs(...args),
         },
         workout: {
             findMany: (...args: unknown[]) => findWorkouts(...args),
@@ -80,7 +82,10 @@ vi.mock('@/lib/db', () => ({
         $transaction: (...args: unknown[]) => transaction(...args),
     },
 }));
-vi.mock('@/lib/access', () => ({
+vi.mock('@/lib/access', async (importOriginal) => ({
+    // The real check on a routine already read: `logSet` goes through it.
+    requireOwner: (await importOriginal<typeof import('@/lib/access')>())
+        .requireOwner,
     requireRoutine: (...args: unknown[]) => requireRoutine(...args),
     requireEditableRoutine: (...args: unknown[]) => requireRoutine(...args),
     requireUnstartedRoutine: (...args: unknown[]) => requireUnstarted(...args),
@@ -135,6 +140,7 @@ beforeEach(() => {
         transaction,
         countLogs,
         upsertLog,
+        findLogs,
         findWorkout,
         upsertSession,
         updateSession,
@@ -154,6 +160,7 @@ beforeEach(() => {
         mock.mockReset();
     redirect.mockClear();
     requireRoutine.mockResolvedValue({ id: 'r2', kind: 'routine' });
+    findLogs.mockResolvedValue([]);
     updateMany.mockResolvedValue({ count: 1 });
     updateSessions.mockResolvedValue({ count: 1 });
     deleteSessions.mockResolvedValue({ count: 1 });
@@ -609,7 +616,7 @@ describe('logPastSet', () => {
     });
 
     // One write for a blank or a fix alike: a day already trained keeps its
-    // session untouched (`update: {}`), and only one never trained gets a new
+    // session untouched (its `update` changes nothing), and only one never trained gets a new
     // one, marked as filled in so the calendar does not read it as today.
     it('opens a session only for a day never trained', async () => {
         pastPlan();
@@ -625,8 +632,8 @@ describe('logPastSet', () => {
                 },
             },
             create: { backfilled: true, completedAt: expect.any(Date) },
-            update: {},
         });
+        expect(upsertSession.mock.calls[0][0].update).toEqual({ week: 1 });
     });
 
     // Keyed on the set's slot in its session, so a blank and a fix are the
@@ -732,6 +739,29 @@ describe('logPastSet', () => {
 });
 
 describe('logSet', () => {
+    /** What `logSet` reads: the day's plan, its routine and its session. */
+    const dayRead = (routine: object, sessions: object[] = []) =>
+        findWorkout.mockResolvedValue({
+            exercises: [
+                { id: 'e1', sets: [{ kind: 'normal', repMode: 'range' }] },
+            ],
+            routine: {
+                id: 'r2',
+                creatorId: 'ada',
+                workouts: ['d0', 'd1', 'd2', 'd3', 'd4'].map((id) => ({ id })),
+                ...routine,
+            },
+            sessions,
+        });
+    /** The cursor on week 2's first day: d0 is the one on screen. */
+    const routine = {
+        kind: 'routine',
+        isActive: true,
+        cursor: 5,
+        durationWeeks: 4,
+        pickedWorkoutId: null,
+    };
+
     // A screen left open after the workout was finished or called off: the
     // closed time stays as it was, and the next one is not opened early.
     it.each([
@@ -742,7 +772,7 @@ describe('logSet', () => {
             4,
         ],
     ])('refuses a workout %s', async (_, state, week) => {
-        requireRoutine.mockResolvedValue({ kind: 'workout', ...state });
+        dayRead({ kind: 'workout', ...state });
         await expect(logSet('d1', week, 'e1', 's1', 60, 8)).resolves.toEqual({
             error: 'This workout is already finished',
         });
@@ -755,14 +785,109 @@ describe('logSet', () => {
         ['another day of the week', 'd3', 2],
         ['the day of another week', 'd0', 1],
     ])('refuses %s than the one on screen', async (_, workoutId, week) => {
-        week2();
+        dayRead(routine);
         await expect(
             logSet(workoutId, week, 'e1', '1', 60, 8)
         ).resolves.toEqual({ error: 'This workout is already finished' });
         expect(upsertSession).not.toHaveBeenCalled();
     });
 
-    /** `week2`'s d0, on screen, with its one set in or not. */
+    // The session is taken as it comes: read without the user or the week, a set
+    // would land on someone else's or on a week already trained. The days in any
+    // other order would put another one on screen.
+    it('reads the session of the user and week, and the days in order', async () => {
+        dayRead(routine);
+        await logSet('d0', 1, 'e1', '1', 60, 8);
+        expect(findWorkout).toHaveBeenCalledWith({
+            where: { id: 'd0' },
+            include: expect.objectContaining({
+                routine: {
+                    include: {
+                        workouts: expect.objectContaining({
+                            orderBy: { order: 'asc' },
+                        }),
+                    },
+                },
+                sessions: expect.objectContaining({
+                    where: { userId: 'ada', week: 1 },
+                }),
+            }),
+        });
+    });
+
+    // The week comes from the client and goes into the query, which throws on
+    // one the column cannot hold.
+    it.each([NaN, undefined, 1.5, 0, 2 ** 31])(
+        'refuses a week of %s without reading anything',
+        async (week) => {
+            await expect(
+                logSet('d0', week as number, 'e1', '1', 60, 8)
+            ).resolves.toEqual({ error: 'This workout is already finished' });
+            expect(findWorkout).not.toHaveBeenCalled();
+        }
+    );
+
+    // Logging is the owner's alone, whoever else may read the routine.
+    it('writes nothing to a routine that is not the user’s', async () => {
+        dayRead({ ...routine, creatorId: 'bob' });
+        await expect(logSet('d0', 2, 'e1', '1', 60, 8)).rejects.toThrow(
+            'You do not have access to this routine'
+        );
+        expect(upsertSession).not.toHaveBeenCalled();
+        expect(upsertLog).not.toHaveBeenCalled();
+    });
+
+    // A workout's time is opened by its first set.
+    it('opens the session when there is none yet', async () => {
+        dayRead(routine);
+        upsertSession.mockResolvedValue({
+            id: 's1',
+            completedAt: null,
+            leftAt: null,
+        });
+        await expect(
+            logSet('d0', 2, 'e1', '1', 60, 8)
+        ).resolves.toBeUndefined();
+        // Exactly this: an empty `update`, or an `include`, and Prisma no
+        // longer opens it atomically (see `openSession`).
+        expect(upsertSession).toHaveBeenCalledWith({
+            where: {
+                userId_workoutId_week: {
+                    userId: 'ada',
+                    workoutId: 'd0',
+                    week: 2,
+                },
+            },
+            create: {
+                userId: 'ada',
+                routineId: 'r2',
+                workoutId: 'd0',
+                week: 2,
+            },
+            update: { week: 2 },
+        });
+        expect(upsertLog).toHaveBeenCalled();
+    });
+
+    // Another screen opened the day, logged its set and closed it in between:
+    // what it wrote counts, so this is a fix and not a closed day.
+    it('counts what another screen logged while the day was opened', async () => {
+        dayRead(routine);
+        upsertSession.mockResolvedValue({
+            id: 's1',
+            completedAt: new Date('2026-10-01T10:00:00Z'),
+            leftAt: null,
+        });
+        findLogs.mockResolvedValue(session('d0', null, true).logs);
+        await expect(
+            logSet('d0', 2, 'e1', '1', 62.5, 8)
+        ).resolves.toBeUndefined();
+        expect(findLogs).toHaveBeenCalledWith({ where: { sessionId: 's1' } });
+        expect(upsertLog).toHaveBeenCalled();
+        expect(updateSession).not.toHaveBeenCalled();
+    });
+
+    /** `routine`'s d0, on screen and started, with its one set in or not. */
     const onScreen = (
         state: {
             completedAt?: Date | null;
@@ -770,7 +895,6 @@ describe('logSet', () => {
             loggedAt?: Date;
         } = {}
     ) => {
-        week2();
         const logs = state.loggedAt
             ? [
                   {
@@ -779,17 +903,14 @@ describe('logSet', () => {
                   },
               ]
             : [];
-        upsertSession.mockResolvedValue({
-            id: 's1',
-            completedAt: state.completedAt ?? null,
-            leftAt: state.leftAt ?? null,
-            logs,
-            workout: {
-                exercises: [
-                    { id: 'e1', sets: [{ kind: 'normal', repMode: 'range' }] },
-                ],
+        dayRead(routine, [
+            {
+                id: 's1',
+                completedAt: state.completedAt ?? null,
+                leftAt: state.leftAt ?? null,
+                logs,
             },
-        });
+        ]);
     };
 
     it('closes the day with its last set', async () => {
@@ -797,6 +918,7 @@ describe('logSet', () => {
         await expect(
             logSet('d0', 2, 'e1', '1', 60, 8)
         ).resolves.toBeUndefined();
+        expect(upsertSession).not.toHaveBeenCalled();
         expect(upsertLog).toHaveBeenCalled();
         expect(updateSession).toHaveBeenCalledWith({
             where: { id: 's1' },

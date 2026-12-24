@@ -22,10 +22,18 @@ export async function requireRoutine(
     userId: string,
     kind?: RoutineKind
 ) {
-    const t = await getT();
     const routine = await prisma.routine.findUnique({
         where: { id: routineId },
     });
+    return requireOwner(routine, userId, kind);
+}
+
+/** The check itself, for an action that reads the routine along with the rest
+    of what it needs. */
+export async function requireOwner<
+    R extends { creatorId: string; kind: string },
+>(routine: R | null, userId: string, kind?: RoutineKind) {
+    const t = await getT();
     if (!routine) throw new Error(t('error.routineNotFound'));
     if (routine.creatorId !== userId) throw new Error(t('error.noAccess'));
     if (kind && toKind(routine.kind) !== kind)
