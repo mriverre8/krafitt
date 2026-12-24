@@ -17,6 +17,8 @@ export type HistoryDay = {
     name: string;
     exercises: ExerciseView[];
     weeks: Record<number, Logs>;
+    /** Average length of its sessions; left out when there is none to time. */
+    minutes?: number | null;
 };
 
 export type WeekRow = {
@@ -92,7 +94,14 @@ export function DayPanel({
             hidden={hidden}
             className="space-y-4"
         >
-            <h2 className="display min-w-0 text-4xl">{day.name}</h2>
+            <div>
+                <h2 className="display min-w-0 text-4xl">{day.name}</h2>
+                {day.minutes != null && (
+                    <p className="text-muted mt-2 text-sm font-medium">
+                        {t('progress.dayDuration', { n: day.minutes })}
+                    </p>
+                )}
+            </div>
 
             {!exercise ? (
                 <p className="border-line text-muted rounded-md border border-dashed p-6 text-center text-sm">

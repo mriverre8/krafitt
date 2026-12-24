@@ -5,7 +5,7 @@ import { getT } from '@/i18n/server';
 import { currentUser } from '@/lib/auth';
 import { currentWeek, sectionOf, toKind, workoutRuns } from '@/lib/progress';
 import { isMember, routineHistory } from '@/lib/queries';
-import { routineStats } from '@/lib/stats';
+import { averageMinutes, routineStats } from '@/lib/stats';
 import { secondaryActionClass } from '@/lib/ui';
 import { notFound, redirect } from 'next/navigation';
 
@@ -24,20 +24,25 @@ export default async function RoutineProgressPage({
         notFound();
 
     const { routine, byDay, timings } = history;
-    const day = Number(query.currentDay);
-    const initialDay = Number.isInteger(day) && day > 0 ? day : 0;
+    const currentDay = Number(query.currentDay);
+    const initialDay =
+        Number.isInteger(currentDay) && currentDay > 0 ? currentDay : 0;
 
-    const days = routine.workouts.map((workout) => ({
-        id: workout.id,
-        name: workout.name,
-        // Never logged: kept out of the table and of what the day was due.
-        exercises: workout.exercises.filter((exercise) => !exercise.preview),
-        weeks: byDay[workout.id] ?? {},
-    }));
-    const week = currentWeek(routine.cursor, days.length);
     // A workout is read by the times it was done, not by weeks, and it does
     // not export.
     const workout = toKind(routine.kind) === 'workout';
+    const days = routine.workouts.map((day) => ({
+        id: day.id,
+        name: day.name,
+        // Never logged: kept out of the table and of what the day was due.
+        exercises: day.exercises.filter((exercise) => !exercise.preview),
+        weeks: byDay[day.id] ?? {},
+        // A workout is a single day: the summary already times it.
+        minutes: workout
+            ? null
+            : averageMinutes(timings.filter((s) => s.workoutId === day.id)),
+    }));
+    const week = currentWeek(routine.cursor, days.length);
 
     return (
         <div className="space-y-6">

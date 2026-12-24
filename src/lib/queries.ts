@@ -698,7 +698,11 @@ export async function routineHistory(routineId: string) {
                     byDay[session.workoutId][session.week]
                 )
         )
-        .map(({ startedAt, completedAt }) => ({ startedAt, completedAt }));
+        .map(({ workoutId, startedAt, completedAt }) => ({
+            workoutId,
+            startedAt,
+            completedAt,
+        }));
 
     return { routine, byDay, startedOn, timings };
 }

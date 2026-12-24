@@ -40,15 +40,8 @@ export type ExerciseStats = {
     best: (SetValue & { week: number; e1rm: number }) | null;
     /** Estimated max of the last week against the first, as a fraction. */
     change: number | null;
-    /** Kilos moved per week, only the weeks that moved any, each against the
-        last week before it with every set done: a week skipped half-done
-        (`partial`) is no yardstick. */
-    volume: {
-        week: number;
-        kg: number;
-        partial: boolean;
-        against: { week: number; kg: number } | null;
-    }[];
+    /** Kilos moved per week, only the weeks that moved any. */
+    volume: { week: number; kg: number }[];
     /** Weeks that beat every one before them: a higher estimated max, or more
         reps on a weight already lifted. How it felt does not come into it,
         but a failed set is not counted. */
@@ -83,7 +76,6 @@ export function exerciseStats(
     let first = 0;
     let last = 0;
     let top = 0;
-    let yardstick: { week: number; kg: number } | null = null;
     /** Most reps ever done on each weight, by the weeks gone before. */
     const repsAt = new Map<number, number>();
 
@@ -146,13 +138,7 @@ export function exerciseStats(
         });
 
         if (compared) stats.stalled = up ? 0 : stats.stalled + 1;
-        if (kg > 0) {
-            const partial = !exercise.sets.every(
-                (_, setIndex) => logged[setIndex]
-            );
-            stats.volume.push({ week, kg, partial, against: yardstick });
-            if (!partial) yardstick = { week, kg };
-        }
+        if (kg > 0) stats.volume.push({ week, kg });
         if (weekTop > 0) {
             if (!first) first = weekTop;
             else if (weekTop > top || moreReps) stats.records++;
@@ -202,6 +188,23 @@ export type RoutineStats = {
     not a day trained for nine hours: past this it is left out. */
 const LONGEST_SESSION_MS = 4 * 60 * 60 * 1000;
 
+/** How long each session took, in milliseconds: only the ones that say. */
+const sessionLengths = (sessions: readonly SessionTiming[]) =>
+    sessions
+        .filter((s) => s.completedAt)
+        .map((s) => s.completedAt!.getTime() - s.startedAt.getTime())
+        .filter((ms) => ms > 0 && ms <= LONGEST_SESSION_MS);
+
+/** Average length of the sessions given, in minutes; null with none to time. */
+export function averageMinutes(
+    sessions: readonly SessionTiming[]
+): number | null {
+    const lengths = sessionLengths(sessions);
+    if (lengths.length === 0) return null;
+    const total = lengths.reduce((sum, ms) => sum + ms, 0);
+    return Math.round(total / lengths.length / 60_000);
+}
+
 export function routineStats(
     days: readonly StatsDay[],
     sessions: readonly SessionTiming[],
@@ -233,11 +236,7 @@ export function routineStats(
                     if (value) efforts[toEffort(value.effort)]++;
     }
 
-    const lengths = sessions
-        .filter((s) => s.completedAt)
-        .map((s) => s.completedAt!.getTime() - s.startedAt.getTime())
-        .filter((ms) => ms > 0 && ms <= LONGEST_SESSION_MS)
-        .sort((a, b) => a - b);
+    const lengths = sessionLengths(sessions).sort((a, b) => a - b);
     // Median rather than mean: one long day should not move it.
     const middle = lengths[Math.floor(lengths.length / 2)];
 

@@ -231,6 +231,7 @@ export const en = {
     'progress.fieldEffort': 'Effort',
     'progress.upcoming': 'Not trained yet',
     'progress.tableCaption': '{exercise}: every set, week by week',
+    'progress.dayDuration': 'Average duration: {n} min',
     'progress.stats.title': 'Summary',
     'progress.stats.adherence': 'Consistency',
     'progress.stats.adherenceDetail':
@@ -251,7 +252,6 @@ export const en = {
     'progress.stats.best': 'Best set',
     'progress.stats.e1rm': 'Estimated 1RM',
     'progress.stats.sinceFirst': '{change} since week one',
-    'progress.stats.volumeChange': 'Volume vs. previous week',
     'progress.stats.stalled': 'Stalled · {n} weeks',
     'progress.stats.stalledHint':
         'No set has beaten its last outing in a while: time to change something',
@@ -267,7 +267,6 @@ export const en = {
     'progress.stats.runRecordsDetail':
         'Sessions that beat your best load or reps',
     'progress.stats.runSinceFirst': '{change} since the first time',
-    'progress.stats.runVolumeChange': 'Volume vs. previous time',
     'progress.stats.runStalled': 'Stalled · {n} sessions',
 
     'profile.followers': '{count} {count|follower|followers}',

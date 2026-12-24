@@ -1,5 +1,5 @@
 import type { Logs } from '@/lib/progress';
-import { e1rm, exerciseStats, routineStats } from '@/lib/stats';
+import { averageMinutes, e1rm, exerciseStats, routineStats } from '@/lib/stats';
 import { describe, expect, it } from 'vitest';
 
 /** A top set in reps and a plank held for seconds. */
@@ -28,15 +28,12 @@ describe('exerciseStats', () => {
         expect(stats.best).toMatchObject({ weight: 105, reps: 5, week: 2 });
     });
 
-    // Held seconds are not kilos: the plank adds nothing to the volume. Weeks
-    // 2 and 3 stopped at the top set: neither is a yardstick, so both are
-    // measured against week 1, the last one done in full.
-    it('adds up kilos per week against the last week done in full', () => {
-        const week1 = { week: 1, kg: 500 };
+    // Held seconds are not kilos: the plank adds nothing to the volume.
+    it('adds up kilos per week', () => {
         expect(stats.volume).toEqual([
-            { ...week1, partial: false, against: null },
-            { week: 2, kg: 525, partial: true, against: week1 },
-            { week: 3, kg: 500, partial: true, against: week1 },
+            { week: 1, kg: 500 },
+            { week: 2, kg: 525 },
+            { week: 3, kg: 500 },
         ]);
     });
 
@@ -154,6 +151,31 @@ describe('exerciseStats', () => {
             records: 0,
             stalled: 0,
         });
+    });
+});
+
+describe('averageMinutes', () => {
+    const took = (minutes: number) => ({
+        startedAt: new Date(0),
+        completedAt: new Date(minutes * 60_000),
+    });
+
+    it('averages the sessions that say how long they took', () => {
+        expect(
+            averageMinutes([
+                took(40),
+                took(50),
+                took(75),
+                // Left open overnight, and never closed.
+                took(600),
+                { startedAt: new Date(0), completedAt: null },
+            ])
+        ).toBe(55);
+    });
+
+    it('has no average without a session to time', () => {
+        expect(averageMinutes([])).toBeNull();
+        expect(averageMinutes([took(600)])).toBeNull();
     });
 });
 
