@@ -23,6 +23,7 @@ const create = vi.fn();
 const transaction = vi.fn();
 const countLogs = vi.fn();
 const upsertLog = vi.fn();
+const findLogs = vi.fn();
 const findWorkout = vi.fn();
 const upsertSession = vi.fn();
 const updateSession = vi.fn();
@@ -58,6 +59,7 @@ vi.mock('@/lib/db', () => ({
         setLog: {
             count: (...args: unknown[]) => countLogs(...args),
             upsert: (...args: unknown[]) => upsertLog(...args),
+            findMany: (...args: unknown[]) => findLogs(...args),
         },
         workout: {
             findMany: (...args: unknown[]) => findWorkouts(...args),
@@ -138,6 +140,7 @@ beforeEach(() => {
         transaction,
         countLogs,
         upsertLog,
+        findLogs,
         findWorkout,
         upsertSession,
         updateSession,
@@ -157,6 +160,7 @@ beforeEach(() => {
         mock.mockReset();
     redirect.mockClear();
     requireRoutine.mockResolvedValue({ id: 'r2', kind: 'routine' });
+    findLogs.mockResolvedValue([]);
     updateMany.mockResolvedValue({ count: 1 });
     updateSessions.mockResolvedValue({ count: 1 });
     deleteSessions.mockResolvedValue({ count: 1 });
@@ -612,7 +616,7 @@ describe('logPastSet', () => {
     });
 
     // One write for a blank or a fix alike: a day already trained keeps its
-    // session untouched (`update: {}`), and only one never trained gets a new
+    // session untouched (its `update` changes nothing), and only one never trained gets a new
     // one, marked as filled in so the calendar does not read it as today.
     it('opens a session only for a day never trained', async () => {
         pastPlan();
@@ -628,8 +632,8 @@ describe('logPastSet', () => {
                 },
             },
             create: { backfilled: true, completedAt: expect.any(Date) },
-            update: {},
         });
+        expect(upsertSession.mock.calls[0][0].update).toEqual({ week: 1 });
     });
 
     // Keyed on the set's slot in its session, so a blank and a fix are the
@@ -840,22 +844,47 @@ describe('logSet', () => {
             id: 's1',
             completedAt: null,
             leftAt: null,
-            logs: [],
         });
         await expect(
             logSet('d0', 2, 'e1', '1', 60, 8)
         ).resolves.toBeUndefined();
-        expect(upsertSession).toHaveBeenCalledWith(
-            expect.objectContaining({
-                create: {
+        // Exactly this: an empty `update`, or an `include`, and Prisma no
+        // longer opens it atomically (see `openSession`).
+        expect(upsertSession).toHaveBeenCalledWith({
+            where: {
+                userId_workoutId_week: {
                     userId: 'ada',
-                    routineId: 'r2',
                     workoutId: 'd0',
                     week: 2,
                 },
-            })
-        );
+            },
+            create: {
+                userId: 'ada',
+                routineId: 'r2',
+                workoutId: 'd0',
+                week: 2,
+            },
+            update: { week: 2 },
+        });
         expect(upsertLog).toHaveBeenCalled();
+    });
+
+    // Another screen opened the day, logged its set and closed it in between:
+    // what it wrote counts, so this is a fix and not a closed day.
+    it('counts what another screen logged while the day was opened', async () => {
+        dayRead(routine);
+        upsertSession.mockResolvedValue({
+            id: 's1',
+            completedAt: new Date('2026-10-01T10:00:00Z'),
+            leftAt: null,
+        });
+        findLogs.mockResolvedValue(session('d0', null, true).logs);
+        await expect(
+            logSet('d0', 2, 'e1', '1', 62.5, 8)
+        ).resolves.toBeUndefined();
+        expect(findLogs).toHaveBeenCalledWith({ where: { sessionId: 's1' } });
+        expect(upsertLog).toHaveBeenCalled();
+        expect(updateSession).not.toHaveBeenCalled();
     });
 
     /** `routine`'s d0, on screen and started, with its one set in or not. */

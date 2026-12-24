@@ -1,5 +1,6 @@
 'use server';
 
+import { Prisma } from '@/generated/prisma/client';
 import type { Translate } from '@/i18n/config';
 import { getT } from '@/i18n/server';
 import {
@@ -803,6 +804,29 @@ const setValueError = (t: Translate, weight: number, reps: number) => {
 };
 
 /**
+ * Opens a day's session, or hands back the one already there as it is.
+ *
+ * The `update` changes nothing, but has to be there: with an empty one, or
+ * with a relation read along, Prisma looks and then inserts instead of using
+ * `ON CONFLICT`, and of two screens opening the same day one fails.
+ */
+const openSession = (data: {
+    userId: string;
+    routineId: string;
+    workoutId: string;
+    week: number;
+    backfilled?: boolean;
+    completedAt?: Date;
+}) => {
+    const { userId, workoutId, week } = data;
+    return prisma.workoutSession.upsert({
+        where: { userId_workoutId_week: { userId, workoutId, week } },
+        create: data,
+        update: { week },
+    });
+};
+
+/**
  * The set is named by its slot (`lib/history.ts`), not by its place in the
  * list: the plan can be edited while a screen is open on it, and a place sent
  * from before an edit could point at whichever set has moved into it since.
@@ -861,20 +885,17 @@ export async function logSet(
     // gone by now — called off from another screen — or predate starting.
     const session =
         day.sessions[0] ??
-        (await prisma.workoutSession.upsert({
-            where: {
-                userId_workoutId_week: { userId: user.id, workoutId, week },
-            },
-            create: {
-                userId: user.id,
-                routineId: routine.id,
-                workoutId,
-                week,
-            },
-            update: {},
-            include: { logs: true },
+        (await openSession({
+            userId: user.id,
+            routineId: routine.id,
+            workoutId,
+            week,
         }));
-    const logs = toLogs(session.logs, exercises);
+    // Read even when just opened: another screen may have got there first.
+    const saved =
+        day.sessions[0]?.logs ??
+        (await prisma.setLog.findMany({ where: { sessionId: session.id } }));
+    const logs = toLogs(saved, exercises);
     const complete = isSessionComplete(exercises, logs);
     // A day done in full stays open to a fix until it leaves the screen. One
     // closed with its blanks is taken up again first (`startDay`).
@@ -887,7 +908,7 @@ export async function logSet(
         return { error: t('error.wrongExercise') };
     const setIndex = setSlots(exercise.sets).indexOf(slot);
     if (setIndex < 0) return { error: t('error.planChanged') };
-    const existing = session.logs.find(
+    const existing = saved.find(
         (log) => log.exerciseId === exerciseId && log.slot === slot
     );
     if (existing && isLockedLog(existing, session.leftAt))
@@ -1006,18 +1027,13 @@ export async function logPastSet(
     // A day already trained keeps its session as it is; only one never
     // trained gets a new one, closed from the start: a day behind the cursor
     // is never under way.
-    const session = await prisma.workoutSession.upsert({
-        where: { userId_workoutId_week: { userId: user.id, workoutId, week } },
-        create: {
-            userId: user.id,
-            routineId,
-            workoutId,
-            week,
-            backfilled: true,
-            completedAt: new Date(),
-        },
-        update: {},
-        select: { id: true },
+    const session = await openSession({
+        userId: user.id,
+        routineId,
+        workoutId,
+        week,
+        backfilled: true,
+        completedAt: new Date(),
     });
     // A set already logged has only its numbers changed: `createdAt` keeps
     // when it was first logged. Two screens on the same set: the last save
@@ -1132,11 +1148,7 @@ export async function startDay(
                 : { leftAt: left.completedAt, completedAt: null },
         });
     } else {
-        await prisma.workoutSession.upsert({
-            where: key,
-            create: { userId: user.id, routineId, workoutId, week },
-            update: {},
-        });
+        await openSession({ userId: user.id, routineId, workoutId, week });
     }
     revalidatePath('/');
 }
@@ -1457,7 +1469,8 @@ export async function inviteRoutineMember(routineId: string, userId: string) {
     await prisma.routineRequest.upsert({
         where: requestKey('member', routineId, userId),
         create: { kind: 'member', routineId, recipientId: userId },
-        update: {},
+        // Not empty, or two at once fail (see `openSession`).
+        update: { kind: 'member' },
     });
     revalidatePath(`/routines/${routineId}/people`);
 }
@@ -1495,8 +1508,8 @@ export async function removeRoutineMember(routineId: string, userId: string) {
 
 /**
  * Saying yes: the write the creator asked for runs now, and the request goes
- * in the same transaction — a request answered twice fails rather than
- * copying twice. Only the recipient can answer, so a request that is not
+ * in the same transaction — a request answered twice, or taken back in the
+ * meantime, is refused rather than written. Only the recipient can answer, so a request that is not
  * theirs is no request at all.
  *
  * ponytail: a sent routine is copied as it stands now, not as it was sent. It
@@ -1512,17 +1525,37 @@ export async function acceptRequest(requestId: string) {
     if (!request) return { error: t('error.requestNotFound') };
 
     const { routineId } = request;
-    const answered = prisma.routineRequest.delete({ where: { id: requestId } });
+    /** Runs the write and drops the request, or neither: false when another
+        screen, or the creator taking it back, got to the request first. */
+    const answer = async (write: Prisma.PrismaPromise<unknown>) => {
+        try {
+            await prisma.$transaction([
+                write,
+                prisma.routineRequest.delete({ where: { id: requestId } }),
+            ]);
+            return true;
+        } catch (error) {
+            // Nothing to delete.
+            if (
+                error instanceof Prisma.PrismaClientKnownRequestError &&
+                error.code === 'P2025'
+            )
+                return false;
+            throw error;
+        }
+    };
 
     if (request.kind === 'member') {
-        await prisma.$transaction([
+        const member = { routineId, userId: user.id };
+        const done = await answer(
             prisma.routineMember.upsert({
-                where: { routineId_userId: { routineId, userId: user.id } },
-                create: { routineId, userId: user.id },
-                update: {},
-            }),
-            answered,
-        ]);
+                where: { routineId_userId: member },
+                create: member,
+                // Not empty, or two at once fail (see `openSession`).
+                update: member,
+            })
+        );
+        if (!done) return { error: t('error.requestNotFound') };
         revalidatePath(`/routines/${routineId}/people`);
         // The share badge shows on a private routine once somebody is in it.
         revalidatePath(`/routines/${routineId}`);
@@ -1533,15 +1566,15 @@ export async function acceptRequest(requestId: string) {
         if (!isRoutineComplete(routine, t))
             return { error: t('error.routineIncomplete') };
 
-        await prisma.$transaction([
+        const done = await answer(
             copyRoutine(
                 routine,
                 user.id,
                 routine.name,
                 request.addSender ? routine.creatorId : undefined
-            ),
-            answered,
-        ]);
+            )
+        );
+        if (!done) return { error: t('error.requestNotFound') };
     }
     // Either inbox, and the list the copy joins: a routine or a workout.
     revalidatePath('/routines/requests');
@@ -1580,7 +1613,8 @@ export async function toggleFollow(userId: string, follow: boolean) {
         await prisma.follow.upsert({
             where: { followerId_followingId: pair },
             create: pair,
-            update: {},
+            // Not empty, or two at once fail (see `openSession`).
+            update: pair,
         });
     else await prisma.follow.deleteMany({ where: pair });
 
