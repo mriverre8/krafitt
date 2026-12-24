@@ -132,10 +132,12 @@ describe('routineHistory', () => {
     // impossible to get wrong later.
     it('reads the log of whoever the routine belongs to', async () => {
         await routineHistory('r1');
-        expect(findSessions).toHaveBeenCalledWith({
-            where: { routineId: 'r1', userId: 'ada' },
-            include: { logs: true },
-        });
+        expect(findSessions).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: { routineId: 'r1', userId: 'ada' },
+                include: { logs: true },
+            })
+        );
     });
 
     it('answers with nothing for a routine that is not there', async () => {
@@ -268,6 +270,15 @@ describe('routineHistory', () => {
         expect(history?.timings).toEqual([
             { startedAt: at(0), completedAt: at(40) },
         ]);
+    });
+
+    // The one read that grows with every set logged: joined, it is the slowest.
+    it('reads the logged sets without joining them', async () => {
+        await routineHistory('r1');
+        expect(findSessions.mock.calls[0][0]).toMatchObject({
+            relationLoadStrategy: 'query',
+            include: { logs: true },
+        });
     });
 });
 

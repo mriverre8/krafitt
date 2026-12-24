@@ -654,6 +654,9 @@ export async function routineHistory(routineId: string) {
     // a member opening it reads the person who trains it, not their own blank.
     // Costs the round trip the Promise.all used to save.
     const sessions = await prisma.workoutSession.findMany({
+        // Not joined: every set ever logged comes back, and packing them all
+        // as JSON costs more than the one round trip it saves.
+        relationLoadStrategy: 'query',
         where: { routineId, userId: routine.creatorId },
         include: { logs: true },
     });
