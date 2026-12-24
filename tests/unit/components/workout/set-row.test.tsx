@@ -419,6 +419,31 @@ describe('SetRow', () => {
         expect(screen.queryByText('Bodyweight')).not.toBeInTheDocument();
     });
 
+    // [last time, today, the notes left in the weight and reps boxes]
+    it.each([
+        ['heavier, fewer reps', [80, 8], [82.5, 6], ['+2.5 kg']],
+        ['lighter, more reps', [80, 8], [75, 12], ['-5 kg']],
+        ['same weight, more reps', [80, 8], [80, 10], ['+2 reps']],
+        ['same weight, fewer reps', [80, 8], [80, 7], ['-1 rep']],
+        ['the same set again', [80, 8], [80, 8], []],
+        ['bodyweight, more reps', [0, 10], [0, 12], ['Bodyweight', '+2 reps']],
+        ['bodyweight to loaded', [0, 10], [5, 8], ['+5 kg']],
+        ['loaded to bodyweight', [5, 8], [0, 10], ['-5 kg']],
+    ] as const)('compares a banked set: %s', (_, before, now, notes) => {
+        const { container } = render(
+            <SetRow
+                {...base}
+                previous={{ weight: before[0], reps: before[1], week: 1 }}
+                saved={{ weight: now[0], reps: now[1] }}
+            />
+        );
+        expect(
+            [...container.querySelectorAll('[data-note]')].map(
+                (note) => note.textContent
+            )
+        ).toEqual(notes);
+    });
+
     it('translates its labels', () => {
         renderWithLocale(<SetRow {...base} />, 'es');
         expect(screen.getByLabelText('Peso serie 1')).toBeInTheDocument();
