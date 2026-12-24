@@ -93,18 +93,21 @@ export function SetRow({
     const done = !!saved && !changed;
 
     // What this set gained or lost on the last time it came round, once it is
-    // banked. Bodyweight on either side has no kilos to compare.
+    // banked. Bodyweight is 0 kg, so loading it up is a gain like any other. The
+    // reps only compare on the same weight: on another one it is a different set.
     const locale = useLocale();
     const signed = new Intl.NumberFormat(locale, {
         signDisplay: 'exceptZero',
         maximumFractionDigits: 2,
     });
     const weightDelta =
-        done && saved && previous && saved.weight !== 0 && previous.weight !== 0
-            ? saved.weight - previous.weight
-            : 0;
+        done && saved && previous ? saved.weight - previous.weight : 0;
     const repsDelta =
-        done && saved && previous && !isTimed(repMode)
+        done &&
+        saved &&
+        previous &&
+        !isTimed(repMode) &&
+        saved.weight === previous.weight
             ? saved.reps - previous.reps
             : 0;
 
@@ -190,15 +193,14 @@ export function SetRow({
                                     enabled && !done ? 'bg-surface!' : ''
                                 }`}
                             />
-                            {weight !== '' && Number(weight) === 0 ? (
-                                <BoxNote>{t('today.bodyweight')}</BoxNote>
+                            {weightDelta !== 0 ? (
+                                <BoxNote tone={weightDelta > 0 ? 'up' : 'down'}>
+                                    {`${signed.format(weightDelta)} ${t('today.kg')}`}
+                                </BoxNote>
                             ) : (
-                                weightDelta !== 0 && (
-                                    <BoxNote
-                                        tone={weightDelta > 0 ? 'up' : 'down'}
-                                    >
-                                        {`${signed.format(weightDelta)} ${t('today.kg')}`}
-                                    </BoxNote>
+                                weight !== '' &&
+                                Number(weight) === 0 && (
+                                    <BoxNote>{t('today.bodyweight')}</BoxNote>
                                 )
                             )}
                             {/* Last time in pencil, under the number being
