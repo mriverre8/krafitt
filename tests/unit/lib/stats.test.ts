@@ -1,5 +1,11 @@
 import type { Logs } from '@/lib/progress';
-import { averageMinutes, e1rm, exerciseStats, routineStats } from '@/lib/stats';
+import {
+    averageMinutes,
+    e1rm,
+    exerciseStats,
+    routineStats,
+    setTrend,
+} from '@/lib/stats';
 import { describe, expect, it } from 'vitest';
 
 /** A top set in reps and a plank held for seconds. */
@@ -243,5 +249,69 @@ describe('routineStats', () => {
             0
         );
         expect(stats.stalled).toEqual([{ day: 1, exercise: 0, count: 3 }]);
+    });
+});
+
+describe('setTrend', () => {
+    const range = { repMode: 'range' };
+    const held = { repMode: 'time' };
+    const log = (...sets: ([number, number] | null)[]): Logs => ({
+        e1: Object.fromEntries(
+            sets.flatMap((set, i) =>
+                set ? [[i, { weight: set[0], reps: set[1] }]] : []
+            )
+        ),
+    });
+
+    it('averages the sets each week logged, blank weeks kept', () => {
+        const trend = setTrend(
+            { id: 'e1', sets: [range, range] },
+            { 1: log([60, 8], [50, 8]), 3: log([70, 6], null) }
+        );
+        expect(trend).toEqual({
+            unit: 'kg',
+            weeks: [1, 2, 3],
+            lines: [
+                { setIndex: 0, ordinal: 1, values: [60, null, 70] },
+                { setIndex: 1, ordinal: 2, values: [50, null, null] },
+            ],
+            mean: [
+                { value: 55, reps: 8, sets: 2 },
+                null,
+                { value: 70, reps: 6, sets: 1 },
+            ],
+        });
+    });
+
+    it('leaves drops out, and numbers the sets as on screen', () => {
+        const trend = setTrend(
+            { id: 'e1', sets: [range, { ...range, kind: 'drop' }, range] },
+            {
+                1: log([60, 8], [40, 8], [60, 8]),
+                2: log([60, 8], [40, 8], [60, 8]),
+            }
+        );
+        expect(trend?.lines.map((l) => [l.setIndex, l.ordinal])).toEqual([
+            [0, 1],
+            [2, 2],
+        ]);
+        expect(trend?.mean[0]).toEqual({ value: 60, reps: 8, sets: 2 });
+    });
+
+    it('counts reps, or seconds, with nothing on the bar', () => {
+        const weeks = { 1: log([0, 8], [0, 30]), 2: log([0, 10], [0, 40]) };
+        const reps = setTrend({ id: 'e1', sets: [range, held] }, weeks);
+        expect(reps?.unit).toBe('reps');
+        expect(reps?.mean[0]).toEqual({ value: 8, reps: null, sets: 1 });
+        expect(reps?.lines.map((l) => l.values)).toEqual([[8, 10]]);
+        expect(setTrend({ id: 'e1', sets: [held, held] }, weeks)?.unit).toBe(
+            'seconds'
+        );
+    });
+
+    it('is nothing until two weeks are logged', () => {
+        const plan = { id: 'e1', sets: [range] };
+        expect(setTrend(plan, {})).toBeNull();
+        expect(setTrend(plan, { 4: log([60, 8]) })).toBeNull();
     });
 });

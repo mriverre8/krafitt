@@ -49,6 +49,17 @@
   --draft-ink: #9a5200;
   --done-ink: #0d7046;
 
+  /* The lines of a chart, one per set, always in this order. Only there: on
+     anything else green, red, yellow and orange keep their own meaning. */
+  --line-1: #257de0;
+  --line-2: #f47230;
+  --line-3: #00b894;
+  --line-4: #f2a600;
+  --line-5: #ee7fac;
+  --line-6: #008a17;
+  --line-7: #6a4ce2;
+  --line-8: #ec4647;
+
   /* Depth is a sheet lying on the page, not a glow: offset, soft, cool. */
   --shadow-sheet: 0 1px 0 rgb(15 23 32 / 0.04), 0 6px 18px -12px rgb(15 23 32 / 0.28);
   --shadow-lift: 0 2px 0 rgb(15 23 32 / 0.04), 0 14px 28px -16px rgb(15 23 32 / 0.38);
@@ -82,6 +93,15 @@
   --on-draft: #1a0e00;
   --draft-ink: #ffa94d;
   --done-ink: #3ddc97;
+
+  --line-1: #338ced;
+  --line-2: #e76624;
+  --line-3: #00a888;
+  --line-4: #d28e05;
+  --line-5: #e24d8b;
+  --line-6: #0aac23;
+  --line-7: #9887ef;
+  --line-8: #eb6263;
 
   --shadow-sheet: 0 1px 0 rgb(0 0 0 / 0.4), 0 8px 20px -14px rgb(0 0 0 / 0.9);
   --shadow-lift: 0 2px 0 rgb(0 0 0 / 0.4), 0 16px 30px -16px rgb(0 0 0 / 0.95);

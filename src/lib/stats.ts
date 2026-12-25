@@ -4,6 +4,7 @@
  */
 
 import { isTimed } from './reps';
+import { setPlaces, type Kinded } from './sets';
 import {
     EFFORTS,
     isSessionComplete,
@@ -17,7 +18,7 @@ import {
 
 export type StatsExercise = {
     id: string;
-    sets: readonly { repMode: string }[];
+    sets: readonly (Kinded & { repMode: string })[];
 };
 export type StatsDay = {
     exercises: readonly StatsExercise[];
@@ -151,6 +152,99 @@ export function exerciseStats(
 
     if (first && stats.volume.length > 1) stats.change = last / first - 1;
     return stats;
+}
+
+export type SetTrend = {
+    /** What is drawn: the kilos — or, with nothing on the bar in any week,
+        the reps or the seconds, which are then all there is to move. */
+    unit: 'kg' | 'reps' | 'seconds';
+    /** Every week from the first logged to the last, the blank ones too. */
+    weeks: number[];
+    /** One per working set ever logged. Drops and rest-pauses are lighter or
+        shorter by design, so they are left out. */
+    lines: {
+        /** Its position in the exercise. */
+        setIndex: number;
+        /** The number it goes by on screen. */
+        ordinal: number;
+        /** By position in `weeks`; null where it was not logged. */
+        values: (number | null)[];
+    }[];
+    /** The average of the sets each week logged, and how many those were.
+        `reps` goes with the kilos: null when they are what `value` is, or
+        when some set is held for seconds, which do not average with reps. */
+    mean: ({ value: number; reps: number | null; sets: number } | null)[];
+};
+
+/** An exercise's sets week by week, to draw. Null until two weeks have
+    something to show: a single point is not a trend. */
+export function setTrend(
+    exercise: StatsExercise,
+    weeks: Record<number, Logs>
+): SetTrend | null {
+    const logged = sortedWeeks(weeks);
+    const at = (week: number, setIndex: number) =>
+        weeks[week]?.[exercise.id]?.[setIndex];
+
+    const working = setPlaces(exercise.sets)
+        .map((place, setIndex) => ({ ...place, setIndex }))
+        .filter(
+            ({ kind, setIndex }) =>
+                kind === 'normal' && logged.some((week) => at(week, setIndex))
+        );
+    const timed = (setIndex: number) =>
+        isTimed(exercise.sets[setIndex].repMode);
+    const unit = working.some(({ setIndex }) =>
+        logged.some((week) => at(week, setIndex)?.weight)
+    )
+        ? 'kg'
+        : working.every(({ setIndex }) => timed(setIndex))
+          ? 'seconds'
+          : 'reps';
+    // Seconds are not reps: next to sets that count them, a held one is out.
+    const drawn = working.filter(
+        ({ setIndex }) => unit !== 'reps' || !timed(setIndex)
+    );
+
+    const filled = logged.filter((week) =>
+        drawn.some(({ setIndex }) => at(week, setIndex))
+    );
+    if (filled.length < 2) return null;
+    const first = filled[0];
+    const span = Array.from(
+        { length: filled[filled.length - 1] - first + 1 },
+        (_, i) => first + i
+    );
+
+    const lines = drawn.map(({ setIndex, ordinal }) => ({
+        setIndex,
+        ordinal,
+        values: span.map((week) => {
+            const value = at(week, setIndex);
+            if (!value) return null;
+            return unit === 'kg' ? value.weight : value.reps;
+        }),
+    }));
+    const average = (values: number[]) =>
+        values.reduce((sum, v) => sum + v, 0) / values.length;
+    const withReps =
+        unit === 'kg' && !drawn.some(({ setIndex }) => timed(setIndex));
+    const mean = span.map((week) => {
+        const done = drawn
+            .map(({ setIndex }) => at(week, setIndex))
+            .filter((value) => value !== undefined);
+        if (done.length === 0) return null;
+        const reps = average(done.map((value) => value.reps));
+        return {
+            value:
+                unit === 'kg'
+                    ? average(done.map((value) => value.weight))
+                    : reps,
+            reps: withReps ? reps : null,
+            sets: done.length,
+        };
+    });
+    return { unit, weeks: span, lines, mean };
 }
 
 export type SessionTiming = { startedAt: Date; completedAt: Date | null };
