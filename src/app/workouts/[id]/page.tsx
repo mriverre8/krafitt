@@ -184,7 +184,7 @@ export default async function WorkoutPage({
                                     }
                                     isPublic={workout.isPublic}
                                     setVisibility={
-                                        owner
+                                        owner && (complete || workout.isPublic)
                                             ? setRoutineVisibility.bind(
                                                   null,
                                                   workout.id

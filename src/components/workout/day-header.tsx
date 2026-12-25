@@ -22,7 +22,7 @@ export function DayHeader({
     editing: boolean;
     onRename: FormAction;
     /** Already bound to this day. */
-    onDelete?: () => Promise<void>;
+    onDelete?: () => Promise<unknown>;
 }) {
     const t = useT();
     return (

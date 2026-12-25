@@ -35,7 +35,7 @@ export function RoutineDays({
         data: FormData
     ) => Promise<FormState>;
     /** Absent once the routine has started: its days are fixed from then on. */
-    onDeleteWorkout?: (workoutId: string) => Promise<void>;
+    onDeleteWorkout?: (workoutId: string) => Promise<unknown>;
     /** Same: the cursor walks the days in their order. */
     reorderDays?: (ids: string[]) => Promise<void>;
 }) {

@@ -319,6 +319,7 @@ const withPlan = {
                             repMax: true,
                             kind: true,
                             value: true,
+                            technique: true,
                         },
                     },
                 },
@@ -331,8 +332,8 @@ const withPlan = {
  * The routines someone made.
  *
  * `page` cuts it down at the database rather than in the screen. Left out, the
- * query is the whole list: the profile needs all of them to count what the
- * user has done. Membership has no say here — a profile shows what that
+ * query is the whole list: a status is worked out from the plan, so filtering
+ * by one needs them all. Membership has no say here — these are what that
  * person wrote, not what was lent to them.
  */
 export async function routinesOf(
@@ -347,6 +348,16 @@ export async function routinesOf(
         where: { creatorId: userId, kind, name: q ? like(q) : undefined },
         orderBy: { createdAt: 'desc' },
         ...page,
+        include: withPlan,
+    });
+}
+
+/** What someone made public, routines and workouts alike, newest first: what
+    their profile lists. */
+export function publicPlansOf(userId: string) {
+    return prisma.routine.findMany({
+        where: { creatorId: userId, isPublic: true },
+        orderBy: { createdAt: 'desc' },
         include: withPlan,
     });
 }

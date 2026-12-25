@@ -1,27 +1,24 @@
 import { Avatar } from '@/components/ui/avatar';
 import { FollowButton } from '@/components/profile/follow-button';
+import { PlanCard } from '@/components/profile/plan-card';
 import { ShareProfileButton } from '@/components/profile/share-profile-button';
 import { TrainingYear } from '@/components/profile/training-year';
-import { RoutineCard } from '@/components/routine/routine-card';
+import { ownRoutineState } from '@/components/routine/routine-lists';
 import { Pagination } from '@/components/ui/pagination';
 import { getT } from '@/i18n/server';
 import { currentUser } from '@/lib/auth';
 import { paginate } from '@/lib/pagination';
-import { isRoutineFinished, profileRoutines } from '@/lib/progress';
+import { routineStatus, toKind } from '@/lib/progress';
 import {
     isFollowing,
     profileUser,
-    routinesOf,
+    publicPlansOf,
     trainingDays,
 } from '@/lib/queries';
 import { dayKey, utc } from '@/lib/training-year';
 import { cardClass } from '@/lib/ui';
-import { isRoutineComplete } from '@/lib/validate';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-
-const emptyClass =
-    'border-line text-muted rounded-md border border-dashed p-6 text-center text-sm';
 
 export default async function ProfilePage({
     params,
@@ -39,31 +36,19 @@ export default async function ProfilePage({
         getT(),
     ]);
     const me = id === viewer.id;
-    const [user, routines, days, following] = await Promise.all([
+    const [user, plans, days, following] = await Promise.all([
         profileUser(id),
-        routinesOf(id),
+        publicPlansOf(id),
         trainingDays(id, yearStart),
         me ? false : isFollowing(viewer.id, id),
     ]);
     if (!user) notFound();
 
-    const summaries = routines.map((routine) => ({
-        id: routine.id,
-        name: routine.name,
-        durationWeeks: routine.durationWeeks,
-        workoutCount: routine._count.workouts,
-        cursor: routine.cursor,
-        isActive: routine.isActive,
-        isPublic: routine.isPublic,
-        finished: isRoutineFinished(
-            routine.cursor,
-            routine._count.workouts,
-            routine.durationWeeks
-        ),
-        canActivate: isRoutineComplete(routine, t),
-    }));
-
-    const { active, published } = profileRoutines(summaries, me);
+    // Nothing incomplete is left public by an edit any more (`hideIncomplete`);
+    // this is for whatever was so from before.
+    const published = plans.filter(
+        (plan) => routineStatus(ownRoutineState(plan, t)) !== 'incomplete'
+    );
     const { page, totalPages, skip, take } = paginate(
         askedPage,
         published.length
@@ -122,43 +107,33 @@ export default async function ProfilePage({
                 end={end}
             />
 
-            {(me || active) && (
+            {published.length > 0 && (
                 <section className="space-y-3">
                     <h2 className="eyebrow text-muted">
-                        {t('profile.activeTitle')}
+                        {t('profile.publicTitle')}
                     </h2>
-                    {active ? (
-                        <RoutineCard {...active} />
-                    ) : (
-                        <p className={emptyClass}>{t('profile.noActive')}</p>
-                    )}
+                    <ul className="space-y-3">
+                        {published.slice(skip, skip + take).map((plan) => (
+                            <li key={plan.id}>
+                                <PlanCard
+                                    id={plan.id}
+                                    name={plan.name}
+                                    kind={toKind(plan.kind)}
+                                    durationWeeks={plan.durationWeeks}
+                                    days={plan._count.workouts}
+                                    exercises={
+                                        plan.workouts[0]?.exercises.length ?? 0
+                                    }
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                    <Pagination
+                        page={page}
+                        totalPages={totalPages}
+                    />
                 </section>
             )}
-
-            <section className="space-y-3">
-                <h2 className="eyebrow text-muted">
-                    {t('profile.publicTitle')}
-                </h2>
-                {published.length > 0 ? (
-                    <>
-                        <ul className="space-y-3">
-                            {published
-                                .slice(skip, skip + take)
-                                .map((routine) => (
-                                    <li key={routine.id}>
-                                        <RoutineCard {...routine} />
-                                    </li>
-                                ))}
-                        </ul>
-                        <Pagination
-                            page={page}
-                            totalPages={totalPages}
-                        />
-                    </>
-                ) : (
-                    <p className={emptyClass}>{t('profile.noPublic')}</p>
-                )}
-            </section>
         </div>
     );
 }

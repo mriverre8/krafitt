@@ -4,6 +4,7 @@ import {
     routineHistory,
     countRequests,
     requestsOf,
+    publicPlansOf,
     routinesOf,
     todayWorkout,
     trainingDays,
@@ -330,6 +331,41 @@ describe('routinesOf', () => {
         await routinesOf('ada', { kind: 'workout' });
         expect(findRoutines.mock.calls[1][0].where).toMatchObject({
             kind: 'workout',
+        });
+    });
+});
+
+// What a plan is still missing is worked out from these rows: a field left out
+// of the query is a hole nobody reports.
+describe('the plan a list reads', () => {
+    beforeEach(() => findRoutines.mockResolvedValue([]));
+
+    it.each([
+        ['routinesOf', routinesOf],
+        ['publicPlansOf', publicPlansOf],
+    ])('%s brings every field a set is judged by', async (_, query) => {
+        await query('ada');
+
+        const [{ include }] = findRoutines.mock.lastCall!;
+        expect(include.workouts.select.exercises.select.sets.select).toEqual({
+            repMode: true,
+            repMin: true,
+            repMax: true,
+            kind: true,
+            value: true,
+            technique: true,
+        });
+    });
+});
+
+describe('publicPlansOf', () => {
+    it('asks for what that person made public, of either kind', async () => {
+        findRoutines.mockResolvedValue([]);
+        await publicPlansOf('ada');
+
+        expect(findRoutines.mock.lastCall![0].where).toEqual({
+            creatorId: 'ada',
+            isPublic: true,
         });
     });
 });

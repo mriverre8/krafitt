@@ -2,6 +2,7 @@
 
 import type { ConfirmModalProps } from '@/components/modal/confirm-modal';
 import { useT } from '@/i18n/use-t';
+import type { FormState } from '@/lib/forms';
 import { showModal } from '@/store/modal';
 import { toast } from '@/store/toast';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
@@ -34,9 +35,10 @@ export function ActionButton({
         startTransition(async () => {
             try {
                 const result = await action();
-                const error = (result as { error?: string } | undefined)?.error;
+                const { error, notice } = (result ?? {}) as FormState;
                 if (error) toast(error, 'error');
                 else if (success) toast(success);
+                if (notice) toast(notice);
             } catch (cause) {
                 if (success && isRedirectError(cause)) toast(success);
                 unstable_rethrow(cause);

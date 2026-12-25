@@ -135,4 +135,14 @@ describe('ActionButton', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         window.removeEventListener('error', onError);
     });
+
+    it('says what else the action did', async () => {
+        const action = vi
+            .fn()
+            .mockResolvedValue({ ok: true, notice: 'Now private' });
+        render(withToasts(<ActionButton action={action}>Delete</ActionButton>));
+        fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+        expect(await screen.findByText('Now private')).toBeInTheDocument();
+    });
 });

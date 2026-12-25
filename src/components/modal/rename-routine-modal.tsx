@@ -40,7 +40,8 @@ export function RenameRoutineModal({
         if (!state.ok) return;
         onClose();
         if (success) toast(success);
-    }, [state.ok, onClose, success]);
+        if (state.notice) toast(state.notice);
+    }, [state.ok, state.notice, onClose, success]);
 
     return (
         <Modal

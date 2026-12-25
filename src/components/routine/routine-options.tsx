@@ -66,6 +66,7 @@ export function RoutineOptions({
     /** Where the plan downloads as a spreadsheet, once it is complete. */
     exportHref?: string;
     isPublic?: boolean;
+    /** The owner's, on a complete plan: nothing else can be made public. */
     setVisibility?: (isPublic: boolean) => Promise<unknown>;
     /** A workout is handed the same menu, with fewer rows and its own words. */
     kind?: RoutineKind;
@@ -172,9 +173,9 @@ export function RoutineOptions({
                     )}
                     {setVisibility && (
                         <ActionButton
-                            action={async () => {
+                            action={() => {
                                 close();
-                                await setVisibility(!isPublic);
+                                return setVisibility(!isPublic);
                             }}
                             success={t(
                                 isPublic

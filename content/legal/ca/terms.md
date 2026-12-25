@@ -1,4 +1,4 @@
-_Última actualització: 12 de setembre de 2026_
+_Última actualització: 25 de desembre de 2026_
 
 Aquests són els termes d'ús de Krafitt. Fer servir l'aplicació vol dir que els
 acceptes.
@@ -25,9 +25,9 @@ tu, consulta amb un metge o amb un entrenador qualificat abans de fer-la.
 
 ## El teu compte
 
-Necessites un correu electrònic i una contrasenya. La contrasenya és cosa teva:
-ets responsable del que passi sota el teu compte. Si creus que algú altre hi té
-accés, canvia-la i avisa'm a
+Et registres amb un correu electrònic i una contrasenya, o entres amb el teu
+compte de Google o GitHub. Guardar aquest accés és cosa teva: ets responsable del
+que passi sota el teu compte. Si creus que algú altre hi té accés, avisa'm a
 [krafitt@gmail.com](mailto:krafitt@gmail.com).
 
 Un compte per persona. No et registris amb el correu d'una altra persona.
@@ -35,11 +35,20 @@ Un compte per persona. No et registris amb el correu d'una altra persona.
 ## El teu contingut
 
 Les rutines i els registres que escrius continuen sent teus. Krafitt no en
-reclama la propietat i no els publica, ven ni comparteix. Només concedeixes el
-que cal perquè el servei funcioni: desar les teves dades i mostrar-te-les.
+reclama la propietat, no els ven i no els publica ni comparteix pel seu compte.
+Només concedeixes el que cal perquè el servei funcioni: desar les teves dades,
+mostrar-te-les i ensenyar-les a qui tu decideixis.
 
-No facis servir els camps de text lliure — noms de rutina, de dia, d'exercici,
-tècniques — per a res il·legal, abusiu o que infringeixi drets de tercers.
+El que decideixes és això: en fer pública una rutina o un entrenament, qualsevol
+persona amb compte en pot llegir el pla i desar-ne una còpia; en convidar algú a
+una rutina, també hi veu el teu historial; i en enviar-ne una, qui l'accepta es
+queda amb una còpia. Aquestes còpies són seves i continuen allà encara que
+esborris l'original. El teu perfil el veu qualsevol persona amb compte; què
+ensenya exactament és a la [política de privacitat](/legal/privacy).
+
+No facis servir els camps de text lliure — el teu nom, els de rutina, de dia,
+d'exercici, tècniques — ni la foto de perfil per a res il·legal, abusiu o que
+infringeixi drets de tercers. Altres persones els poden veure.
 
 ## Disponibilitat
 

@@ -223,7 +223,7 @@ export default async function RoutinePage({
                                     }
                                     isPublic={routine.isPublic}
                                     setVisibility={
-                                        owner
+                                        owner && (complete || routine.isPublic)
                                             ? setRoutineVisibility.bind(
                                                   null,
                                                   routine.id

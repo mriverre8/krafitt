@@ -78,7 +78,7 @@ export function WorkoutEditor({
         no heading or day menu of its own. */
     onRenameWorkout?: FormAction;
     /** Absent once the routine has started: its days are fixed from then on. */
-    onDeleteWorkout?: (workoutId: string) => Promise<void>;
+    onDeleteWorkout?: (workoutId: string) => Promise<unknown>;
     /** Exercises the day archived, by name. Naming a card after one brings it
         back with its history — the server matches exercises by name. */
     retired?: string[];
@@ -135,6 +135,7 @@ export function WorkoutEditor({
     // again with it.
     const announce = useEffectEvent((answer: typeof state) => {
         if (answer.saved) toast(t('toast.daySaved'));
+        if (answer.notice) toast(answer.notice);
         if (answer.error) toast(answer.error, 'error');
     });
     useEffect(() => announce(state), [state]);

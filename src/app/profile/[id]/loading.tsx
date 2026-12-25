@@ -1,6 +1,8 @@
-import { Bar, RoutineCardSkeleton, Skeleton } from '@/components/ui/skeleton';
+import { Bar, Skeleton } from '@/components/ui/skeleton';
 import { cardClass, eyebrowLine } from '@/lib/ui';
 
+/** Nothing for the public plans: whether there are any is not known yet, and
+    the block is not there without them. */
 export default function Loading() {
     return (
         <Skeleton>
@@ -30,16 +32,6 @@ export default function Loading() {
                     </div>
                     <Bar className="h-5 w-32" />
                 </div>
-            </div>
-
-            <div className="space-y-3">
-                <Bar className={`w-32 ${eyebrowLine}`} />
-                <RoutineCardSkeleton accent />
-            </div>
-
-            <div className="space-y-3">
-                <Bar className={`w-32 ${eyebrowLine}`} />
-                <RoutineCardSkeleton />
             </div>
         </Skeleton>
     );
