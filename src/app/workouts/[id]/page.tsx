@@ -76,13 +76,13 @@ export default async function WorkoutPage({
     const [workout, t] = await Promise.all([routineDetail(id), getT()]);
     if (!workout || toKind(workout.kind) !== 'workout') notFound();
     const owner = workout.creatorId === user.id;
-    if (!owner && !workout.isPublic) notFound();
+    const complete = isRoutineComplete(workout, t);
+    // Public opens the plan to anyone, once it is complete.
+    if (!owner && !(workout.isPublic && complete)) notFound();
 
     // Made with its one day, and it can never lose it.
     const day = workout.workouts[0];
     if (!day) notFound();
-
-    const complete = isRoutineComplete(workout, t);
 
     // The time under way, for its finish button to word itself by.
     const logs = toLogs(
@@ -184,7 +184,7 @@ export default async function WorkoutPage({
                                     }
                                     isPublic={workout.isPublic}
                                     setVisibility={
-                                        owner
+                                        owner && (complete || workout.isPublic)
                                             ? setRoutineVisibility.bind(
                                                   null,
                                                   workout.id
@@ -229,12 +229,6 @@ export default async function WorkoutPage({
                                 username={workout.creator.username}
                                 image={workout.creator.image}
                             />
-                            {!complete && (
-                                <StatusBadge
-                                    status="incomplete"
-                                    kind="workout"
-                                />
-                            )}
                         </div>
                     ) : !complete ? (
                         <StatusBadge
@@ -345,6 +339,12 @@ export default async function WorkoutPage({
                     faults={workoutFaults(day.exercises)}
                     retired={retired?.[day.id]}
                     saveExercises={saveExercises}
+                    // An active one is refused instead, and stays public.
+                    hides={
+                        workout.isPublic && !workout.isActive
+                            ? 'workout'
+                            : undefined
+                    }
                     empty={
                         <div className={cardClass}>
                             <h2 className="display text-3xl">

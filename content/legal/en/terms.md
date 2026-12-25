@@ -1,4 +1,4 @@
-_Last updated: 12 September 2026_
+_Last updated: 25 December 2026_
 
 These are the terms for using Krafitt. Using the app means you accept them.
 
@@ -25,9 +25,9 @@ doctor or a qualified coach before doing it.
 
 ## Your account
 
-You need an email address and a password. Keep the password to yourself — you
-are responsible for what happens under your account. If you think someone else
-has access to it, change it and tell me at
+You sign up with an email address and a password, or sign in with your Google or
+GitHub account. Keep that access to yourself — you are responsible for what
+happens under your account. If you think someone else has access to it, tell me at
 [krafitt@gmail.com](mailto:krafitt@gmail.com).
 
 One account per person. Do not sign up with someone else's email.
@@ -35,11 +35,21 @@ One account per person. Do not sign up with someone else's email.
 ## Your content
 
 The routines and logs you write stay yours. Krafitt claims no ownership of
-them and does not publish, sell or share them. You grant only what is needed
-to run the service: storing your data and showing it back to you.
+them, does not sell them, and does not publish or share them of its own accord.
+You grant only what is needed to run the service: storing your data, showing it
+back to you, and showing it to whoever you decide.
 
-Do not use the free-text fields — routine names, day names, exercise names,
-techniques — for anything unlawful, abusive or infringing.
+What you decide is this: when you make a routine or a workout public, anyone with
+an account can read the plan and save a copy; when you invite someone to a
+routine, they also see your history in it; when you accept one from someone who
+asks to join your copy, so do they; and when you send one, whoever accepts it
+keeps a copy. Those copies are theirs and stay there even if you delete the
+original. Anyone with an account can see your profile; exactly what it shows is
+in the [privacy policy](/legal/privacy).
+
+Do not use the free-text fields — your name, routine names, day names, exercise
+names, techniques — or your profile picture for anything unlawful, abusive or
+infringing. Other people can see them.
 
 ## Availability
 

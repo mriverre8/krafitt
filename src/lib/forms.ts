@@ -4,9 +4,10 @@ import type { KindedSet } from './sets';
 /**
  * Shape returned by every form server action, consumed by useActionState.
  * A form that keeps its own state clears it on `ok`, and on `error` it holds
- * on to whatever the user typed.
+ * on to whatever the user typed. `notice` is something else the action did on
+ * the way, that the user has to be told about.
  */
-export type FormState = { error?: string; ok?: true };
+export type FormState = { error?: string; ok?: true; notice?: string };
 
 export type FormAction = (
     previous: FormState,
@@ -30,7 +31,6 @@ export type FoundUser = {
  */
 export type MemberSearchState = FormState & {
     found?: FoundUser;
-    notice?: string;
 };
 
 /** One exercise as the database holds it. The kind is optional only so that a

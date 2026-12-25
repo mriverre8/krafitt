@@ -20,6 +20,7 @@ export function DaySwitcher({
     index,
     baseId,
     addDay,
+    addDayNote,
     onReorder,
     onSelect,
 }: {
@@ -27,6 +28,8 @@ export function DaySwitcher({
     index: number;
     baseId: string;
     addDay?: FormAction;
+    /** What adding a day will also do, for the modal to say first. */
+    addDayNote?: string;
     /** Absent once the routine has started: its days are fixed from then on. */
     onReorder?: (ids: string[]) => Promise<void>;
     onSelect: (index: number) => void;
@@ -194,6 +197,7 @@ export function DaySwitcher({
                                 label: t('routine.dayLabel'),
                                 placeholder: t('routine.dayPlaceholder'),
                                 confirmLabel: t('common.add'),
+                                note: addDayNote,
                             })
                         }
                         aria-label={t('routine.addDayTitle')}

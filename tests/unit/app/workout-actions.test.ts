@@ -1,5 +1,7 @@
 import {
+    addWorkout,
     createWorkout,
+    deleteWorkout,
     duplicateRoutine,
     cancelDay,
     logPastSet,
@@ -7,9 +9,11 @@ import {
     pickDay,
     renameWorkout,
     reorderWorkouts,
+    saveExercises,
     saveRoutine,
     sendRoutine,
     setActiveRoutine,
+    setRoutineVisibility,
     skipDay,
     skipWeek,
     startDay,
@@ -39,6 +43,7 @@ const requireUnstarted = vi.fn();
 const upsertRequest = vi.fn();
 const requireRoutine = vi.fn();
 const routineDetail = vi.fn();
+const isMember = vi.fn();
 const redirect = vi.fn((to: string) => {
     throw new Error(`redirect ${to}`);
 });
@@ -65,6 +70,15 @@ vi.mock('@/lib/db', () => ({
             findMany: (...args: unknown[]) => findWorkouts(...args),
             findUnique: (...args: unknown[]) => findWorkout(...args),
             update: (...args: unknown[]) => updateWorkout(...args),
+            count: async () => 1,
+            create: async () => ({}),
+            delete: async () => ({}),
+        },
+        exercise: {
+            findMany: async () => [],
+            deleteMany: () => {},
+            updateMany: () => {},
+            create: () => {},
         },
         workoutSession: {
             upsert: (...args: unknown[]) => upsertSession(...args),
@@ -95,7 +109,7 @@ vi.mock('@/lib/access', async (importOriginal) => ({
 vi.mock('@/lib/queries', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/lib/queries')>()),
     routineDetail: (...args: unknown[]) => routineDetail(...args),
-    isMember: async () => false,
+    isMember: (...args: unknown[]) => isMember(...args),
 }));
 
 // The real translator, so the messages under test are the shipped ones.
@@ -159,6 +173,7 @@ beforeEach(() => {
     ])
         mock.mockReset();
     redirect.mockClear();
+    isMember.mockReset().mockResolvedValue(false);
     requireRoutine.mockResolvedValue({ id: 'r2', kind: 'routine' });
     findLogs.mockResolvedValue([]);
     updateMany.mockResolvedValue({ count: 1 });
@@ -1192,6 +1207,25 @@ describe('saveRoutine', () => {
             creatorId: 'ada',
         });
     });
+
+    // Left public by an edit from before incomplete plans were taken back.
+    it('copies an incomplete public routine for its members only', async () => {
+        routineDetail.mockResolvedValue({
+            ...plan('routine'),
+            creatorId: 'bob',
+            isPublic: true,
+            workouts: [{ name: 'Day', order: 0, exercises: [] }],
+        });
+        create.mockResolvedValue({ id: 'r7' });
+
+        expect((await saveRoutine('r2'))?.error).toBeTruthy();
+        expect(create).not.toHaveBeenCalled();
+
+        isMember.mockResolvedValue(true);
+        await expect(saveRoutine('r2')).rejects.toThrow(
+            'redirect /routines/r7'
+        );
+    });
 });
 
 describe('reorderWorkouts', () => {
@@ -1235,5 +1269,114 @@ describe('reorderWorkouts', () => {
         ])
             await expect(reorderWorkouts('r2', ids)).rejects.toThrow();
         expect(transaction).not.toHaveBeenCalled();
+    });
+});
+
+describe('setRoutineVisibility', () => {
+    const mine = { ...plan('routine'), creatorId: 'ada' };
+
+    it('publishes a complete plan', async () => {
+        routineDetail.mockResolvedValue(mine);
+
+        expect(await setRoutineVisibility('r2', true)).toEqual({ ok: true });
+        expect(update).toHaveBeenCalledWith({
+            where: { id: 'r2' },
+            data: { isPublic: true },
+        });
+    });
+
+    it('refuses to publish an incomplete one, but always hides it', async () => {
+        routineDetail.mockResolvedValue({ ...mine, workouts: [] });
+
+        expect(await setRoutineVisibility('r2', true)).toEqual({
+            error: 'Complete it before making it public',
+        });
+        expect(update).not.toHaveBeenCalled();
+
+        expect(await setRoutineVisibility('r2', false)).toEqual({ ok: true });
+    });
+
+    it('writes nothing to a routine that is not the user’s', async () => {
+        routineDetail.mockResolvedValue({ ...mine, creatorId: 'eve' });
+
+        await expect(setRoutineVisibility('r2', true)).rejects.toThrow();
+        expect(update).not.toHaveBeenCalled();
+    });
+});
+
+describe('an edit to a public plan', () => {
+    const form = (fields: Record<string, string>) => {
+        const data = new FormData();
+        for (const [key, value] of Object.entries(fields)) data.set(key, value);
+        return data;
+    };
+    // What the day holds is read back through `routineDetail`, which each test
+    // answers for: this only has to be a plan the server can read.
+    const saved = JSON.stringify([
+        {
+            id: null,
+            name: 'Squat',
+            sets: [
+                { kind: 'normal', mode: 'range', repMin: '8', repMax: '10' },
+            ],
+        },
+    ]);
+    const edits = {
+        'saving a day': () =>
+            saveExercises({}, form({ workoutId: 'd1', plan: saved })),
+        'adding a day': () =>
+            addWorkout({}, form({ routineId: 'r2', name: 'Legs' })),
+        'deleting a day': () => deleteWorkout('d1'),
+    };
+    const hidden = { where: { id: 'r2' }, data: { isPublic: false } };
+
+    const stands = (kind: string, isPublic: boolean, complete: boolean) => {
+        const routine = { id: 'r2', kind, isPublic, isActive: false };
+        requireRoutine.mockResolvedValue(routine);
+        requireUnstarted.mockResolvedValue(routine);
+        routineDetail.mockResolvedValue({
+            ...plan(kind),
+            isPublic,
+            ...(complete ? {} : { workouts: [{ exercises: [] }] }),
+        });
+    };
+
+    it.each(Object.entries(edits))(
+        '%s takes it back to private if that leaves it incomplete',
+        async (_, edit) => {
+            stands('routine', true, false);
+
+            expect((await edit()).notice).toBe(
+                'The routine is incomplete, so it is now private'
+            );
+            expect(update).toHaveBeenCalledWith(hidden);
+        }
+    );
+
+    it.each(Object.entries(edits))(
+        '%s leaves it public while it is complete',
+        async (_, edit) => {
+            stands('routine', true, true);
+
+            const { ok, notice } = await edit();
+            expect(ok).toBe(true);
+            expect(notice).toBeUndefined();
+            expect(update).not.toHaveBeenCalled();
+        }
+    );
+
+    it('says it of a workout in its own words', async () => {
+        stands('workout', true, false);
+
+        expect((await edits['saving a day']()).notice).toBe(
+            'The workout is incomplete, so it is now private'
+        );
+    });
+
+    it('has nothing to say of a private one', async () => {
+        stands('routine', false, false);
+
+        expect((await edits['saving a day']()).notice).toBeUndefined();
+        expect(update).not.toHaveBeenCalled();
     });
 });

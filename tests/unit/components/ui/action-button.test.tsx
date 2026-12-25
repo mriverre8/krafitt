@@ -1,4 +1,5 @@
 import { ActionButton } from '@/components/ui/action-button';
+import { useToastStore } from '@/store/toast';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -134,5 +135,16 @@ describe('ActionButton', () => {
         );
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         window.removeEventListener('error', onError);
+    });
+
+    it('says what else the action did', async () => {
+        const action = vi
+            .fn()
+            .mockResolvedValue({ ok: true, notice: 'Now private' });
+        render(withToasts(<ActionButton action={action}>Delete</ActionButton>));
+        fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+        expect(await screen.findByText('Now private')).toBeInTheDocument();
+        expect(useToastStore.getState().toasts[0].kind).toBe('notice');
     });
 });

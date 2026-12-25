@@ -19,6 +19,14 @@ export function kilos(value: string) {
     another address. */
 export const normalEmail = (email: string) => email.trim().toLowerCase();
 
+/** The Prisma filter for exactly this email, whatever its case. Prisma turns a
+    case-blind `equals` into an ILIKE and leaves its wildcards alone, so `a%`
+    would find whoever's starts with an a: they are escaped here. */
+export const emailIs = (email: string) => ({
+    equals: email.trim().replace(/[\\%_]/g, '\\$&'),
+    mode: 'insensitive' as const,
+});
+
 /** The calendar day `date` falls on in `timeZone`, as YYYY-MM-DD. The server
     knows no one's zone, so it is the client's to send: one missing or not a
     zone at all reads as UTC. */

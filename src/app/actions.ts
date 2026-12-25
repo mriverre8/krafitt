@@ -59,7 +59,7 @@ import {
     isLockedLog,
     weekDays,
 } from '@/lib/queries';
-import { calendarDay } from '@/lib/utils';
+import { calendarDay, emailIs } from '@/lib/utils';
 import { isRoutineComplete, workoutProblems } from '@/lib/validate';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -200,22 +200,53 @@ export async function deactivateRoutine(routineId: string) {
 }
 
 /**
- * Sharing is a read grant and nothing more: public only ever opens the plan to
- * whoever holds the id. Editing, activating and the logs stay with the owner,
- * which is why nothing else in here had to change.
+ * Sharing is a read grant and nothing more: public opens the plan to anyone
+ * with an account, and lists it on its owner's profile. Editing, activating and
+ * the logs stay with the owner.
+ * Only a complete plan can be public: `hideIncomplete` takes it back, and what
+ * a stranger reads or copies is checked again, for one that slipped through.
  */
 export async function setRoutineVisibility(
     routineId: string,
     isPublic: boolean
-) {
+): Promise<FormState> {
     const user = await requireUser();
-    const routine = await requireRoutine(routineId, user.id);
+    const t = await getT();
+    const routine = await requireOwner(await routineDetail(routineId), user.id);
+    if (isPublic && !isRoutineComplete(routine, t))
+        return { error: t('error.publishIncomplete') };
 
     await prisma.routine.update({
         where: { id: routineId },
         data: { isPublic },
     });
     revalidatePath(`${sectionOf(routine.kind)}/${routineId}`);
+    return { ok: true };
+}
+
+/**
+ * Takes a public plan back to private once an edit has left it incomplete, and
+ * hands back what to tell its owner. Called after every write that can leave a
+ * hole in the plan. Completing it again does not publish it: that is asked for.
+ */
+async function hideIncomplete(
+    { isPublic }: { isPublic: boolean },
+    routineId: string,
+    t: Translate
+): Promise<string | undefined> {
+    if (!isPublic) return;
+    const routine = await routineDetail(routineId);
+    if (!routine || isRoutineComplete(routine, t)) return;
+
+    await prisma.routine.update({
+        where: { id: routineId },
+        data: { isPublic: false },
+    });
+    return t(
+        toKind(routine.kind) === 'workout'
+            ? 'toast.workoutHidden'
+            : 'toast.routineHidden'
+    );
 }
 
 export async function renameRoutine(
@@ -376,7 +407,8 @@ export async function duplicateRoutine(routineId: string) {
 
 /**
  * Someone else's plan, made one's own: whoever may read it may keep it —
- * through public, or through being let in. The name stays — in the saver's list there is no original for it to be a copy of.
+ * through public, if it is complete, or through being let in. The name stays —
+ * in the saver's list there is no original for it to be a copy of.
  */
 export async function saveRoutine(routineId: string) {
     const user = await requireUser();
@@ -385,7 +417,8 @@ export async function saveRoutine(routineId: string) {
 
     const allowed =
         routine.creatorId !== user.id &&
-        (routine.isPublic || (await isMember(routineId, user.id)));
+        ((routine.isPublic && isRoutineComplete(routine, t)) ||
+            (await isMember(routineId, user.id)));
     if (!allowed) return { error: t('error.noAccess') };
 
     const copy = await copyRoutine(routine, user.id, routine.name);
@@ -469,12 +502,13 @@ export async function addWorkout(
     const t = await getT();
     if (!name) return { error: t('error.workoutName') };
     if (name.length > NAME_MAX) return { error: t('error.nameTooLong') };
-    await requireUnstartedRoutine(routineId, user.id);
+    const routine = await requireUnstartedRoutine(routineId, user.id);
 
     const order = await prisma.workout.count({ where: { routineId } });
     await prisma.workout.create({ data: { routineId, name, order } });
+    const notice = await hideIncomplete(routine, routineId, t);
     revalidatePath(`/routines/${routineId}`);
-    return { ok: true };
+    return { ok: true, notice };
 }
 
 export async function addWorkoutTo(
@@ -699,6 +733,8 @@ export async function saveExercises(
         }),
     ]);
 
+    const notice = await hideIncomplete(routine, routineId, t);
+
     // The page the editor is on, whichever kind it is: its badge and its list
     // of what is missing are drawn from what was just saved.
     revalidatePath(`${sectionOf(routine.kind)}/${routineId}`);
@@ -725,7 +761,7 @@ export async function saveExercises(
             },
         },
     });
-    return { ok: true, saved };
+    return { ok: true, saved, notice };
 }
 
 export async function renameWorkout(
@@ -783,13 +819,16 @@ export async function reorderWorkouts(routineId: string, ids: string[]) {
     revalidatePath('/');
 }
 
-export async function deleteWorkout(workoutId: string) {
+export async function deleteWorkout(workoutId: string): Promise<FormState> {
     const user = await requireUser();
+    const t = await getT();
     const routineId = await routineIdOfWorkout(workoutId);
-    await requireUnstartedRoutine(routineId, user.id);
+    const routine = await requireUnstartedRoutine(routineId, user.id);
     await prisma.workout.delete({ where: { id: workoutId } });
+    const notice = await hideIncomplete(routine, routineId, t);
     revalidatePath(`/routines/${routineId}`);
     revalidatePath('/');
+    return { ok: true, notice };
 }
 
 // ---------- training ----------
@@ -1449,7 +1488,7 @@ export async function findRoutineMember(
 
 const userByEmail = (email: string) =>
     prisma.user.findFirst({
-        where: { email: { equals: email.trim(), mode: 'insensitive' } },
+        where: { email: emailIs(email) },
         select: { id: true, name: true, username: true, image: true },
     });
 

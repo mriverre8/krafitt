@@ -5,6 +5,7 @@ import { EXERCISES } from '@/lib/constants';
 import type { DayAction, FormAction } from '@/lib/forms';
 import {
     blankExerciseFault,
+    workoutProblems,
     type ExerciseFault,
     type Problem,
 } from '@/lib/validate';
@@ -21,12 +22,15 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { sameExercise } from '@/lib/history';
+import type { RoutineKind } from '@/lib/progress';
+import { showModal } from '@/store/modal';
 import { toast } from '@/store/toast';
 import { useDiscardSignal, useEditMode } from '@/components/routine/edit-mode';
 import {
     emptyExercise,
     moveExercise,
     toDrafts,
+    toPlan,
     type ExerciseDraft,
 } from '@/lib/drafts';
 import { swap } from '@/lib/swap';
@@ -64,6 +68,8 @@ export function WorkoutEditor({
     saveExercises,
     onRenameWorkout,
     onDeleteWorkout,
+    hides,
+    deleteHides,
     retired = [],
     empty,
 }: {
@@ -78,7 +84,12 @@ export function WorkoutEditor({
         no heading or day menu of its own. */
     onRenameWorkout?: FormAction;
     /** Absent once the routine has started: its days are fixed from then on. */
-    onDeleteWorkout?: (workoutId: string) => Promise<void>;
+    onDeleteWorkout?: (workoutId: string) => Promise<unknown>;
+    /** What saving the day with something missing takes back to private, if
+        it is public: it is said before the save goes, not only after. */
+    hides?: RoutineKind;
+    /** The same for deleting the day. */
+    deleteHides?: boolean;
     /** Exercises the day archived, by name. Naming a card after one brings it
         back with its history — the server matches exercises by name. */
     retired?: string[];
@@ -135,6 +146,7 @@ export function WorkoutEditor({
     // again with it.
     const announce = useEffectEvent((answer: typeof state) => {
         if (answer.saved) toast(t('toast.daySaved'));
+        if (answer.notice) toast(answer.notice, 'notice');
         if (answer.error) toast(answer.error, 'error');
     });
     useEffect(() => announce(state), [state]);
@@ -228,11 +240,24 @@ export function WorkoutEditor({
      * A `<form action>` opens the transition for you; dispatching by hand has to
      * open it here, or `pending` never flips and the button stays live mid-save.
      */
-    function save() {
+    function send() {
         const data = new FormData();
         data.set('workoutId', workout.id);
         data.set('plan', plan);
         startTransition(() => formAction(data));
+    }
+
+    function save() {
+        const whole =
+            workoutProblems({ exercises: toPlan(drafts) }, t).length === 0;
+        if (!hides || whole) return send();
+        showModal('confirm', {
+            title: t('exercise.saveHidesTitle'),
+            message: t(`${hides}.saveHides`),
+            confirmLabel: t('exercise.saveAnyway'),
+            danger: false,
+            onConfirm: send,
+        });
     }
 
     return (
@@ -242,6 +267,7 @@ export function WorkoutEditor({
                     name={workout.name}
                     editing={editing}
                     onRename={onRenameWorkout}
+                    deleteHides={deleteHides}
                     onDelete={
                         onDeleteWorkout && (() => onDeleteWorkout(workout.id))
                     }

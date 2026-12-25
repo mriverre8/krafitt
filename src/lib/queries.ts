@@ -18,6 +18,7 @@ import {
     type RoutineKind,
 } from './progress';
 import { dayKey } from './training-year';
+import { emailIs } from './utils';
 
 /**
  * A day's plan: its exercises in order, with their sets. Archived exercises
@@ -319,6 +320,7 @@ const withPlan = {
                             repMax: true,
                             kind: true,
                             value: true,
+                            technique: true,
                         },
                     },
                 },
@@ -331,8 +333,8 @@ const withPlan = {
  * The routines someone made.
  *
  * `page` cuts it down at the database rather than in the screen. Left out, the
- * query is the whole list: the profile needs all of them to count what the
- * user has done. Membership has no say here — a profile shows what that
+ * query is the whole list: a status is worked out from the plan, so filtering
+ * by one needs them all. Membership has no say here — these are what that
  * person wrote, not what was lent to them.
  */
 export async function routinesOf(
@@ -351,6 +353,26 @@ export async function routinesOf(
     });
 }
 
+/** What someone made public, routines and workouts alike, newest first: what
+    their profile lists. */
+export function publicPlansOf(
+    userId: string,
+    page: { skip: number; take: number }
+) {
+    return prisma.routine.findMany({
+        where: { creatorId: userId, isPublic: true },
+        orderBy: { createdAt: 'desc' },
+        ...page,
+        include: withPlan,
+    });
+}
+
+export function countPublicPlans(userId: string) {
+    return prisma.routine.count({
+        where: { creatorId: userId, isPublic: true },
+    });
+}
+
 /** Routines `userId` was let into. The creator is never a member, so this
     never matches the user's own. */
 const sharedWith = (userId: string) => ({ members: { some: { userId } } });
@@ -364,8 +386,9 @@ export type SharedSearchField = (typeof SHARED_SEARCH_FIELDS)[number];
 
 /** Routines `userId` was let into that a search on the shared list matches:
     by the routine's own name, or by whose it is — their name or their email.
-    `by` narrows it to one of those; left out, any of them will do. No search,
-    no narrowing. */
+    The email only whole: nobody is shown it, and matching a piece of it would
+    let it be guessed letter by letter. `by` narrows it to one of those; left
+    out, any of them will do. No search, no narrowing. */
 function sharedMatching(
     userId: string,
     q?: string,
@@ -375,7 +398,7 @@ function sharedMatching(
     const fields = {
         routine: { name: like(q) },
         person: { creator: { name: like(q) } },
-        email: { creator: { email: like(q) } },
+        email: { creator: { email: emailIs(q) } },
     } satisfies Record<SharedSearchField, Prisma.RoutineWhereInput>;
     return {
         ...sharedWith(userId),

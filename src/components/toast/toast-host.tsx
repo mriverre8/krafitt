@@ -1,16 +1,23 @@
 'use client';
 
 import { TOAST_MS, useToastStore } from '@/store/toast';
-import { CircleAlert, CircleCheck } from 'lucide-react';
+import { CircleAlert, CircleCheck, Info } from 'lucide-react';
 
 /** The colour of what happened, on the icon and the timer: an error reads in
-    danger, like a `FormError`; anything else in ink, with the mark in done. */
+    danger, like a `FormError`; anything else in ink, with the mark in done —
+    or in pencil for a notice, which is not a job done. */
 const tone = {
     success: {
         mark: 'text-done-ink',
         text: 'text-ink',
         bar: 'bg-done',
         Icon: CircleCheck,
+    },
+    notice: {
+        mark: 'text-muted',
+        text: 'text-ink',
+        bar: 'bg-muted',
+        Icon: Info,
     },
     error: {
         mark: 'text-danger',

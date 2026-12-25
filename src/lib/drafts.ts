@@ -11,6 +11,7 @@
 import type { SavedExercise } from './forms';
 import { isRepMode, type RepMode } from './reps';
 import { setKind, type SetKind } from './sets';
+import type { ExercisePlan } from './validate';
 
 export type SetDraft = {
     kind: SetKind;
@@ -70,6 +71,25 @@ export function toDrafts(
             repMin: set.repMin?.toString() ?? '',
             repMax: set.repMax?.toString() ?? '',
             value: set.value?.toString() ?? '',
+            technique: set.technique,
+        })),
+    }));
+}
+
+/** The drafts as the plan saving them would leave, for `validate.ts` to say
+    before they are sent whether the day is whole. */
+export function toPlan(drafts: ExerciseDraft[]): ExercisePlan[] {
+    const number = (field: string) =>
+        field.trim() === '' ? null : Number.parseInt(field, 10);
+    return drafts.map(({ name, preview, sets }) => ({
+        name,
+        preview,
+        sets: sets.map((set) => ({
+            kind: set.kind,
+            repMode: set.mode,
+            repMin: number(set.repMin),
+            repMax: number(set.repMax),
+            value: number(set.value),
             technique: set.technique,
         })),
     }));

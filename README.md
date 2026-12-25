@@ -13,7 +13,7 @@ Next.js App Router, server actions for every mutation, Prisma 7 on PostgreSQL, B
 - **Routine history** — per routine, a day-by-day and week-by-week grid of everything logged, including the weeks that were skipped.
 - **People on a routine** — the owner adds others by email. Everyone added can read the plan and the history, can save their own copy, and can walk out on their own. Editing, deleting, publishing, activating and training stay with the owner.
 - **Editing while training** — exercises and sets stay editable until the routine is finished; the days themselves are fixed once it starts, since the cursor counts them by position. Nothing logged is ever rewritten: within a day an exercise is its name, so swapping one for another archives the old one — gone from the plan and the history page, its logs kept — and starts the new one blank, and naming a card after an archived exercise (the name field searches them) brings it back. A set is logged under its *slot* — `2`, `2.DS1`, `2.t` — rather than its position, so adding a drop set shifts nothing, a removed set finds its numbers again when it is put back, and turning a set timed starts it over (`src/lib/history.ts`). The active routine only saves complete days.
-- **Profile** — active routine, finished routines, and completed-workout count.
+- **Profile** — the year of training, and the routines and workouts that person made public. Only a complete plan can be public: an edit that leaves one incomplete takes it back to private.
 - **i18n** — English, Spanish and Catalan. English is the source dictionary and the other two are typed against it, so a missing key is a compile error.
 - **Themes** — light/dark resolved on the server from a cookie, so the first paint is already correct: no flash, no blocking script.
 - **PWA manifest** — installable with maskable icons.
@@ -193,7 +193,7 @@ Everything else is a server action in `src/app/actions.ts`:
 | `addRoutineMember(routineId, userId)`                         | Lets someone in: one idempotent upsert                                       |
 | `removeRoutineMember(routineId, userId)`                      | Takes someone out, or walks out yourself — the owner check is skipped when you are removing yourself |
 
-Form actions return `{ error?: string; ok?: true }` for `useActionState`; the rest throw, and validation limits are shared with the form fields through `src/lib/constants.ts`.
+Form actions return `{ error?: string; ok?: true; notice?: string }` for `useActionState` — `notice` is something else the action did that the user has to be told, like a public plan going private; the rest throw, and validation limits are shared with the form fields through `src/lib/constants.ts`.
 
 ## Testing
 

@@ -49,7 +49,7 @@ export function CreateRoutineForm({ action }: { action: FormAction }) {
                         aria-pressed={openEnded}
                         onClick={() => setOpenEnded(true)}
                         className={`${ghostClass} inline-flex shrink-0 items-center gap-1.5 ${
-                            openEnded ? 'border-ink bg-mark text-on-mark' : ''
+                            openEnded ? 'border-accent! text-accent!' : ''
                         }`}
                     >
                         <InfinityIcon
@@ -63,7 +63,7 @@ export function CreateRoutineForm({ action }: { action: FormAction }) {
                         aria-pressed={!openEnded}
                         onClick={() => setOpenEnded(false)}
                         className={`${ghostClass} shrink-0 ${
-                            openEnded ? '' : 'border-accent text-accent'
+                            openEnded ? '' : 'border-accent! text-accent!'
                         }`}
                     >
                         {t('routines.fixed')}

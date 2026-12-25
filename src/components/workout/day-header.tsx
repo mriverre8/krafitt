@@ -17,12 +17,15 @@ export function DayHeader({
     editing,
     onRename,
     onDelete,
+    deleteHides = false,
 }: {
     name: string;
     editing: boolean;
     onRename: FormAction;
     /** Already bound to this day. */
-    onDelete?: () => Promise<void>;
+    onDelete?: () => Promise<unknown>;
+    /** Deleting it takes a public routine back to private: the ask says so. */
+    deleteHides?: boolean;
 }) {
     const t = useT();
     return (
@@ -66,9 +69,15 @@ export function DayHeader({
                                     action={onDelete}
                                     confirm={{
                                         title: t('routine.deleteDay'),
-                                        message: t('routine.deleteDayConfirm', {
-                                            name,
-                                        }),
+                                        message: [
+                                            t('routine.deleteDayConfirm', {
+                                                name,
+                                            }),
+                                            deleteHides &&
+                                                t('routine.deleteDayHides'),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' '),
                                     }}
                                     className={menuDangerClass}
                                 >
