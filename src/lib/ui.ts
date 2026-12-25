@@ -35,17 +35,11 @@ export const inputClass = `w-full min-w-0 ${fieldClass}`;
  * the height of the day tiles and the set rows. The ink tile at its end is
  * the submit.
  */
-const searchFrameBase =
-    'flex h-12 items-stretch rounded-md border bg-surface transition-[border-color,box-shadow] duration-150';
-
 export const searchFrameClass =
-    `${searchFrameBase} border-line hover:border-muted ` +
+    'flex h-12 items-stretch rounded-md border bg-surface transition-[border-color,box-shadow] duration-150 ' +
+    'border-line hover:border-muted ' +
     'focus-within:border-accent focus-within:hover:border-accent ' +
     'focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_22%,transparent)]';
-
-/** The same frame once the search has found who it was looking for. Swapped,
-    not added, for the same reason as `wrongFieldClass`. */
-export const foundSearchFrameClass = `${searchFrameBase} border-done-ink`;
 
 export const searchInputClass =
     'ruled min-w-0 flex-1 bg-transparent pl-3.5 pr-1 text-sm md:text-base font-medium ' +
@@ -53,15 +47,10 @@ export const searchInputClass =
     '[&::-webkit-search-cancel-button]:appearance-none';
 
 /** The square at the end of the frame: the ink block every "go" is. */
-const searchTileBase =
-    'm-1 grid w-10 shrink-0 place-items-center rounded-[4px] transition-colors';
-
 export const searchSubmitClass =
-    `${searchTileBase} bg-ink text-bg hover:bg-ink/85 ` +
+    'm-1 grid w-10 shrink-0 place-items-center rounded-[4px] transition-colors ' +
+    'bg-ink text-bg hover:bg-ink/85 ' +
     'active:translate-y-px disabled:pointer-events-none disabled:opacity-40';
-
-/** What stands in the submit's place once someone is found. */
-export const searchFoundClass = `${searchTileBase} bg-done text-on-done`;
 
 /** One height for every control on a set row of the editor — select, number
     box, technique field, the readout that stands in for the numbers — so the

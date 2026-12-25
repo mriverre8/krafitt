@@ -14,7 +14,9 @@ const upsertRequest = vi.fn();
 const findRequest = vi.fn();
 const deleteRequest = vi.fn();
 const transaction = vi.fn();
-const findUser = vi.fn();
+const queryUsers = vi.fn();
+const findMembers = vi.fn();
+const findInvites = vi.fn();
 
 vi.mock('@/lib/auth', () => ({ requireUser: async () => ({ id: 'ada' }) }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
@@ -22,14 +24,16 @@ vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 vi.mock('@/lib/access', () => ({ requireRoutine: vi.fn() }));
 vi.mock('@/lib/db', () => ({
     prisma: {
-        user: { findFirst: (...args: unknown[]) => findUser(...args) },
+        $queryRaw: (...args: unknown[]) => queryUsers(...args),
         follow: { upsert: (...args: unknown[]) => upsertFollow(...args) },
         routineMember: {
             upsert: (...args: unknown[]) => upsertMember(...args),
+            findMany: (...args: unknown[]) => findMembers(...args),
         },
         routineRequest: {
             upsert: (...args: unknown[]) => upsertRequest(...args),
             findFirst: (...args: unknown[]) => findRequest(...args),
+            findMany: (...args: unknown[]) => findInvites(...args),
             delete: (...args: unknown[]) => deleteRequest(...args),
         },
         $transaction: (...args: unknown[]) => transaction(...args),
@@ -49,7 +53,9 @@ beforeEach(() => {
         findRequest,
         deleteRequest,
         transaction,
-        findUser,
+        queryUsers,
+        findMembers,
+        findInvites,
     ])
         mock.mockReset();
 });
@@ -120,20 +126,68 @@ describe('acceptRequest', () => {
     });
 });
 
-// Whoever already knows an address may look it up; nobody may find one out.
-describe('looking someone up by email', () => {
-    const form = new FormData();
-    form.set('email', 'b%');
+describe('looking people up by username', () => {
+    const person = (id: string) => ({
+        id,
+        name: id,
+        username: id,
+        image: null,
+    });
+    const typing = (username: string) => {
+        const form = new FormData();
+        form.set('username', username);
+        return form;
+    };
+    const looks = [
+        [
+            'to add them',
+            (typed: string) => findRoutineMember('r1', {}, typing(typed)),
+        ],
+        [
+            'to send them a routine',
+            (typed: string) => findRecipient('r1', typed),
+        ],
+    ] as const;
 
-    it.each([
-        ['to add them', () => findRoutineMember('r1', {}, form)],
-        ['to send them a routine', () => findRecipient('r1', 'b%')],
-    ])('takes a wildcard as typed, %s', async (_, look) => {
-        findUser.mockResolvedValue(null);
+    beforeEach(() => {
+        queryUsers.mockResolvedValue([]);
+        findMembers.mockResolvedValue([]);
+        findInvites.mockResolvedValue([]);
+    });
 
-        expect(await look()).toEqual({ error: expect.any(String) });
-        expect(findUser.mock.lastCall![0].where.email.equals).toBe(
-            String.raw`b\%`
-        );
+    it.each(looks)(
+        'asks for what was typed, never for oneself, ten at most, %s',
+        async (_, look) => {
+            expect(await look(' @Bo_ ')).toEqual({
+                error: 'No username matches that',
+            });
+            const values = queryUsers.mock.lastCall!.slice(1);
+            expect(values).toEqual(['bo_', 'ada', 'bo_', 10]);
+        }
+    );
+
+    // An empty string is in every username: it would list the whole app.
+    it.each(looks)('asks nothing for a bare @, %s', async (_, look) => {
+        expect(await look(' @ ')).toEqual({ error: expect.any(String) });
+        expect(queryUsers).not.toHaveBeenCalled();
+    });
+
+    it('answers with everyone found, in order', async () => {
+        const found = [person('bo'), person('bob')];
+        queryUsers.mockResolvedValue(found);
+        expect(await findRecipient('r1', 'bo')).toEqual({ found });
+    });
+
+    it('marks who is already in or already asked', async () => {
+        queryUsers.mockResolvedValue(['bo', 'bob', 'boris'].map(person));
+        findMembers.mockResolvedValue([{ user: person('bob') }]);
+        findInvites.mockResolvedValue([{ recipient: person('boris') }]);
+
+        const { found } = await findRoutineMember('r1', {}, typing('bo'));
+        expect(found!.map(({ id, standing }) => [id, standing])).toEqual([
+            ['bo', undefined],
+            ['bob', 'member'],
+            ['boris', 'invited'],
+        ]);
     });
 });

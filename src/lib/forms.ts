@@ -14,9 +14,7 @@ export type FormAction = (
     data: FormData
 ) => Promise<FormState>;
 
-/** Someone the member search turned up: always a person who can still be
-    added, because a search that finds the owner or someone already in answers
-    with a message instead. */
+/** Someone a search by username turned up. */
 export type FoundUser = {
     id: string;
     name: string;
@@ -24,13 +22,14 @@ export type FoundUser = {
     image: string | null;
 };
 
-/**
- * What searching for someone to add answers with. `notice` rather than `error`
- * for "already in the routine": the search worked, there is simply nothing to
- * do with the answer, and `FormError` paints in danger.
- */
+/** `standing` is there for someone who is already in the routine, or was asked
+    and has not answered: shown, so the search is not a mystery, but not to be
+    added again. */
+export type FoundMember = FoundUser & { standing?: 'member' | 'invited' };
+
+/** What searching for someone to add answers with, closest first. */
 export type MemberSearchState = FormState & {
-    found?: FoundUser;
+    found?: FoundMember[];
 };
 
 /** One exercise as the database holds it. The kind is optional only so that a

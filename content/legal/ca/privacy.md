@@ -83,11 +83,12 @@ en ella: els pesos, les repeticions i quan vas entrenar. També n'és membre qui
 t'envia una rutina demanant unir-se a la teva còpia, si l'acceptes: la sol·licitud
 ho diu abans que responguis. Els pots treure l'accés quan vulguis.
 
-**Qui ja conegui el teu correu** et pot buscar amb ell per convidar-te a una
-rutina o enviar-te'n una, i veu el teu nom, el teu nom d'usuari i la teva foto.
-L'aplicació no ensenya el teu correu a ningú, però si vas entrar amb Google o
-GitHub el teu nom d'usuari surt del que hi ha abans de la @, i aquest sí que es
-veu. El pots canviar a Configuració.
+**Qualsevol persona amb compte** també et pot trobar escrivint el teu nom
+d'usuari, o una part, per convidar-te a una rutina o enviar-te'n una, i veu el
+teu nom, el teu nom d'usuari i la teva foto. No se't pot buscar pel teu correu, i
+l'aplicació no l'ensenya a ningú, però si vas entrar amb Google o GitHub el teu
+nom d'usuari surt del que hi ha abans de la @, i aquest sí que es veu. El pots
+canviar a Configuració.
 
 **Les còpies no tornen.** Si algú desa una còpia d'una rutina teva, o n'accepta
 una que li envies, aquella còpia és seva: conté el pla, mai els teus registres, i

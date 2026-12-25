@@ -79,11 +79,11 @@ the reps and when you trained. Someone who sends you a routine and asks to join
 your copy is a member of it too, if you accept: the request says so before you
 answer. You can remove them whenever you like.
 
-**Anyone who already knows your email** can look you up with it to invite you to
-a routine or send you one, and sees your name, your username and your picture.
-The app does not show your email to anyone, but if you signed in with Google or
-GitHub your username comes from what is before the @, and that is seen. You can
-change it in Settings.
+**Anyone with an account** can also find you by typing your username, or a part of
+it, to invite you to a routine or send you one, and sees your name, your username
+and your picture. You cannot be looked up by your email, and the app does not
+show it to anyone, but if you signed in with Google or GitHub your username comes
+from what is before the @, and that is seen. You can change it in Settings.
 
 **Copies do not come back.** If someone saves a copy of a routine of yours, or
 accepts one you send them, that copy is theirs: it holds the plan, never your

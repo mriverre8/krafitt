@@ -1150,7 +1150,7 @@ describe('sendRoutine', () => {
     // the form asked for.
     it('never adds the sender to a sent workout', async () => {
         routineDetail.mockResolvedValue(plan('workout'));
-        await sendRoutine('r2', 'bob', true);
+        await sendRoutine('r2', ['bob'], true);
         expect(upsertRequest.mock.calls[0][0]).toMatchObject({
             create: { kind: 'send', recipientId: 'bob', addSender: false },
             update: { addSender: false },
@@ -1159,10 +1159,25 @@ describe('sendRoutine', () => {
 
     it('keeps the member choice on a routine', async () => {
         routineDetail.mockResolvedValue(plan('routine'));
-        await sendRoutine('r2', 'bob', true);
+        await sendRoutine('r2', ['bob'], true);
         expect(upsertRequest.mock.calls[0][0]).toMatchObject({
             create: { addSender: true },
         });
+    });
+
+    it('asks everyone at once, in one transaction', async () => {
+        routineDetail.mockResolvedValue(plan('routine'));
+        upsertRequest.mockImplementation(({ create }) => create.recipientId);
+        await sendRoutine('r2', ['bob', 'cleo'], false);
+        expect(transaction).toHaveBeenCalledWith(['bob', 'cleo']);
+    });
+
+    it('sends to nobody when the sender is among them', async () => {
+        routineDetail.mockResolvedValue(plan('routine'));
+        await expect(sendRoutine('r2', ['bob', 'ada'], false)).resolves.toEqual(
+            { error: expect.any(String) }
+        );
+        expect(upsertRequest).not.toHaveBeenCalled();
     });
 });
 

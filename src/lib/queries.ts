@@ -17,8 +17,9 @@ import {
     type Logs,
     type RoutineKind,
 } from './progress';
+import type { FoundUser } from './forms';
 import { dayKey } from './training-year';
-import { emailIs } from './utils';
+import { normalUsername } from './utils';
 
 /**
  * A day's plan: its exercises in order, with their sets. Archived exercises
@@ -381,14 +382,13 @@ const sharedWith = (userId: string) => ({ members: { some: { userId } } });
 const like = (q: string) => ({ contains: q, mode: 'insensitive' as const });
 
 /** What a search on the shared list can be narrowed to. */
-export const SHARED_SEARCH_FIELDS = ['routine', 'person', 'email'] as const;
+export const SHARED_SEARCH_FIELDS = ['routine', 'person', 'username'] as const;
 export type SharedSearchField = (typeof SHARED_SEARCH_FIELDS)[number];
 
 /** Routines `userId` was let into that a search on the shared list matches:
-    by the routine's own name, or by whose it is — their name or their email.
-    The email only whole: nobody is shown it, and matching a piece of it would
-    let it be guessed letter by letter. `by` narrows it to one of those; left
-    out, any of them will do. No search, no narrowing. */
+    by the routine's own name, or by whose it is — their name or their username.
+    `by` narrows it to one of those; left out, any of them will do. No search,
+    no narrowing. */
 function sharedMatching(
     userId: string,
     q?: string,
@@ -398,7 +398,7 @@ function sharedMatching(
     const fields = {
         routine: { name: like(q) },
         person: { creator: { name: like(q) } },
-        email: { creator: { email: emailIs(q) } },
+        username: { creator: { username: like(normalUsername(q)) } },
     } satisfies Record<SharedSearchField, Prisma.RoutineWhereInput>;
     return {
         ...sharedWith(userId),
@@ -424,7 +424,7 @@ export function sharingOwners(
     by?: SharedSearchField
 ) {
     // One filter for the owners, their count and their preview: an owner found
-    // by name or email brings every routine they shared, one found through a
+    // by name or username brings every routine they shared, one found through a
     // routine's name brings only the routines that matched.
     const where = sharedMatching(userId, q, by);
     return prisma.user.findMany({
@@ -501,6 +501,34 @@ export async function isMember(routineId: string, userId: string) {
         select: { userId: true },
     });
     return member !== null;
+}
+
+/** How many people a search by username answers with. */
+const USER_MATCHES_MAX = 10;
+
+/**
+ * The people whose username holds what was typed, closest first: the ones that
+ * start with it, then the shorter ones, so a username typed whole always leads.
+ * Never `exceptId`, who is the one asking.
+ *
+ * SQL because Prisma cannot order by where a match falls, and cutting to ten
+ * before ordering would drop the closest. `strpos` has no wildcards to escape.
+ *
+ * ponytail: reads every user on each search; a pg_trgm index if that gets slow.
+ */
+export async function usersMatching(
+    typed: string,
+    exceptId: string
+): Promise<FoundUser[]> {
+    const q = normalUsername(typed);
+    // An empty string is found in every username.
+    if (!q) return [];
+    return prisma.$queryRaw<FoundUser[]>`
+        SELECT id, name, username, image
+        FROM "User"
+        WHERE strpos(username, ${q}) > 0 AND id <> ${exceptId}
+        ORDER BY strpos(username, ${q}), length(username), username
+        LIMIT ${USER_MATCHES_MAX}`;
 }
 
 /** Everyone let into a routine, oldest first. The creator is not in here:

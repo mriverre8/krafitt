@@ -393,24 +393,19 @@ describe('publicPlansOf', () => {
     });
 });
 
-// A member may search by the owner's email, which they are never shown: any
-// match on a piece of it would spell it out for them.
 describe('the search on shared routines', () => {
-    const whole = {
-        creator: {
-            email: { equals: String.raw`an\%`, mode: 'insensitive' },
-        },
-    };
-
-    it.each(['email', undefined] as const)(
-        'takes an email whole or not at all (by %s)',
+    // Nobody is shown an owner's email: a match on it would give it away.
+    it.each(['username', undefined] as const)(
+        'matches a piece of the username, never the email (by %s)',
         async (by) => {
             findUsers.mockResolvedValue([]);
-            await sharingOwners('ada', { skip: 0, take: 10 }, 'an%', by);
+            await sharingOwners('ada', { skip: 0, take: 10 }, '@An', by);
 
             const { OR } = findUsers.mock.lastCall![0].where.routines.some;
-            expect(OR).toContainEqual(whole);
-            expect(JSON.stringify(OR)).not.toContain('"email":{"contains"');
+            expect(OR).toContainEqual({
+                creator: { username: { contains: 'an', mode: 'insensitive' } },
+            });
+            expect(JSON.stringify(OR)).not.toContain('email');
         }
     );
 });
