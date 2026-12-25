@@ -3,11 +3,17 @@
 import { useLocale, useT } from '@/i18n/use-t';
 import type { Logs } from '@/lib/progress';
 import { PERIOD_WORDS, type Period } from '@/lib/period';
-import { exerciseStats, STALL_WEEKS, type StatsExercise } from '@/lib/stats';
+import {
+    exerciseStats,
+    setTrend,
+    STALL_WEEKS,
+    type StatsExercise,
+} from '@/lib/stats';
 import { badgeClass, cardClass, labelClass } from '@/lib/ui';
+import { SetChart } from '@/components/history/set-chart';
 
-/** What the table under it adds up to: the best set, and where the estimated
-    max has gone since the first week. */
+/** What the table above it adds up to: the best set, where the estimated max
+    has gone since the first week, and the sets drawn week by week. */
 export function ExerciseStats({
     exercise,
     weeks,
@@ -23,7 +29,8 @@ export function ExerciseStats({
     const locale = useLocale();
     const stats = exerciseStats(exercise, weeks);
     const stalled = stats.stalled >= STALL_WEEKS;
-    if (!stats.best && !stalled) return null;
+    const trend = setTrend(exercise, weeks);
+    if (!stats.best && !stalled && !trend) return null;
 
     const kilos = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
     const signed = new Intl.NumberFormat(locale, {
@@ -88,6 +95,15 @@ export function ExerciseStats({
                         </div>
                     )}
                 </dl>
+            )}
+
+            {trend && (
+                <SetChart
+                    exercise={exercise}
+                    weeks={weeks}
+                    trend={trend}
+                    period={period}
+                />
             )}
         </section>
     );

@@ -102,8 +102,8 @@ export default function Loading() {
                     </div>
 
                     {/* `ExerciseStats`: best set and estimated max side by
-                        side. */}
-                    <div className={cardClass}>
+                        side, and the chart with what it reads and its switch. */}
+                    <div className={`${cardClass} space-y-4`}>
                         <div className="grid grid-cols-2 gap-4">
                             {[0, 1].map((figure) => (
                                 <div key={figure}>
@@ -117,6 +117,18 @@ export default function Loading() {
                                     </div>
                                 </div>
                             ))}
+                        </div>
+                        <div>
+                            <Line
+                                className="h-4"
+                                bar="w-48"
+                            />
+                            <Bar className="mt-2 h-55 w-full" />
+                            <Line
+                                className="mt-2 h-11"
+                                bar="w-40"
+                            />
+                            <Bar className="mt-2.5 h-12 w-full rounded-md" />
                         </div>
                     </div>
                 </div>

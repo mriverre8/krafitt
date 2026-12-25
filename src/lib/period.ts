@@ -17,6 +17,8 @@ export const PERIOD_WORDS = {
         records: 'progress.stats.recordsDetail',
         sinceFirst: 'progress.stats.sinceFirst',
         stalled: 'progress.stats.stalled',
+        chart: 'progress.chart.title',
+        pick: 'progress.chart.pick',
     },
     run: {
         short: 'progress.run',
@@ -27,5 +29,7 @@ export const PERIOD_WORDS = {
         records: 'progress.stats.runRecordsDetail',
         sinceFirst: 'progress.stats.runSinceFirst',
         stalled: 'progress.stats.runStalled',
+        chart: 'progress.chart.titleRun',
+        pick: 'progress.chart.pickRun',
     },
 } as const satisfies Record<Period, Record<string, TKey>>;
