@@ -361,10 +361,16 @@ export const ca: Dict = {
     'routine.renameDay': 'Canviar el nom',
     'routine.deleteDay': 'Esborrar dia',
     'routine.deleteDayConfirm': 'Esborrar {name} i els seus exercicis?',
+    'routine.deleteDayHides':
+        'La rutina quedarà incompleta i passarà a privada.',
+    'routine.saveHides':
+        'A aquest dia li falta alguna cosa. Si el deses així, la rutina passarà a privada fins que la completis i la tornis a fer pública.',
     'routine.noWorkouts': 'Aquesta rutina encara no té dies.',
     'routine.dayLabel': 'Nom del dia',
     'routine.dayPlaceholder': 'Ex. Empenta, Cama, Tors A',
     'routine.addDayTitle': 'Afegir dia',
+    'routine.addDayHides':
+        'Aquesta rutina és pública. Un dia nou comença buit, així que la rutina passarà a privada fins que la completis i la tornis a fer pública.',
     'routine.options': 'Opcions',
     'routine.rename': 'Canviar el nom',
     'routine.duration': 'Canviar la durada',
@@ -444,6 +450,8 @@ export const ca: Dict = {
     'workout.by': 'Entrenament de',
     'workout.makePublic': 'Fer públic',
     'workout.makePrivate': 'Fer privat',
+    'workout.saveHides':
+        'A aquest entrenament li falta alguna cosa. Si el deses així, passarà a privat fins que el completis i el tornis a fer públic.',
     'workout.public': 'Públic',
     'workout.private': 'Privat',
     'workout.save': 'Desar entrenament',
@@ -501,6 +509,8 @@ export const ca: Dict = {
     'exercise.techniquePlaceholder': 'Tècnica',
     'exercise.add': 'Afegir exercici',
     'exercise.saveChanges': 'Desar canvis',
+    'exercise.saveHidesTitle': 'Desar incomplet?',
+    'exercise.saveAnyway': 'Desar igualment',
     'exercise.undo': 'Desfer canvis',
     'exercise.undoShort': 'Desfer',
     'exercise.delete': 'Esborrar exercici {exercise}',

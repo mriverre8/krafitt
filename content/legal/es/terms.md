@@ -41,8 +41,9 @@ mostrártelos y enseñárselos a quien tú decidas.
 
 Lo que decides es esto: al hacer pública una rutina o un entrenamiento,
 cualquier persona con cuenta puede leer el plan y guardar una copia; al invitar a
-alguien a una rutina, ve además tu historial en ella; y al enviar una, quien la
-acepta se queda con una copia. Esas copias son suyas y siguen ahí aunque borres
+alguien a una rutina, ve además tu historial en ella; al aceptar una de alguien
+que pide unirse a tu copia, también; y al enviar una, quien la acepta se queda
+con una copia. Esas copias son suyas y siguen ahí aunque borres
 la original. Tu perfil lo ve cualquier persona con cuenta; qué enseña
 exactamente está en la [política de privacidad](/legal/privacy).
 

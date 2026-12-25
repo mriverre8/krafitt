@@ -19,7 +19,9 @@ vi.mock('@/lib/auth', () => ({ currentUser: async () => ({ id: 'u1' }) }));
 // The editor is a page of its own to test; here it would only drown the
 // column the page draws above it.
 vi.mock('@/components/workout/workout-editor', () => ({
-    WorkoutEditor: () => null,
+    WorkoutEditor: ({ hides }: { hides?: string }) => (
+        <p>{hides ? 'warns' : 'nothing to say'}</p>
+    ),
 }));
 vi.mock('@/app/actions', () => ({
     deleteRoutine: () => {},
@@ -72,7 +74,14 @@ const workout = {
     _count: { workouts: 1, sessions: 0, members: 0 },
 };
 
-const state = { isActive: false, cursor: 0 };
+const mine = {
+    isActive: false,
+    cursor: 0,
+    creatorId: 'u1',
+    isPublic: false,
+    workouts: [day],
+};
+const state = { ...mine };
 /** The sets of the time under way. */
 let logged: unknown[] = [];
 const leaveDoneWorkout = vi.fn();
@@ -94,10 +103,36 @@ async function renderPage() {
 }
 
 beforeEach(() => {
-    state.isActive = false;
-    state.cursor = 0;
+    Object.assign(state, mine);
     logged = [];
     leaveDoneWorkout.mockReset();
+});
+
+const halfDone = { ...day, exercises: [] };
+
+describe('who may open a workout', () => {
+    it('opens a complete public one to anyone', async () => {
+        Object.assign(state, { creatorId: 'u2', isPublic: true });
+        await renderPage();
+
+        expect(screen.getByText('Leg day')).toBeInTheDocument();
+    });
+
+    it.each([
+        ['a private one', { isPublic: false }],
+        ['an incomplete public one', { isPublic: true, workouts: [halfDone] }],
+    ])('hides %s from a stranger', async (_, extra) => {
+        Object.assign(state, { creatorId: 'u2', ...extra });
+
+        await expect(renderPage()).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK');
+    });
+
+    it('opens an incomplete one to its owner', async () => {
+        Object.assign(state, { isPublic: true, workouts: [halfDone] });
+        await renderPage();
+
+        expect(screen.getByText('Leg day')).toBeInTheDocument();
+    });
 });
 
 describe('the column of moves on a workout page', () => {
@@ -157,5 +192,53 @@ describe('the column of moves on a workout page', () => {
         expect(screen.getByText('Edit')).toBeInTheDocument();
         expect(screen.getByText('Start workout')).toBeInTheDocument();
         expect(screen.getByText(/3 sessions/)).toBeInTheDocument();
+    });
+});
+
+describe('making a workout public or private', () => {
+    const openOptions = () =>
+        fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+
+    it('offers to publish a complete one', async () => {
+        await renderPage();
+        openOptions();
+
+        expect(screen.getByText('Make public')).toBeInTheDocument();
+    });
+
+    it('does not offer to publish an incomplete one', async () => {
+        state.workouts = [halfDone];
+        await renderPage();
+        openOptions();
+
+        // The rest of the menu is there.
+        expect(screen.getByText('Duplicate workout')).toBeInTheDocument();
+        expect(screen.queryByText('Make public')).not.toBeInTheDocument();
+    });
+
+    it('still lets an incomplete one left public be hidden', async () => {
+        Object.assign(state, { isPublic: true, workouts: [halfDone] });
+        await renderPage();
+        openOptions();
+
+        expect(screen.getByText('Make private')).toBeInTheDocument();
+    });
+});
+
+describe('a save that would hide the workout', () => {
+    it.each([
+        ['a public one', { isPublic: true }, 'warns'],
+        ['a private one', {}, 'nothing to say'],
+        // The server refuses to leave it incomplete at all.
+        [
+            'the active one',
+            { isPublic: true, isActive: true },
+            'nothing to say',
+        ],
+    ])('is warned about on %s', async (_, extra, says) => {
+        Object.assign(state, extra);
+        await renderPage();
+
+        expect(screen.getByText(says)).toBeInTheDocument();
     });
 });

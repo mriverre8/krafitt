@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** What the person made public, as the query hands it over. */
-let plans: unknown[] = [];
+let plans: { id: string }[] = [];
 
 const squat = {
     name: 'Squat',
@@ -54,7 +54,11 @@ vi.mock('@/lib/queries', () => ({
         image: null,
         _count: { followers: 2, following: 3 },
     }),
-    publicPlansOf: async () => plans,
+    countPublicPlans: async () => plans.length,
+    publicPlansOf: async (
+        _: string,
+        { skip, take }: { skip: number; take: number }
+    ) => plans.slice(skip, skip + take),
     trainingDays: async () => [],
 }));
 vi.mock('@/components/ui/avatar', () => ({
@@ -70,11 +74,11 @@ vi.mock('@/components/profile/training-year', () => ({
     TrainingYear: () => null,
 }));
 
-async function renderPage(id = 'viewer') {
+async function renderPage(id = 'viewer', page?: string) {
     const { default: ProfilePage } = await import('@/app/profile/[id]/page');
     const ui = await ProfilePage({
         params: Promise.resolve({ id }),
-        searchParams: Promise.resolve({}),
+        searchParams: Promise.resolve({ page }),
     });
     renderWithLocale(ui as React.ReactElement);
 }
@@ -130,9 +134,22 @@ describe('the public plans on a profile', () => {
         ]);
     });
 
+    it('shows only the plans of the page asked for', async () => {
+        plans = Array.from({ length: 12 }, (_, i) => plan(`Plan ${i + 1}`));
+        await renderPage('viewer', '2');
+
+        expect(screen.getByText('Plan 11')).toBeInTheDocument();
+        expect(screen.getByText('Plan 12')).toBeInTheDocument();
+        expect(screen.queryByText('Plan 1')).not.toBeInTheDocument();
+    });
+
     // Public from before an incomplete plan was taken back to private.
-    it('leaves an incomplete one out, block and all', async () => {
-        plans = [plan('Half', { workouts: [{ exercises: [] }] })];
+    it.each([
+        ['on the shelf', {}],
+        ['active', { isActive: true }],
+        ['finished', { cursor: 4 }],
+    ])('leaves an incomplete one out, %s, block and all', async (_, extra) => {
+        plans = [plan('Half', { workouts: [{ exercises: [] }], ...extra })];
         await renderPage();
 
         expect(screen.queryByText('Half')).not.toBeInTheDocument();

@@ -3,13 +3,13 @@ import { FollowButton } from '@/components/profile/follow-button';
 import { PlanCard } from '@/components/profile/plan-card';
 import { ShareProfileButton } from '@/components/profile/share-profile-button';
 import { TrainingYear } from '@/components/profile/training-year';
-import { ownRoutineState } from '@/components/routine/routine-lists';
 import { Pagination } from '@/components/ui/pagination';
 import { getT } from '@/i18n/server';
 import { currentUser } from '@/lib/auth';
 import { paginate } from '@/lib/pagination';
-import { routineStatus, toKind } from '@/lib/progress';
+import { toKind } from '@/lib/progress';
 import {
+    countPublicPlans,
     isFollowing,
     profileUser,
     publicPlansOf,
@@ -17,6 +17,7 @@ import {
 } from '@/lib/queries';
 import { dayKey, utc } from '@/lib/training-year';
 import { cardClass } from '@/lib/ui';
+import { isRoutineComplete } from '@/lib/validate';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
@@ -36,22 +37,19 @@ export default async function ProfilePage({
         getT(),
     ]);
     const me = id === viewer.id;
-    const [user, plans, days, following] = await Promise.all([
+    const [user, total, days, following] = await Promise.all([
         profileUser(id),
-        publicPlansOf(id),
+        countPublicPlans(id),
         trainingDays(id, yearStart),
         me ? false : isFollowing(viewer.id, id),
     ]);
     if (!user) notFound();
 
-    // Nothing incomplete is left public by an edit any more (`hideIncomplete`);
-    // this is for whatever was so from before.
-    const published = plans.filter(
-        (plan) => routineStatus(ownRoutineState(plan, t)) !== 'incomplete'
-    );
-    const { page, totalPages, skip, take } = paginate(
-        askedPage,
-        published.length
+    const { page, totalPages, skip, take } = paginate(askedPage, total);
+    // An edit takes an incomplete plan back to private (`hideIncomplete`); this
+    // is for whatever was public from before, and leaves its page a card short.
+    const plans = (await publicPlansOf(id, { skip, take })).filter((plan) =>
+        isRoutineComplete(plan, t)
     );
 
     return (
@@ -107,13 +105,13 @@ export default async function ProfilePage({
                 end={end}
             />
 
-            {published.length > 0 && (
+            {(plans.length > 0 || totalPages > 1) && (
                 <section className="space-y-3">
                     <h2 className="eyebrow text-muted">
                         {t('profile.publicTitle')}
                     </h2>
                     <ul className="space-y-3">
-                        {published.slice(skip, skip + take).map((plan) => (
+                        {plans.map((plan) => (
                             <li key={plan.id}>
                                 <PlanCard
                                     id={plan.id}

@@ -73,11 +73,11 @@ export default async function RoutinePage({
     // One extra lookup, and only for someone who did not write the routine.
     const owner = routine.creatorId === user.id;
     const member = !owner && (await isMember(id, user.id));
-    // Public opens the plan to whoever holds the address; being let in opens
-    // it to one named person, and opens the log along with it.
-    if (!owner && !member && !routine.isPublic) notFound();
-
     const complete = isRoutineComplete(routine, t);
+    // Public opens the plan to anyone, once it is complete; being let in opens
+    // it to one named person as it stands, and opens the log along with it.
+    if (!owner && !member && !(routine.isPublic && complete)) notFound();
+
     const finished = isRoutineFinished(
         routine.cursor,
         routine.workouts.length,
@@ -378,6 +378,9 @@ export default async function RoutinePage({
 
                 <RoutineDays
                     addDay={addDay}
+                    // See `hideIncomplete`. The active routine does not get
+                    // that far: an incomplete day of it is refused.
+                    hidesIncomplete={routine.isPublic && !routine.isActive}
                     days={routine.workouts.map((workout) => ({
                         id: workout.id,
                         name: workout.name,

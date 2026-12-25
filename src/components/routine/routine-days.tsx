@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/use-t';
 import type { DayAction, FormAction, FormState } from '@/lib/forms';
 import type { ExerciseFault, Problem } from '@/lib/validate';
 import { useId, useState } from 'react';
@@ -21,6 +22,7 @@ export type RoutineDay = {
 export function RoutineDays({
     days,
     addDay,
+    hidesIncomplete = false,
     saveExercises,
     renameWorkout,
     onDeleteWorkout,
@@ -28,6 +30,9 @@ export function RoutineDays({
 }: {
     days: RoutineDay[];
     addDay?: FormAction;
+    /** The routine is public, and goes private as soon as it is left with
+        something missing: every move that would do it says so first. */
+    hidesIncomplete?: boolean;
     saveExercises: DayAction;
     renameWorkout: (
         workoutId: string,
@@ -39,6 +44,7 @@ export function RoutineDays({
     /** Same: the cursor walks the days in their order. */
     reorderDays?: (ids: string[]) => Promise<void>;
 }) {
+    const t = useT();
     const baseId = useId();
     const dirtyDays = useDirtyDays();
     const [selected, setSelected] = useState(0);
@@ -58,6 +64,14 @@ export function RoutineDays({
     const index = Math.min(selected, Math.max(days.length - 1, 0));
 
     if (days.length === 0) return null;
+
+    /** Whether what is left is still a complete routine without this day. */
+    const wholeWithout = (id: string) => {
+        const rest = days.filter((day) => day.id !== id);
+        return (
+            rest.length > 0 && rest.every((day) => day.problems.length === 0)
+        );
+    };
 
     // The day on screen stays on screen once the days are moved, wherever it
     // has gone — the tabs are by position, and that position now holds another.
@@ -80,6 +94,10 @@ export function RoutineDays({
                 index={index}
                 baseId={baseId}
                 addDay={addDay}
+                // A day starts out empty.
+                addDayNote={
+                    hidesIncomplete ? t('routine.addDayHides') : undefined
+                }
                 onReorder={onReorder}
                 onSelect={setSelected}
             />
@@ -100,6 +118,8 @@ export function RoutineDays({
                         saveExercises={saveExercises}
                         onRenameWorkout={renameWorkout.bind(null, day.id)}
                         onDeleteWorkout={onDeleteWorkout}
+                        hides={hidesIncomplete ? 'routine' : undefined}
+                        deleteHides={hidesIncomplete && !wholeWithout(day.id)}
                     />
                 </div>
             ))}

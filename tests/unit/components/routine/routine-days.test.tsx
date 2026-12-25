@@ -107,7 +107,10 @@ describe('RoutineDays', () => {
     // A new day belongs at the end of the rack it will appear in, and only
     // while the routine is open for editing.
     it('offers the new day from the end of the rack, in edit mode only', async () => {
-        renderEditing({ addDay: noopAction });
+        renderEditing({
+            addDay: noopAction,
+            hidesIncomplete: true,
+        });
         expect(
             screen.queryByRole('button', { name: 'Add day' })
         ).not.toBeInTheDocument();
@@ -123,6 +126,9 @@ describe('RoutineDays', () => {
         expect(field).toHaveAttribute(
             'placeholder',
             'e.g. Push, Legs, Upper A'
+        );
+        expect(field).toHaveAccessibleDescription(
+            /the routine will go private/
         );
         expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
         expect(
@@ -277,5 +283,42 @@ describe('RoutineDays', () => {
             />
         );
         expect(container).toBeEmptyDOMElement();
+    });
+});
+
+describe('deleting a day of a public routine', () => {
+    const whole = [day('w1', 'Push A'), day('w3', 'Legs')];
+
+    async function askToDelete(
+        props: Partial<Parameters<typeof RoutineDays>[0]>
+    ) {
+        renderEditing(props);
+        fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+        fireEvent.click(
+            screen.getAllByRole('button', { name: 'Day options' })[0]
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Delete day' }));
+        return screen.findByRole('dialog');
+    }
+
+    it('says so when it is the only one', async () => {
+        expect(
+            await askToDelete({ days: [whole[0]], hidesIncomplete: true })
+        ).toHaveTextContent('go private');
+    });
+
+    it('has nothing to add while what is left is complete', async () => {
+        const dialog = await askToDelete({
+            days: whole,
+            hidesIncomplete: true,
+        });
+        expect(dialog).toHaveTextContent('Delete Push A and its exercises?');
+        expect(dialog).not.toHaveTextContent('go private');
+    });
+
+    it('has nothing to add on a private routine', async () => {
+        expect(await askToDelete({ days: [whole[0]] })).not.toHaveTextContent(
+            'go private'
+        );
     });
 });

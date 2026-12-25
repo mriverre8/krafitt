@@ -21,11 +21,16 @@ export async function GET(
     if (!routine || toKind(routine.kind) === 'workout')
         return new Response(null, { status: 404 });
     const owner = routine.creatorId === user.id;
-    if (!owner && !routine.isPublic && !(await isMember(id, user.id)))
+    const complete = isRoutineComplete(routine, t);
+    if (
+        !owner &&
+        !(routine.isPublic && complete) &&
+        !(await isMember(id, user.id))
+    )
         return new Response(null, { status: 404 });
 
     // The menu hides the option on an incomplete routine; this is what holds.
-    if (!isRoutineComplete(routine, t))
+    if (!complete)
         return new Response(t('error.routineIncomplete'), { status: 409 });
 
     return xlsxResponse(

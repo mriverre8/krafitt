@@ -79,12 +79,15 @@ sesión no se ve nada tuyo.
 
 **Los miembros de una rutina**, que son las personas a las que invitas y que
 aceptan, ven esa rutina aunque sea privada y también tu historial en ella: los
-pesos, las repeticiones y cuándo entrenaste. Puedes quitarles el acceso cuando
-quieras.
+pesos, las repeticiones y cuándo entrenaste. También es miembro quien te envía una
+rutina pidiendo unirse a tu copia, si la aceptas: la solicitud lo dice antes de
+que respondas. Puedes quitarles el acceso cuando quieras.
 
 **Quien ya conozca tu correo** puede buscarte con él para invitarte a una rutina
 o enviarte una, y ve tu nombre, tu nombre de usuario y tu foto. La aplicación no
-enseña tu correo a nadie.
+enseña tu correo a nadie, pero si entraste con Google o GitHub tu nombre de
+usuario sale de lo que va antes de la @, y ese sí se ve. Puedes cambiarlo en
+Configuración.
 
 **Las copias no vuelven.** Si alguien guarda una copia de una rutina tuya, o
 acepta una que le envías, esa copia es suya: contiene el plan, nunca tus

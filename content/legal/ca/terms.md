@@ -41,8 +41,9 @@ mostrar-te-les i ensenyar-les a qui tu decideixis.
 
 El que decideixes és això: en fer pública una rutina o un entrenament, qualsevol
 persona amb compte en pot llegir el pla i desar-ne una còpia; en convidar algú a
-una rutina, també hi veu el teu historial; i en enviar-ne una, qui l'accepta es
-queda amb una còpia. Aquestes còpies són seves i continuen allà encara que
+una rutina, també hi veu el teu historial; en acceptar-ne una d'algú que demana
+unir-se a la teva còpia, també; i en enviar-ne una, qui l'accepta es queda amb
+una còpia. Aquestes còpies són seves i continuen allà encara que
 esborris l'original. El teu perfil el veu qualsevol persona amb compte; què
 ensenya exactament és a la [política de privacitat](/legal/privacy).
 

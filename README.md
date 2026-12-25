@@ -193,7 +193,7 @@ Everything else is a server action in `src/app/actions.ts`:
 | `addRoutineMember(routineId, userId)`                         | Lets someone in: one idempotent upsert                                       |
 | `removeRoutineMember(routineId, userId)`                      | Takes someone out, or walks out yourself — the owner check is skipped when you are removing yourself |
 
-Form actions return `{ error?: string; ok?: true }` for `useActionState`; the rest throw, and validation limits are shared with the form fields through `src/lib/constants.ts`.
+Form actions return `{ error?: string; ok?: true; notice?: string }` for `useActionState` — `notice` is something else the action did that the user has to be told, like a public plan going private; the rest throw, and validation limits are shared with the form fields through `src/lib/constants.ts`.
 
 ## Testing
 

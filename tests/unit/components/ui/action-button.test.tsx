@@ -1,4 +1,5 @@
 import { ActionButton } from '@/components/ui/action-button';
+import { useToastStore } from '@/store/toast';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -144,5 +145,6 @@ describe('ActionButton', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
         expect(await screen.findByText('Now private')).toBeInTheDocument();
+        expect(useToastStore.getState().toasts[0].kind).toBe('notice');
     });
 });

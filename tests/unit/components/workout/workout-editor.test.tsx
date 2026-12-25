@@ -502,6 +502,91 @@ describe('WorkoutEditor', () => {
         expect(toasts()).toEqual(['Changes saved']);
     });
 
+    describe('a save that would take a public plan back to private', () => {
+        const rename = (value: string) =>
+            fireEvent.change(screen.getByLabelText('Exercise 1 name'), {
+                target: { value },
+            });
+        const editor = (hides?: 'routine' | 'workout') => {
+            const saveExercises = vi.fn(noopAction);
+            render(
+                <WorkoutEditor
+                    {...base}
+                    hides={hides}
+                    saveExercises={saveExercises}
+                />
+            );
+            return saveExercises;
+        };
+
+        it.each([
+            ['routine', 'the routine will go private'],
+            ['workout', 'it will go private'],
+        ] as const)('asks first, for a %s', async (kind, words) => {
+            const saveExercises = editor(kind);
+            rename('');
+            fireEvent.click(save());
+
+            expect(await openConfirm()).toHaveTextContent(words);
+            expect(saveExercises).not.toHaveBeenCalled();
+
+            await acceptConfirm('Save anyway');
+            await waitFor(() => expect(saveExercises).toHaveBeenCalledOnce());
+        });
+
+        it('sends nothing, and keeps the draft, when it is refused', async () => {
+            const saveExercises = editor('routine');
+            rename('');
+            fireEvent.click(save());
+            await declineConfirm();
+
+            expect(saveExercises).not.toHaveBeenCalled();
+            expect(save()).toBeEnabled();
+        });
+
+        it('goes straight through when the day is whole', async () => {
+            const saveExercises = editor('routine');
+            rename('Incline press');
+            fireEvent.click(save());
+
+            await waitFor(() => expect(saveExercises).toHaveBeenCalledOnce());
+            expect(confirmDialog()).toBeNull();
+        });
+
+        it('goes straight through when nothing public is at stake', async () => {
+            const saveExercises = editor();
+            rename('');
+            fireEvent.click(save());
+
+            await waitFor(() => expect(saveExercises).toHaveBeenCalledOnce());
+            expect(confirmDialog()).toBeNull();
+        });
+    });
+
+    it('says what else the save did to the routine', async () => {
+        render(
+            <WorkoutEditor
+                {...base}
+                saveExercises={async () => ({
+                    ok: true as const,
+                    saved: workout.exercises,
+                    notice: 'Now private',
+                })}
+            />
+        );
+        fireEvent.change(screen.getByLabelText('Exercise 1 name'), {
+            target: { value: 'Incline press' },
+        });
+        fireEvent.click(save());
+
+        await waitFor(() =>
+            expect(toasts()).toEqual(['Changes saved', 'Now private'])
+        );
+        expect(
+            useToastStore.getState().toasts.map((item) => item.kind)
+        ).toEqual(['success', 'notice']);
+    });
+
     it('picks up the id a brand new exercise was given', async () => {
         const saveExercises = vi.fn().mockResolvedValue({
             ok: true as const,

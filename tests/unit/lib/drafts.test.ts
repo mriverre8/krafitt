@@ -1,4 +1,12 @@
-import { emptyExercise, emptySet, moveExercise, toDrafts } from '@/lib/drafts';
+import { createT, dictionaries } from '@/i18n/config';
+import {
+    emptyExercise,
+    emptySet,
+    moveExercise,
+    toDrafts,
+    toPlan,
+} from '@/lib/drafts';
+import { workoutProblems } from '@/lib/validate';
 import { describe, expect, it } from 'vitest';
 
 describe('toDrafts', () => {
@@ -131,5 +139,45 @@ describe('moveExercise', () => {
     it('leaves the day alone when the move runs off either end', () => {
         expect(moveExercise(day, 0, -1)).toBe(day);
         expect(moveExercise(day, 2, 3)).toBe(day);
+    });
+});
+
+// What the editor warns about before a save has to be what the server finds
+// missing after it.
+describe('toPlan', () => {
+    const reps = { ...emptySet, repMin: '8', repMax: '10' };
+    const missing = (...sets: (typeof emptySet)[]) =>
+        workoutProblems(
+            { exercises: toPlan([{ ...emptyExercise, name: 'Squat', sets }]) },
+            createT(dictionaries.en)
+        ).map((problem) => problem.what);
+
+    it('is whole once every field that matters is filled in', () => {
+        expect(
+            missing(
+                reps,
+                { ...reps, kind: 'drop' },
+                { ...reps, technique: 'Top set' },
+                { ...reps, kind: 'rest', value: '15' },
+                { ...emptySet, mode: 'time', repMin: '30' },
+                { ...emptySet, mode: 'amrap' }
+            )
+        ).toEqual([]);
+    });
+
+    it.each([
+        ['blank reps', [emptySet]],
+        ['a range that runs backwards', [{ ...reps, repMin: '12' }]],
+        ['a zero', [{ ...reps, repMin: '0' }]],
+        ['a technique never named', [{ ...reps, technique: ' ' }]],
+        ['a pause never given', [reps, { ...reps, kind: 'rest' as const }]],
+    ])('has a hole for %s', (_, sets) => {
+        expect(missing(...sets)).toHaveLength(1);
+    });
+
+    it('has a hole for a day with nothing on it', () => {
+        expect(toPlan([emptyExercise])).toMatchObject([
+            { name: '', sets: [{ repMin: null, repMax: null }] },
+        ]);
     });
 });

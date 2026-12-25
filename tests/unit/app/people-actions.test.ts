@@ -1,5 +1,7 @@
 import {
     acceptRequest,
+    findRecipient,
+    findRoutineMember,
     inviteRoutineMember,
     toggleFollow,
 } from '@/app/actions';
@@ -12,6 +14,7 @@ const upsertRequest = vi.fn();
 const findRequest = vi.fn();
 const deleteRequest = vi.fn();
 const transaction = vi.fn();
+const findUser = vi.fn();
 
 vi.mock('@/lib/auth', () => ({ requireUser: async () => ({ id: 'ada' }) }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
@@ -19,6 +22,7 @@ vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 vi.mock('@/lib/access', () => ({ requireRoutine: vi.fn() }));
 vi.mock('@/lib/db', () => ({
     prisma: {
+        user: { findFirst: (...args: unknown[]) => findUser(...args) },
         follow: { upsert: (...args: unknown[]) => upsertFollow(...args) },
         routineMember: {
             upsert: (...args: unknown[]) => upsertMember(...args),
@@ -45,6 +49,7 @@ beforeEach(() => {
         findRequest,
         deleteRequest,
         transaction,
+        findUser,
     ])
         mock.mockReset();
 });
@@ -112,5 +117,23 @@ describe('acceptRequest', () => {
     it('does not hide any other failure', async () => {
         transaction.mockRejectedValue(new Error('down'));
         await expect(acceptRequest('q1')).rejects.toThrow('down');
+    });
+});
+
+// Whoever already knows an address may look it up; nobody may find one out.
+describe('looking someone up by email', () => {
+    const form = new FormData();
+    form.set('email', 'b%');
+
+    it.each([
+        ['to add them', () => findRoutineMember('r1', {}, form)],
+        ['to send them a routine', () => findRecipient('r1', 'b%')],
+    ])('takes a wildcard as typed, %s', async (_, look) => {
+        findUser.mockResolvedValue(null);
+
+        expect(await look()).toEqual({ error: expect.any(String) });
+        expect(findUser.mock.lastCall![0].where.email.equals).toBe(
+            String.raw`b\%`
+        );
     });
 });

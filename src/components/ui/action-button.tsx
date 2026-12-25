@@ -38,7 +38,7 @@ export function ActionButton({
                 const { error, notice } = (result ?? {}) as FormState;
                 if (error) toast(error, 'error');
                 else if (success) toast(success);
-                if (notice) toast(notice);
+                if (notice) toast(notice, 'notice');
             } catch (cause) {
                 if (success && isRedirectError(cause)) toast(success);
                 unstable_rethrow(cause);

@@ -41,8 +41,9 @@ back to you, and showing it to whoever you decide.
 
 What you decide is this: when you make a routine or a workout public, anyone with
 an account can read the plan and save a copy; when you invite someone to a
-routine, they also see your history in it; and when you send one, whoever accepts
-it keeps a copy. Those copies are theirs and stay there even if you delete the
+routine, they also see your history in it; when you accept one from someone who
+asks to join your copy, so do they; and when you send one, whoever accepts it
+keeps a copy. Those copies are theirs and stay there even if you delete the
 original. Anyone with an account can see your profile; exactly what it shows is
 in the [privacy policy](/legal/privacy).
 

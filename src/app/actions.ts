@@ -59,7 +59,7 @@ import {
     isLockedLog,
     weekDays,
 } from '@/lib/queries';
-import { calendarDay } from '@/lib/utils';
+import { calendarDay, emailIs } from '@/lib/utils';
 import { isRoutineComplete, workoutProblems } from '@/lib/validate';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -200,9 +200,11 @@ export async function deactivateRoutine(routineId: string) {
 }
 
 /**
- * Sharing is a read grant and nothing more: public only ever opens the plan to
- * whoever holds the id. Editing, activating and the logs stay with the owner.
- * Only a complete plan can be public; `hideIncomplete` keeps it that way.
+ * Sharing is a read grant and nothing more: public opens the plan to anyone
+ * with an account, and lists it on its owner's profile. Editing, activating and
+ * the logs stay with the owner.
+ * Only a complete plan can be public: `hideIncomplete` takes it back, and what
+ * a stranger reads or copies is checked again, for one that slipped through.
  */
 export async function setRoutineVisibility(
     routineId: string,
@@ -405,7 +407,8 @@ export async function duplicateRoutine(routineId: string) {
 
 /**
  * Someone else's plan, made one's own: whoever may read it may keep it —
- * through public, or through being let in. The name stays — in the saver's list there is no original for it to be a copy of.
+ * through public, if it is complete, or through being let in. The name stays —
+ * in the saver's list there is no original for it to be a copy of.
  */
 export async function saveRoutine(routineId: string) {
     const user = await requireUser();
@@ -414,7 +417,8 @@ export async function saveRoutine(routineId: string) {
 
     const allowed =
         routine.creatorId !== user.id &&
-        (routine.isPublic || (await isMember(routineId, user.id)));
+        ((routine.isPublic && isRoutineComplete(routine, t)) ||
+            (await isMember(routineId, user.id)));
     if (!allowed) return { error: t('error.noAccess') };
 
     const copy = await copyRoutine(routine, user.id, routine.name);
@@ -1484,7 +1488,7 @@ export async function findRoutineMember(
 
 const userByEmail = (email: string) =>
     prisma.user.findFirst({
-        where: { email: { equals: email.trim(), mode: 'insensitive' } },
+        where: { email: emailIs(email) },
         select: { id: true, name: true, username: true, image: true },
     });
 

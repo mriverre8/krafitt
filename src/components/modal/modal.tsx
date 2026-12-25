@@ -3,7 +3,13 @@
 import { useT } from '@/i18n/use-t';
 import { iconButtonClass } from '@/lib/ui';
 import { X } from 'lucide-react';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import {
+    useId,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react';
 
 export function Modal({
     title,
@@ -18,8 +24,15 @@ export function Modal({
     const ref = useRef<HTMLDialogElement>(null);
     const titleId = useId();
 
-    useEffect(() => {
-        ref.current?.showModal();
+    const [open, setOpen] = useState(false);
+
+    // Nothing inside a closed dialog takes focus, so what the modal holds is
+    // mounted once it is open: a field's `autoFocus` then lands on the field
+    // instead of leaving it on the close button.
+    useLayoutEffect(() => {
+        const dialog = ref.current;
+        dialog?.showModal();
+        setOpen(dialog?.open ?? false);
     }, []);
 
     return (
@@ -55,7 +68,7 @@ export function Modal({
                         />
                     </button>
                 </div>
-                {children}
+                {open && children}
             </div>
         </dialog>
     );

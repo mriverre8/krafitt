@@ -31,6 +31,14 @@ describe('ToastHost', () => {
         expect(bottom).toHaveAttribute('role', 'status');
     });
 
+    it('says a notice calmly, and not as a job done', () => {
+        const { container } = render(<ToastHost />);
+        act(() => toast('Now private', 'notice'));
+
+        expect(screen.getByRole('status')).toHaveTextContent('Now private');
+        expect(container.querySelector('.lucide-circle-check')).toBeNull();
+    });
+
     it('starts the way out when tapped', () => {
         render(<ToastHost />);
         act(() => toast('Saved'));

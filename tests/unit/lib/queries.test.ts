@@ -2,10 +2,12 @@ import {
     followList,
     isFollowing,
     routineHistory,
+    countPublicPlans,
     countRequests,
     requestsOf,
     publicPlansOf,
     routinesOf,
+    sharingOwners,
     todayWorkout,
     trainingDays,
 } from '@/lib/queries';
@@ -17,12 +19,14 @@ const findRoutine = vi.fn();
 const findSessions = vi.fn();
 const findActive = vi.fn();
 const findRoutines = vi.fn();
+const countRoutineRows = vi.fn();
 const moveRoutine = vi.fn();
 const findSession = vi.fn();
 const closeSession = vi.fn();
 const transaction = vi.fn();
 const findRequests = vi.fn();
 const countRequestRows = vi.fn();
+const findUsers = vi.fn();
 
 vi.mock('@/lib/db', () => ({
     prisma: {
@@ -35,6 +39,10 @@ vi.mock('@/lib/db', () => ({
             findFirst: (...args: unknown[]) => findActive(...args),
             findMany: (...args: unknown[]) => findRoutines(...args),
             updateMany: (...args: unknown[]) => moveRoutine(...args),
+            count: (...args: unknown[]) => countRoutineRows(...args),
+        },
+        user: {
+            findMany: (...args: unknown[]) => findUsers(...args),
         },
         workoutSession: {
             findMany: (...args: unknown[]) => findSessions(...args),
@@ -342,7 +350,10 @@ describe('the plan a list reads', () => {
 
     it.each([
         ['routinesOf', routinesOf],
-        ['publicPlansOf', publicPlansOf],
+        [
+            'publicPlansOf',
+            (id: string) => publicPlansOf(id, { skip: 0, take: 10 }),
+        ],
     ])('%s brings every field a set is judged by', async (_, query) => {
         await query('ada');
 
@@ -361,13 +372,47 @@ describe('the plan a list reads', () => {
 describe('publicPlansOf', () => {
     it('asks for what that person made public, of either kind', async () => {
         findRoutines.mockResolvedValue([]);
-        await publicPlansOf('ada');
+        await publicPlansOf('ada', { skip: 10, take: 10 });
 
-        expect(findRoutines.mock.lastCall![0].where).toEqual({
-            creatorId: 'ada',
-            isPublic: true,
+        expect(findRoutines.mock.lastCall![0]).toMatchObject({
+            where: { creatorId: 'ada', isPublic: true },
+            skip: 10,
+            take: 10,
         });
     });
+
+    // A page too many would tell a stranger how many private ones there are.
+    it('is counted by the same plans it lists', async () => {
+        findRoutines.mockResolvedValue([]);
+        await publicPlansOf('ada', { skip: 0, take: 10 });
+        await countPublicPlans('ada');
+
+        expect(countRoutineRows.mock.lastCall![0].where).toEqual(
+            findRoutines.mock.lastCall![0].where
+        );
+    });
+});
+
+// A member may search by the owner's email, which they are never shown: any
+// match on a piece of it would spell it out for them.
+describe('the search on shared routines', () => {
+    const whole = {
+        creator: {
+            email: { equals: String.raw`an\%`, mode: 'insensitive' },
+        },
+    };
+
+    it.each(['email', undefined] as const)(
+        'takes an email whole or not at all (by %s)',
+        async (by) => {
+            findUsers.mockResolvedValue([]);
+            await sharingOwners('ada', { skip: 0, take: 10 }, 'an%', by);
+
+            const { OR } = findUsers.mock.lastCall![0].where.routines.some;
+            expect(OR).toContainEqual(whole);
+            expect(JSON.stringify(OR)).not.toContain('"email":{"contains"');
+        }
+    );
 });
 
 describe('todayWorkout', () => {

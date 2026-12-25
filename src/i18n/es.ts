@@ -361,10 +361,16 @@ export const es: Dict = {
     'routine.renameDay': 'Cambiar nombre',
     'routine.deleteDay': 'Borrar día',
     'routine.deleteDayConfirm': '¿Borrar {name} y sus ejercicios?',
+    'routine.deleteDayHides':
+        'La rutina quedará incompleta y pasará a privada.',
+    'routine.saveHides':
+        'A este día le falta algo. Si lo guardas así, la rutina pasará a privada hasta que la completes y vuelvas a hacerla pública.',
     'routine.noWorkouts': 'Esta rutina aún no tiene días.',
     'routine.dayLabel': 'Nombre del día',
     'routine.dayPlaceholder': 'Ej. Empuje, Pierna, Torso A',
     'routine.addDayTitle': 'Añadir día',
+    'routine.addDayHides':
+        'Esta rutina es pública. Un día nuevo empieza vacío, así que la rutina pasará a privada hasta que la completes y vuelvas a hacerla pública.',
     'routine.options': 'Opciones',
     'routine.rename': 'Cambiar nombre',
     'routine.duration': 'Cambiar duración',
@@ -444,6 +450,8 @@ export const es: Dict = {
     'workout.by': 'Entrenamiento de',
     'workout.makePublic': 'Hacer público',
     'workout.makePrivate': 'Hacer privado',
+    'workout.saveHides':
+        'A este entrenamiento le falta algo. Si lo guardas así, pasará a privado hasta que lo completes y vuelvas a hacerlo público.',
     'workout.public': 'Público',
     'workout.private': 'Privado',
     'workout.save': 'Guardar entrenamiento',
@@ -501,6 +509,8 @@ export const es: Dict = {
     'exercise.techniquePlaceholder': 'Técnica',
     'exercise.add': 'Añadir ejercicio',
     'exercise.saveChanges': 'Guardar cambios',
+    'exercise.saveHidesTitle': '¿Guardar incompleto?',
+    'exercise.saveAnyway': 'Guardar igualmente',
     'exercise.undo': 'Deshacer cambios',
     'exercise.undoShort': 'Deshacer',
     'exercise.delete': 'Borrar ejercicio {exercise}',

@@ -43,6 +43,7 @@ const requireUnstarted = vi.fn();
 const upsertRequest = vi.fn();
 const requireRoutine = vi.fn();
 const routineDetail = vi.fn();
+const isMember = vi.fn();
 const redirect = vi.fn((to: string) => {
     throw new Error(`redirect ${to}`);
 });
@@ -108,7 +109,7 @@ vi.mock('@/lib/access', async (importOriginal) => ({
 vi.mock('@/lib/queries', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/lib/queries')>()),
     routineDetail: (...args: unknown[]) => routineDetail(...args),
-    isMember: async () => false,
+    isMember: (...args: unknown[]) => isMember(...args),
 }));
 
 // The real translator, so the messages under test are the shipped ones.
@@ -172,6 +173,7 @@ beforeEach(() => {
     ])
         mock.mockReset();
     redirect.mockClear();
+    isMember.mockReset().mockResolvedValue(false);
     requireRoutine.mockResolvedValue({ id: 'r2', kind: 'routine' });
     findLogs.mockResolvedValue([]);
     updateMany.mockResolvedValue({ count: 1 });
@@ -1204,6 +1206,25 @@ describe('saveRoutine', () => {
             kind: 'workout',
             creatorId: 'ada',
         });
+    });
+
+    // Left public by an edit from before incomplete plans were taken back.
+    it('copies an incomplete public routine for its members only', async () => {
+        routineDetail.mockResolvedValue({
+            ...plan('routine'),
+            creatorId: 'bob',
+            isPublic: true,
+            workouts: [{ name: 'Day', order: 0, exercises: [] }],
+        });
+        create.mockResolvedValue({ id: 'r7' });
+
+        expect((await saveRoutine('r2'))?.error).toBeTruthy();
+        expect(create).not.toHaveBeenCalled();
+
+        isMember.mockResolvedValue(true);
+        await expect(saveRoutine('r2')).rejects.toThrow(
+            'redirect /routines/r7'
+        );
     });
 });
 

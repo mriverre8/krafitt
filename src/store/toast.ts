@@ -18,7 +18,9 @@ import { create } from 'zustand';
 export type Toast = {
     id: number;
     message: string;
-    kind: 'success' | 'error';
+    /** A `notice` is something the action did that was not asked for: neither
+        what went right nor what went wrong. */
+    kind: 'success' | 'notice' | 'error';
     leaving?: true;
 };
 
@@ -28,8 +30,8 @@ type ToastStore = {
     remove: (id: number) => void;
 };
 
-/** An error says what went wrong and has more to read. */
-export const TOAST_MS = { success: 4000, error: 6500 };
+/** An error says what went wrong and has more to read, and so has a notice. */
+export const TOAST_MS = { success: 4000, notice: 6500, error: 6500 };
 
 export const useToastStore = create<ToastStore>((set) => ({
     toasts: [],

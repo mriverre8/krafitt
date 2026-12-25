@@ -357,10 +357,16 @@ export const en = {
     'routine.renameDay': 'Rename day',
     'routine.deleteDay': 'Delete day',
     'routine.deleteDayConfirm': 'Delete {name} and its exercises?',
+    'routine.deleteDayHides':
+        'The routine will be left incomplete and go private.',
+    'routine.saveHides':
+        'This day has something missing. Saved like this, the routine will go private until you complete it and make it public again.',
     'routine.noWorkouts': 'This routine has no days yet.',
     'routine.dayLabel': 'Day name',
     'routine.dayPlaceholder': 'e.g. Push, Legs, Upper A',
     'routine.addDayTitle': 'Add day',
+    'routine.addDayHides':
+        'This routine is public. A new day starts out empty, so the routine will go private until you complete it and make it public again.',
     'routine.options': 'Options',
     'routine.rename': 'Rename routine',
     'routine.duration': 'Change duration',
@@ -439,6 +445,8 @@ export const en = {
     'workout.by': 'Workout by',
     'workout.makePublic': 'Make public',
     'workout.makePrivate': 'Make private',
+    'workout.saveHides':
+        'This workout has something missing. Saved like this, it will go private until you complete it and make it public again.',
     'workout.public': 'Public',
     'workout.private': 'Private',
     'workout.save': 'Save workout',
@@ -495,6 +503,8 @@ export const en = {
     'exercise.removeSet': 'Exercise {exercise}, remove set {set}',
     'exercise.add': 'Add exercise',
     'exercise.saveChanges': 'Save changes',
+    'exercise.saveHidesTitle': 'Save it incomplete?',
+    'exercise.saveAnyway': 'Save anyway',
     'exercise.undo': 'Undo changes',
     'exercise.undoShort': 'Undo',
     'exercise.delete': 'Delete exercise {exercise}',
