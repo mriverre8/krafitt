@@ -184,6 +184,13 @@ h3 {
   letter-spacing: -0.02em;
   line-height: 0.92;
 }
+/* That line is shorter than its letters, so cutting a long name off at the side
+   must not cut the tail of a "y" off at the bottom. `clip`, unlike `hidden`,
+   can do one axis alone; unlike `hidden`, it does not let a flex item shrink. */
+.display.truncate {
+  overflow: clip visible;
+  min-width: 0;
+}
 
 /* Weights and reps are data: same width per digit so columns line up, a touch
    narrow so a three-digit load fits a thumb-sized box. */

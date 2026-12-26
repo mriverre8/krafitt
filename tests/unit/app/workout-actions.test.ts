@@ -1159,12 +1159,12 @@ describe('sendRoutine', () => {
 
     it.each([
         ['nobody', []],
-        ['more than fit', Array.from({ length: 21 }, (_, i) => `u${i}`)],
+        ['more than fit', Array.from({ length: 6 }, (_, i) => `u${i}`)],
         ['something that is no list', 'bob' as unknown as string[]],
     ])('refuses %s', async (_, ids) => {
         routineDetail.mockResolvedValue(plan('routine'));
         await expect(sendRoutine('r2', ids, false)).resolves.toEqual({
-            error: 'Choose between 1 and 20 people',
+            error: 'Choose between 1 and 5 people',
         });
         expect(upsertRequest).not.toHaveBeenCalled();
     });

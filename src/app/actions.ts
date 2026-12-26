@@ -32,12 +32,7 @@ import {
     setPlaces,
     type Kinded,
 } from '@/lib/sets';
-import type {
-    DayState,
-    FormState,
-    FoundUser,
-    MemberSearchState,
-} from '@/lib/forms';
+import type { DayState, FormState, FoundMember, FoundUser } from '@/lib/forms';
 import { matchExercises, setSlots, toLogs } from '@/lib/history';
 import {
     currentWeek,
@@ -468,15 +463,41 @@ export async function findRecipient(
 }
 
 /**
+ * The ids a picker sent, each once, or why nobody is asked: to all of them or
+ * to none.
+ *
+ * `gone` are the ones whose account was deleted since they were picked: the
+ * form still knows who they were, and takes them off its list.
+ */
+async function checkRecipients(
+    userIds: string[],
+    userId: string,
+    selfError: 'error.memberSelf' | 'error.sendSelf'
+): Promise<
+    { ids: string[]; error?: undefined } | { error: string; gone?: string[] }
+> {
+    const t = await getT();
+    const ids = Array.isArray(userIds) ? [...new Set(userIds)] : [];
+    if (ids.length === 0 || ids.length > RECIPIENTS_MAX)
+        return { error: t('error.recipients', { max: RECIPIENTS_MAX }) };
+    if (ids.includes(userId)) return { error: t(selfError) };
+
+    const there = await prisma.user.findMany({
+        where: { id: { in: ids } },
+        select: { id: true },
+    });
+    const gone = ids.filter((id) => !there.some((person) => person.id === id));
+    if (gone.length > 0) return { error: t('error.recipientsGone'), gone };
+    return { ids };
+}
+
+/**
  * The owner's plan — routine or workout — offered to other people as one of
  * their own, to all of them or to none: the same fresh copy `saveRoutine`
  * makes, only pushed rather than pulled. Nothing is copied yet: it waits as a
  * request until each accepts it, and sending again before they answer only
  * updates the member choice. Nothing on the sender's side changes, so there is
  * nothing of theirs to revalidate.
- *
- * `gone` are the ones whose account was deleted since they were picked: the
- * form still knows who they were, and takes them off its list.
  */
 export async function sendRoutine(
     routineId: string,
@@ -492,23 +513,14 @@ export async function sendRoutine(
     if (!isRoutineComplete(routine, t)) {
         return { error: t('error.routineIncomplete') };
     }
-    const ids = Array.isArray(userIds) ? [...new Set(userIds)] : [];
-    if (ids.length === 0 || ids.length > RECIPIENTS_MAX)
-        return { error: t('error.recipients', { max: RECIPIENTS_MAX }) };
-    if (ids.includes(user.id)) return { error: t('error.sendSelf') };
-
-    const there = await prisma.user.findMany({
-        where: { id: { in: ids } },
-        select: { id: true },
-    });
-    const gone = ids.filter((id) => !there.some((person) => person.id === id));
-    if (gone.length > 0) return { error: t('error.recipientsGone'), gone };
+    const checked = await checkRecipients(userIds, user.id, 'error.sendSelf');
+    if (checked.error !== undefined) return checked;
 
     // A workout has no people: its copy is each recipient's alone, whatever the
     // form sent.
     const addSender = toKind(routine.kind) === 'routine' && addMe;
     await prisma.$transaction(
-        ids.map((recipientId) =>
+        checked.ids.map((recipientId) =>
             prisma.routineRequest.upsert({
                 where: requestKey('send', routineId, recipientId),
                 create: { kind: 'send', routineId, recipientId, addSender },
@@ -1482,17 +1494,12 @@ async function finishWorkoutRun(
  */
 export async function findRoutineMember(
     routineId: string,
-    _previous: MemberSearchState,
-    data: FormData
-): Promise<MemberSearchState> {
+    username: string
+): Promise<{ found?: FoundMember[]; error?: string }> {
     const user = await requireUser();
     await requireRoutine(routineId, user.id, 'routine');
 
-    const answer = await lookUpUsers(
-        str(data, 'username'),
-        user,
-        'error.memberSelf'
-    );
+    const answer = await lookUpUsers(username, user, 'error.memberSelf');
     if (answer.error !== undefined) return answer;
 
     const [members, invites] = await Promise.all([
@@ -1503,7 +1510,6 @@ export async function findRoutineMember(
     const isIn = (people: { id: string }[], id: string) =>
         people.some((person) => person.id === id);
     return {
-        ok: true,
         found: answer.found.map((person) => ({
             ...person,
             standing: isIn(members, person.id)
@@ -1516,24 +1522,44 @@ export async function findRoutineMember(
 }
 
 /**
- * Asking someone in as a member: once they accept they read, keep a copy, and
- * walk out. Nobody is let in without their say-so, so this only leaves a
- * request, which the people page lists as pending. Idempotent on purpose — a
- * double click or a stale card is a no-op, the same way `toggleFollow` is.
+ * Asking people in as members, all of them or none: once they accept they
+ * read, keep a copy, and walk out. Nobody is let in without their say-so, so
+ * this only leaves requests, which the people page lists as pending. Idempotent
+ * on purpose — a double click is a no-op, the same way `toggleFollow` is.
+ *
+ * Whoever got in since they were picked is `gone` too: off the form's list, and
+ * said, rather than told they were asked.
  */
-export async function inviteRoutineMember(routineId: string, userId: string) {
+export async function inviteRoutineMembers(
+    routineId: string,
+    userIds: string[]
+): Promise<{ error: string; gone?: string[] } | void> {
     const user = await requireUser();
     await requireRoutine(routineId, user.id, 'routine');
-    const t = await getT();
 
-    if (userId === user.id) return { error: t('error.memberSelf') };
+    const checked = await checkRecipients(userIds, user.id, 'error.memberSelf');
+    if (checked.error !== undefined) return checked;
 
-    await prisma.routineRequest.upsert({
-        where: requestKey('member', routineId, userId),
-        create: { kind: 'member', routineId, recipientId: userId },
-        // Not empty, or two at once fail (see `openSession`).
-        update: { kind: 'member' },
-    });
+    const members = await routineMembers(routineId);
+    const gone = checked.ids.filter((id) =>
+        members.some((member) => member.id === id)
+    );
+    if (gone.length > 0) {
+        // The list on screen is from before they got in.
+        revalidatePath(`/routines/${routineId}/people`);
+        return { error: (await getT())('error.recipientsIn'), gone };
+    }
+
+    await prisma.$transaction(
+        checked.ids.map((recipientId) =>
+            prisma.routineRequest.upsert({
+                where: requestKey('member', routineId, recipientId),
+                create: { kind: 'member', routineId, recipientId },
+                // Not empty, or two at once fail (see `openSession`).
+                update: { kind: 'member' },
+            })
+        )
+    );
     revalidatePath(`/routines/${routineId}/people`);
 }
 

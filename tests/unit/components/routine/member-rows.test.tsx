@@ -1,6 +1,6 @@
 import { MemberRows } from '@/components/routine/member-rows';
 import { cancelRoutineInvite, removeRoutineMember } from '@/app/actions';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { acceptConfirm, declineConfirm, withModals } from '../../setup-helpers';
 
@@ -102,15 +102,26 @@ describe('MemberRows', () => {
         expect(removeRoutineMember).not.toHaveBeenCalled();
     });
 
-    // Asked but not answered: the same card, marked pending, after the members.
-    it('lists whoever has not answered yet as pending', async () => {
+    // Asked but not answered: a group of their own, after the members.
+    it('lists whoever has not answered yet apart from the members', async () => {
         invites.mockResolvedValue([cleo]);
         render(await rows());
 
-        const [, , last] = screen.getAllByRole('listitem');
-        expect(last).toHaveTextContent('Cleo');
-        expect(last).toHaveTextContent('Pending');
-        expect(screen.getAllByText('Pending')).toHaveLength(1);
+        const [first, second] = screen.getAllByRole('region');
+        expect(first).toHaveAccessibleName('Members (2)');
+        expect(within(first).queryByText('Cleo')).not.toBeInTheDocument();
+        expect(second).toHaveAccessibleName('Invitations sent (1)');
+        expect(within(second).getAllByRole('listitem')).toHaveLength(1);
+        expect(within(second).getByText('Cleo')).toBeInTheDocument();
+    });
+
+    it('heads no group with nobody in it', async () => {
+        render(await rows());
+
+        expect(
+            screen.getByRole('heading', { name: 'Members (2)' })
+        ).toBeInTheDocument();
+        expect(screen.getAllByRole('heading')).toHaveLength(1);
     });
 
     it('is not empty while somebody is still to answer', async () => {
@@ -121,18 +132,29 @@ describe('MemberRows', () => {
         expect(
             screen.queryByRole('heading', { name: 'Nobody else is in' })
         ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('heading', { name: /Members/ })
+        ).not.toBeInTheDocument();
     });
 
-    // A pending row has no member to remove: its button takes the invitation back.
-    it('takes the invitation back from a pending row', async () => {
+    // There is no member to remove: the button takes the invitation back, and
+    // "Cancel" would not say which of the two it cancels.
+    it('takes the invitation back', async () => {
         invites.mockResolvedValue([cleo]);
         render(withModals(await rows()));
 
-        fireEvent.click(screen.getByRole('button', { name: 'Remove Cleo' }));
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Cancel the invitation to Cleo',
+            })
+        );
         expect(
             await screen.findByText('Cancel the invitation to Cleo?')
         ).toBeInTheDocument();
-        await acceptConfirm('Delete');
+        expect(
+            screen.getByRole('button', { name: 'Keep it' })
+        ).toBeInTheDocument();
+        await acceptConfirm('Cancel invitation');
 
         expect(cancelRoutineInvite).toHaveBeenCalledWith('r1', 'cleo');
         expect(removeRoutineMember).not.toHaveBeenCalled();

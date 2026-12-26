@@ -96,6 +96,37 @@ describe('SendRoutineModal', () => {
         expect(sendButton).toBeDisabled();
     });
 
+    it('says so when the search fails, and keeps the list', async () => {
+        const { type, search } = setup();
+        type('ada');
+        search();
+        fireEvent.click(await result('ada'));
+
+        find.mockRejectedValue(new Error('offline'));
+        type('bob');
+        search();
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Something went wrong'
+        );
+        expect(recipient('ada')).toBeInTheDocument();
+    });
+
+    it('says nothing of a search the field has moved on from', async () => {
+        let answer!: (value: { error: string }) => void;
+        find.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        const { type, search } = setup();
+        type('nobody');
+        search();
+        type('ada');
+        answer({ error: 'Nobody matches that' });
+
+        // The search is over once it can be asked again.
+        await waitFor(() =>
+            expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled()
+        );
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
     it('sends to the person found, with the member choice, and closes', async () => {
         const { sendButton, type, search } = setup();
         type('ada');
@@ -128,7 +159,7 @@ describe('SendRoutineModal', () => {
         search();
         fireEvent.click(await result('adan'));
         expect(recipient('ada')).toBeInTheDocument();
-        expect(screen.getByText('Send to (2 of 20)')).toBeInTheDocument();
+        expect(screen.getByText('Send to (2 of 5)')).toBeInTheDocument();
 
         fireEvent.click(sendButton);
         await waitFor(() =>
@@ -146,9 +177,6 @@ describe('SendRoutineModal', () => {
         type('ada');
         search();
         fireEvent.click(await result('ada'));
-        // Asking the same again is no second trip, even with nobody left.
-        search();
-        expect(find).toHaveBeenCalledTimes(1);
 
         fireEvent.click(recipient('ada')!);
         expect(recipient('ada')).not.toBeInTheDocument();
@@ -182,7 +210,7 @@ describe('SendRoutineModal', () => {
     });
 
     it('takes no more people than can be sent to at once', async () => {
-        const crowd = Array.from({ length: 21 }, (_, i) => ({
+        const crowd = Array.from({ length: 6 }, (_, i) => ({
             ...ada,
             id: `u${i}`,
             username: `user${i}`,
@@ -191,11 +219,11 @@ describe('SendRoutineModal', () => {
         const { type, search } = setup();
         type('user');
         search();
-        for (const { username } of crowd.slice(0, 20))
+        for (const { username } of crowd.slice(0, 5))
             fireEvent.click(await result(username));
 
-        expect(screen.getByText('Send to (20 of 20)')).toBeInTheDocument();
-        expect(await result('user20')).toBeDisabled();
+        expect(screen.getByText('Send to (5 of 5)')).toBeInTheDocument();
+        expect(await result('user5')).toBeDisabled();
     });
 
     it('takes whoever is gone off the list, ready to send again', async () => {
@@ -232,6 +260,20 @@ describe('SendRoutineModal', () => {
         );
         expect(onClose).not.toHaveBeenCalled();
         expect(useToastStore.getState().toasts).toEqual([]);
+    });
+
+    // The pressed button is disabled meanwhile, and would lose the focus.
+    it('gives the keyboard its place back when the send is refused', async () => {
+        send.mockResolvedValue({ error: 'That routine is not complete' });
+        const { field, sendButton, type, search } = setup();
+        type('ada');
+        search();
+        fireEvent.click(await result('ada'), { detail: 1 });
+        sendButton.focus();
+        fireEvent.click(sendButton);
+
+        await screen.findByRole('alert');
+        expect(field).toHaveFocus();
     });
 });
 
