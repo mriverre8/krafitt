@@ -2,7 +2,7 @@ import {
     acceptRequest,
     findRecipient,
     findRoutineMember,
-    inviteRoutineMember,
+    inviteRoutineMembers,
     toggleFollow,
 } from '@/app/actions';
 import { Prisma } from '@/generated/prisma/client';
@@ -17,6 +17,7 @@ const transaction = vi.fn();
 const queryUsers = vi.fn();
 const findMembers = vi.fn();
 const findInvites = vi.fn();
+const findUsers = vi.fn();
 
 vi.mock('@/lib/auth', () => ({
     requireUser: async () => ({ id: 'ada', username: 'ada_l' }),
@@ -27,6 +28,7 @@ vi.mock('@/lib/access', () => ({ requireRoutine: vi.fn() }));
 vi.mock('@/lib/db', () => ({
     prisma: {
         $queryRaw: (...args: unknown[]) => queryUsers(...args),
+        user: { findMany: (...args: unknown[]) => findUsers(...args) },
         follow: { upsert: (...args: unknown[]) => upsertFollow(...args) },
         routineMember: {
             upsert: (...args: unknown[]) => upsertMember(...args),
@@ -58,8 +60,15 @@ beforeEach(() => {
         queryUsers,
         findMembers,
         findInvites,
+        findUsers,
     ])
         mock.mockReset();
+    // Everyone asked for is still there, and nobody is in yet, unless a test
+    // says otherwise.
+    findUsers.mockImplementation(async ({ where }) =>
+        where.id.in.map((id: string) => ({ id }))
+    );
+    findMembers.mockResolvedValue([]);
 });
 
 // Exactly these calls: with an empty `update` Prisma no longer writes the row
@@ -76,7 +85,7 @@ describe('writes that a double click repeats', () => {
     });
 
     it('invites a member', async () => {
-        await inviteRoutineMember('r1', 'bob');
+        await inviteRoutineMembers('r1', ['bob']);
         const request = {
             kind: 'member',
             routineId: 'r1',
@@ -87,6 +96,52 @@ describe('writes that a double click repeats', () => {
             create: request,
             update: { kind: 'member' },
         });
+    });
+});
+
+describe('inviteRoutineMembers', () => {
+    beforeEach(() => {
+        upsertRequest.mockImplementation(({ create }) => create.recipientId);
+    });
+
+    it('asks everyone at once, each only once', async () => {
+        await expect(
+            inviteRoutineMembers('r1', ['bob', 'cleo', 'bob'])
+        ).resolves.toBeUndefined();
+        expect(transaction).toHaveBeenCalledExactlyOnceWith(['bob', 'cleo']);
+    });
+
+    // They accepted while they waited on the list.
+    it('leaves out whoever is already in', async () => {
+        findMembers.mockResolvedValue([{ user: { id: 'bob' } }]);
+        await inviteRoutineMembers('r1', ['bob', 'cleo']);
+        expect(transaction).toHaveBeenCalledWith(['cleo']);
+    });
+
+    it.each([
+        ['nobody', []],
+        ['more than fit', Array.from({ length: 6 }, (_, i) => `u${i}`)],
+        ['something that is no list', 'bob' as unknown as string[]],
+    ])('refuses %s', async (_, ids) => {
+        await expect(inviteRoutineMembers('r1', ids)).resolves.toEqual({
+            error: 'Choose between 1 and 5 people',
+        });
+        expect(transaction).not.toHaveBeenCalled();
+    });
+
+    it('asks nobody when the owner is among them', async () => {
+        await expect(
+            inviteRoutineMembers('r1', ['bob', 'ada'])
+        ).resolves.toEqual({ error: 'This routine is already yours' });
+        expect(transaction).not.toHaveBeenCalled();
+    });
+
+    it('asks nobody, and says who, when an account is gone', async () => {
+        findUsers.mockResolvedValue([{ id: 'bob' }]);
+        await expect(
+            inviteRoutineMembers('r1', ['bob', 'cleo'])
+        ).resolves.toEqual({ error: expect.any(String), gone: ['cleo'] });
+        expect(transaction).not.toHaveBeenCalled();
     });
 });
 
@@ -135,16 +190,8 @@ describe('looking people up', () => {
         username: id,
         image: null,
     });
-    const typing = (username: string) => {
-        const form = new FormData();
-        form.set('username', username);
-        return form;
-    };
     const looks = [
-        [
-            'to add them',
-            (typed: string) => findRoutineMember('r1', {}, typing(typed)),
-        ],
+        ['to add them', (typed: string) => findRoutineMember('r1', typed)],
         [
             'to send them a routine',
             (typed: string) => findRecipient('r1', typed),
@@ -198,7 +245,7 @@ describe('looking people up', () => {
     });
 
     it('says so when it is their own username', async () => {
-        expect(await findRoutineMember('r1', {}, typing('@Ada_L'))).toEqual({
+        expect(await findRoutineMember('r1', '@Ada_L')).toEqual({
             error: 'This routine is already yours',
         });
         expect(await findRecipient('r1', 'ada_l')).toEqual({
@@ -217,7 +264,7 @@ describe('looking people up', () => {
         findMembers.mockResolvedValue([{ user: person('bob') }]);
         findInvites.mockResolvedValue([{ recipient: person('boris') }]);
 
-        const { found } = await findRoutineMember('r1', {}, typing('bob'));
+        const { found } = await findRoutineMember('r1', 'bob');
         expect(found!.map(({ id, standing }) => [id, standing])).toEqual([
             ['bo', undefined],
             ['bob', 'member'],

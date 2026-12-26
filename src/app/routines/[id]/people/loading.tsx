@@ -25,7 +25,10 @@ export default function Loading() {
                 />
             </div>
 
-            <FollowRowsSkeleton />
+            <div>
+                <Bar className={`mb-2 w-28 ${eyebrowLine}`} />
+                <FollowRowsSkeleton />
+            </div>
 
             <div>
                 <Bar className={`mb-1 w-40 ${eyebrowLine}`} />

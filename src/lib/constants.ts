@@ -14,8 +14,8 @@ export const USERNAME_MIN = 3;
 export const USERNAME_MAX = 30;
 export const USERNAME_PATTERN = '[a-zA-Z0-9_.]+';
 
-/** People a routine can be sent to at once. */
-export const RECIPIENTS_MAX = 20;
+/** People a routine can be sent to, or that can be asked into one, at once. */
+export const RECIPIENTS_MAX = 5;
 
 export const WEEKS = { min: 1, max: 52, digits: 2 };
 export const EXERCISES = { max: 30 };

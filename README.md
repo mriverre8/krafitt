@@ -189,8 +189,8 @@ Everything else is a server action in `src/app/actions.ts`:
 | `deleteWorkout(workoutId)`                                    | Deletes a training day from an editable routine                             |
 | `logSet(workoutId, week, exerciseId, slot, weight, reps)`     | Opens the week's session on the first set, validates ranges and ordering, upserts the log, and closes the session when the last set lands. Refuses a slot the plan no longer has |
 | `skipDay(routineId)`                                          | Advances the cursor without training                                        |
-| `findRoutineMember(routineId, prev, formData)`                | Looks people up by name or username, whole or in part and accents aside, to add them. Answers with up to 10, each marked if already in or invited, or `error` if none match: the exact username first, then whoever the owner follows, then whoever the people they follow do, then the closest text. Owner-only |
-| `addRoutineMember(routineId, userId)`                         | Lets someone in: one idempotent upsert                                       |
+| `findRoutineMember(routineId, username)`                      | Looks people up by name or username, whole or in part and accents aside, to add them. Answers with up to 10, each marked if already in or invited, or `error` if none match: the exact username first, then whoever the owner follows, then whoever the people they follow do, then the closest text. Owner-only |
+| `inviteRoutineMembers(routineId, userIds)`                    | Asks up to 5 people in at once, all or none: one idempotent request each, skipping whoever is already a member. Owner-only |
 | `removeRoutineMember(routineId, userId)`                      | Takes someone out, or walks out yourself — the owner check is skipped when you are removing yourself |
 
 Form actions return `{ error?: string; ok?: true; notice?: string }` for `useActionState` — `notice` is something else the action did that the user has to be told, like a public plan going private; the rest throw, and validation limits are shared with the form fields through `src/lib/constants.ts`.

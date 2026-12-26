@@ -1,10 +1,11 @@
 import { MemberRows } from '@/components/routine/member-rows';
 import { MemberSearch } from '@/components/routine/member-search';
 import { BackButton } from '@/components/ui/back-button';
-import { FollowRowsSkeleton, Skeleton } from '@/components/ui/skeleton';
+import { Bar, FollowRowsSkeleton, Skeleton } from '@/components/ui/skeleton';
 import { getT } from '@/i18n/server';
 import { currentUser } from '@/lib/auth';
 import { routineHeader } from '@/lib/queries';
+import { eyebrowLine } from '@/lib/ui';
 import { notFound, redirect } from 'next/navigation';
 import { Suspense } from 'react';
 
@@ -40,7 +41,10 @@ export default async function RoutinePeoplePage({
             <Suspense
                 fallback={
                     <Skeleton>
-                        <FollowRowsSkeleton />
+                        <div>
+                            <Bar className={`mb-2 w-28 ${eyebrowLine}`} />
+                            <FollowRowsSkeleton />
+                        </div>
                     </Skeleton>
                 }
             >

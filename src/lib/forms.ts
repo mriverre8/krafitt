@@ -27,11 +27,6 @@ export type FoundUser = {
     added again. */
 export type FoundMember = FoundUser & { standing?: 'member' | 'invited' };
 
-/** What searching for someone to add answers with, closest first. */
-export type MemberSearchState = FormState & {
-    found?: FoundMember[];
-};
-
 /** One exercise as the database holds it. The kind is optional only so that a
     plain working set can be written without it — the database always has one.
     A null technique is a set that was never given one. `preview` — shown on

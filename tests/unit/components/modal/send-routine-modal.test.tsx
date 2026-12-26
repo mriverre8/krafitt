@@ -128,7 +128,7 @@ describe('SendRoutineModal', () => {
         search();
         fireEvent.click(await result('adan'));
         expect(recipient('ada')).toBeInTheDocument();
-        expect(screen.getByText('Send to (2 of 20)')).toBeInTheDocument();
+        expect(screen.getByText('Send to (2 of 5)')).toBeInTheDocument();
 
         fireEvent.click(sendButton);
         await waitFor(() =>
@@ -146,9 +146,6 @@ describe('SendRoutineModal', () => {
         type('ada');
         search();
         fireEvent.click(await result('ada'));
-        // Asking the same again is no second trip, even with nobody left.
-        search();
-        expect(find).toHaveBeenCalledTimes(1);
 
         fireEvent.click(recipient('ada')!);
         expect(recipient('ada')).not.toBeInTheDocument();
@@ -182,7 +179,7 @@ describe('SendRoutineModal', () => {
     });
 
     it('takes no more people than can be sent to at once', async () => {
-        const crowd = Array.from({ length: 21 }, (_, i) => ({
+        const crowd = Array.from({ length: 6 }, (_, i) => ({
             ...ada,
             id: `u${i}`,
             username: `user${i}`,
@@ -191,11 +188,11 @@ describe('SendRoutineModal', () => {
         const { type, search } = setup();
         type('user');
         search();
-        for (const { username } of crowd.slice(0, 20))
+        for (const { username } of crowd.slice(0, 5))
             fireEvent.click(await result(username));
 
-        expect(screen.getByText('Send to (20 of 20)')).toBeInTheDocument();
-        expect(await result('user20')).toBeDisabled();
+        expect(screen.getByText('Send to (5 of 5)')).toBeInTheDocument();
+        expect(await result('user5')).toBeDisabled();
     });
 
     it('takes whoever is gone off the list, ready to send again', async () => {

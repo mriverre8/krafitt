@@ -30,7 +30,10 @@ export function DayHeader({
     const t = useT();
     return (
         <div className="flex items-center justify-between gap-3">
-            <h3 className="display line-clamp-2 min-w-0 text-4xl leading-none">
+            {/* Lines as tall as their letters: the clamp cuts at the line's edge,
+                and would take the tail of a "y" with it. The margin gives back
+                what that adds around a name of one line. */}
+            <h3 className="display -my-[0.12em] line-clamp-2 min-w-0 text-4xl leading-[1.16]!">
                 {name}
             </h3>
             {editing && (
