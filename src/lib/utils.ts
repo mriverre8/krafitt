@@ -15,17 +15,23 @@ export function kilos(value: string) {
         : kept;
 }
 
-/** An email as the searches compare it: case and stray spaces don't make it
-    another address. */
-export const normalEmail = (email: string) => email.trim().toLowerCase();
+/** A username as it is stored, from one as it is typed: Better Auth keeps them
+    in lower case, and the app shows them behind an @ that is not part of it. */
+export const normalUsername = (username: string) =>
+    username.trim().replace(/^@/, '').toLowerCase();
 
-/** The Prisma filter for exactly this email, whatever its case. Prisma turns a
-    case-blind `equals` into an ILIKE and leaves its wildcards alone, so `a%`
-    would find whoever's starts with an a: they are escaped here. */
-export const emailIs = (email: string) => ({
-    equals: email.trim().replace(/[\\%_]/g, '\\$&'),
-    mode: 'insensitive' as const,
-});
+/** Text as a search compares it, without accents or capitals: "maria" is how
+    María gets typed. Taken apart (NFD), an accent is a mark after its letter. */
+export const plain = (text: string) =>
+    text
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+
+/** Whether `text` holds what was typed in a search. A bare accent is looked for
+    as it is: nothing is left of it otherwise, and nothing is in every text. */
+export const holds = (text: string, typed: string) =>
+    plain(text).includes(plain(typed) || typed);
 
 /** The calendar day `date` falls on in `timeZone`, as YYYY-MM-DD. The server
     knows no one's zone, so it is the client's to send: one missing or not a

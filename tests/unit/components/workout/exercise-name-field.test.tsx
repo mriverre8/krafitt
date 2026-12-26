@@ -53,6 +53,12 @@ describe('ExerciseNameField', () => {
         expect(options()).toEqual(['Bench press', 'Leg press']);
     });
 
+    it('finds an accented name typed without its accents', () => {
+        render(<Field suggestions={['Tracción', 'Row']} />);
+        fireEvent.change(field(), { target: { value: 'traccion' } });
+        expect(options()).toEqual(['Tracción']);
+    });
+
     it('holds twenty at most', () => {
         render(
             <Field

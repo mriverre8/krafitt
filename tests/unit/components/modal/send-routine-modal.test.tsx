@@ -9,10 +9,12 @@ const send = vi.fn();
 const onClose = vi.fn();
 
 const ada = { id: 'ada', name: 'Ada', username: 'ada', image: null };
+const adan = { id: 'adan', name: 'Adan', username: 'adan', image: null };
 
 beforeEach(() => {
     vi.clearAllMocks();
-    find.mockResolvedValue({ found: ada });
+    useToastStore.setState({ toasts: [] });
+    find.mockResolvedValue({ found: [ada] });
     send.mockResolvedValue(undefined);
 });
 
@@ -33,6 +35,14 @@ function setup() {
     return { field, sendButton, type, search };
 }
 
+/** Someone in the results, and the same someone once on the list to send to. */
+const result = (username: string) =>
+    screen.findByRole('button', {
+        name: new RegExp(`^(?!Remove).*@${username}$`),
+    });
+const recipient = (username: string) =>
+    screen.queryByRole('button', { name: `Remove @${username}` });
+
 describe('SendRoutineModal', () => {
     it('cannot search an empty field, nor send before anyone is found', () => {
         const { sendButton } = setup();
@@ -41,61 +51,56 @@ describe('SendRoutineModal', () => {
         expect(sendButton).toBeDisabled();
     });
 
-    it('swaps the search for a check and shows who was found', async () => {
+    it('shows who was found, and sends to nobody until they are pressed', async () => {
         const { sendButton, type, search } = setup();
-        type('Ada@Example.com');
+        type('@Ada');
         search();
 
-        expect(
-            await screen.findByRole('img', { name: 'Person found' })
-        ).toBeInTheDocument();
-        expect(screen.getByText('Ada')).toBeInTheDocument();
-        expect(screen.getByText('@ada')).toBeInTheDocument();
-        expect(
-            screen.queryByRole('button', { name: 'Search' })
-        ).not.toBeInTheDocument();
+        const found = await result('ada');
+        expect(sendButton).toBeDisabled();
+
+        fireEvent.click(found);
+        expect(recipient('ada')).toBeInTheDocument();
+        expect(found).not.toBeInTheDocument();
         expect(sendButton).toBeEnabled();
-        expect(find).toHaveBeenCalledWith('ada@example.com');
+        expect(find).toHaveBeenCalledWith('ada');
     });
 
-    // The found person is remembered with their address: editing it away
-    // brings the search back, and typing it again is the check with no
-    // second trip to the server.
-    it('forgets the check on an edit and gets it back on the same address', async () => {
+    // Whoever was found is remembered with their username: editing it away
+    // drops them, and typing it again is the same answer with no second trip.
+    it('forgets the find on an edit and gets it back on the same username', async () => {
         const { sendButton, type, search } = setup();
-        type('ada@example.com');
+        type('ada');
         search();
-        await screen.findByRole('img', { name: 'Person found' });
+        await result('ada');
 
-        type('ada@example.co');
+        type('ad');
         expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled();
         expect(sendButton).toBeDisabled();
         expect(screen.queryByText('Ada')).not.toBeInTheDocument();
 
-        type('ada@example.com');
-        expect(
-            screen.getByRole('img', { name: 'Person found' })
-        ).toBeInTheDocument();
+        type('ada');
+        expect(await result('ada')).toBeInTheDocument();
         expect(find).toHaveBeenCalledTimes(1);
     });
 
-    it('reports an email no account uses', async () => {
-        find.mockResolvedValue({ error: 'No account uses that email' });
+    it('reports a search nobody matches', async () => {
+        find.mockResolvedValue({ error: 'Nobody matches that' });
         const { sendButton, type, search } = setup();
-        type('nobody@example.com');
+        type('nobody');
         search();
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            'No account uses that email'
+            'Nobody matches that'
         );
         expect(sendButton).toBeDisabled();
     });
 
     it('sends to the person found, with the member choice, and closes', async () => {
         const { sendButton, type, search } = setup();
-        type('ada@example.com');
+        type('ada');
         search();
-        await screen.findByRole('img', { name: 'Person found' });
+        fireEvent.click(await result('ada'));
 
         fireEvent.click(
             screen.getByRole('checkbox', {
@@ -105,18 +110,121 @@ describe('SendRoutineModal', () => {
         fireEvent.click(sendButton);
 
         await waitFor(() => expect(onClose).toHaveBeenCalled());
-        expect(send).toHaveBeenCalledWith('ada', true);
+        expect(send).toHaveBeenCalledWith(['ada'], true);
         expect(useToastStore.getState().toasts).toMatchObject([
             { message: 'Routine sent to Ada', kind: 'success' },
         ]);
     });
 
+    it('gathers people across searches and sends to all of them', async () => {
+        const { sendButton, type, search } = setup();
+        type('ada');
+        search();
+        fireEvent.click(await result('ada'));
+
+        // Already on the list, so only the other one is offered.
+        find.mockResolvedValue({ found: [ada, adan] });
+        type('ad');
+        search();
+        fireEvent.click(await result('adan'));
+        expect(recipient('ada')).toBeInTheDocument();
+        expect(screen.getByText('Send to (2 of 20)')).toBeInTheDocument();
+
+        fireEvent.click(sendButton);
+        await waitFor(() =>
+            expect(send).toHaveBeenCalledWith(['ada', 'adan'], false)
+        );
+        await waitFor(() =>
+            expect(useToastStore.getState().toasts).toMatchObject([
+                { message: 'Routine sent to 2 people' },
+            ])
+        );
+    });
+
+    it('takes someone off the list and offers them again', async () => {
+        const { sendButton, type, search } = setup();
+        type('ada');
+        search();
+        fireEvent.click(await result('ada'));
+        // Asking the same again is no second trip, even with nobody left.
+        search();
+        expect(find).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(recipient('ada')!);
+        expect(recipient('ada')).not.toBeInTheDocument();
+        expect(await result('ada')).toBeInTheDocument();
+        expect(sendButton).toBeDisabled();
+    });
+
+    // The pressed button goes away with the move, and would take the focus.
+    it('gives the keyboard its place back after each pick', async () => {
+        const { field, type, search } = setup();
+        type('ada');
+        search();
+        const found = await result('ada');
+        found.focus();
+        fireEvent.click(found);
+        expect(field).toHaveFocus();
+
+        recipient('ada')!.focus();
+        fireEvent.click(recipient('ada')!);
+        expect(field).toHaveFocus();
+    });
+
+    it('leaves the focus alone on a tap', async () => {
+        const { field, type, search } = setup();
+        type('ada');
+        search();
+        const found = await result('ada');
+        found.focus();
+        fireEvent.click(found, { detail: 1 });
+        expect(field).not.toHaveFocus();
+    });
+
+    it('takes no more people than can be sent to at once', async () => {
+        const crowd = Array.from({ length: 21 }, (_, i) => ({
+            ...ada,
+            id: `u${i}`,
+            username: `user${i}`,
+        }));
+        find.mockResolvedValue({ found: crowd });
+        const { type, search } = setup();
+        type('user');
+        search();
+        for (const { username } of crowd.slice(0, 20))
+            fireEvent.click(await result(username));
+
+        expect(screen.getByText('Send to (20 of 20)')).toBeInTheDocument();
+        expect(await result('user20')).toBeDisabled();
+    });
+
+    it('takes whoever is gone off the list, ready to send again', async () => {
+        find.mockResolvedValue({ found: [ada, adan] });
+        send.mockResolvedValue({ error: 'Someone is gone', gone: ['ada'] });
+        const { sendButton, type, search } = setup();
+        type('ada');
+        search();
+        fireEvent.click(await result('ada'));
+        fireEvent.click(await result('adan'));
+        fireEvent.click(sendButton);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Someone is gone'
+        );
+        expect(recipient('ada')).not.toBeInTheDocument();
+        expect(recipient('adan')).toBeInTheDocument();
+        // Nor offered again among the results.
+        expect(screen.queryByText('@ada')).not.toBeInTheDocument();
+        // The error shows a moment before the send is over.
+        await waitFor(() => expect(sendButton).toBeEnabled());
+    });
+
     it('stays open with the error when the send is refused', async () => {
         send.mockResolvedValue({ error: 'That routine is not complete' });
         const { sendButton, type, search } = setup();
-        type('ada@example.com');
+        type('ada');
         search();
-        await screen.findByRole('img', { name: 'Person found' });
+        fireEvent.click(await result('ada'));
         fireEvent.click(sendButton);
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -130,7 +238,6 @@ describe('SendRoutineModal', () => {
 describe('SendRoutineModal, for a workout', () => {
     // A workout has no people: there is no joining its copy to offer.
     it('sends without the member choice', async () => {
-        useToastStore.setState({ toasts: [] });
         renderWithLocale(
             <SendRoutineModal
                 find={find}
@@ -143,14 +250,13 @@ describe('SendRoutineModal, for a workout', () => {
 
         fireEvent.change(
             screen.getByRole('textbox', { name: "User's account" }),
-            { target: { value: 'ada@example.com' } }
+            { target: { value: 'ada' } }
         );
         fireEvent.click(screen.getByRole('button', { name: 'Search' }));
-        const sendButton = screen.getByRole('button', { name: 'Send workout' });
-        await waitFor(() => expect(sendButton).toBeEnabled());
-        fireEvent.click(sendButton);
+        fireEvent.click(await result('ada'));
+        fireEvent.click(screen.getByRole('button', { name: 'Send workout' }));
 
-        await waitFor(() => expect(send).toHaveBeenCalledWith('ada', false));
+        await waitFor(() => expect(send).toHaveBeenCalledWith(['ada'], false));
         await waitFor(() =>
             expect(useToastStore.getState().toasts).toMatchObject([
                 { message: 'Workout sent to Ada' },

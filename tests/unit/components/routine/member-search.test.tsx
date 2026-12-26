@@ -15,6 +15,7 @@ const search = vi.mocked(findRoutineMember);
 const add = vi.mocked(inviteRoutineMember);
 
 const ada = { id: 'ada', name: 'Ada', username: 'ada', image: null };
+const adan = { id: 'adan', name: 'Adan', username: 'adan', image: null };
 
 /** Whatever the next search answers with. */
 const answers = (state: MemberSearchState) =>
@@ -23,7 +24,7 @@ const answers = (state: MemberSearchState) =>
 beforeEach(() => {
     search.mockReset();
     add.mockReset().mockResolvedValue(undefined);
-    answers({ ok: true, found: ada });
+    answers({ ok: true, found: [ada] });
 });
 
 function setup() {
@@ -33,9 +34,9 @@ function setup() {
     return { field, button };
 }
 
-const look = (email = 'ada@example.com') => {
+const look = (username = 'ada') => {
     const { field, button } = setup();
-    fireEvent.change(field, { target: { value: email } });
+    fireEvent.change(field, { target: { value: username } });
     fireEvent.click(button);
     return { field, button };
 };
@@ -46,7 +47,7 @@ describe('MemberSearch', () => {
     it('searches only when asked, never as you type', async () => {
         const { field, button } = setup();
 
-        fireEvent.change(field, { target: { value: 'ada@example.com' } });
+        fireEvent.change(field, { target: { value: 'ada' } });
         expect(search).not.toHaveBeenCalled();
 
         fireEvent.click(button);
@@ -58,52 +59,37 @@ describe('MemberSearch', () => {
         expect(button).toBeDisabled();
     });
 
-    // The answer on screen is already the answer for that address: asking
-    // again is a second trip for nothing. A changed address asks again.
-    it('does not search again for the address it just searched', async () => {
-        answers({ error: 'No account uses that email' });
-        const { field } = look('nobody@example.com');
-        await screen.findByRole('alert');
-        const button = () => screen.getByRole('button', { name: 'Search' });
+    // Their invitation can be taken back in the list above, with the search
+    // still on screen: asking again has to find them free to add.
+    it('searches again for the same username', async () => {
+        answers({ ok: true, found: [{ ...ada, standing: 'invited' }] });
+        const { button } = look();
+        await screen.findByText('Pending');
 
-        fireEvent.change(field, { target: { value: ' Nobody@Example.com ' } });
-        fireEvent.click(button());
-        expect(search).toHaveBeenCalledTimes(1);
-
-        fireEvent.change(field, { target: { value: 'bob@example.com' } });
-        fireEvent.click(button());
-        await waitFor(() => expect(search).toHaveBeenCalledTimes(2));
-    });
-
-    it('swaps the search for a check once someone is found', async () => {
-        look();
-
+        answers({ ok: true, found: [ada] });
+        fireEvent.click(button);
         expect(
-            await screen.findByRole('img', { name: 'Person found' })
+            await screen.findByRole('button', { name: /^Add / })
         ).toBeInTheDocument();
-        expect(
-            screen.queryByRole('button', { name: 'Search' })
-        ).not.toBeInTheDocument();
+        expect(screen.queryByText('Pending')).not.toBeInTheDocument();
     });
 
-    // The card is the answer for one address: editing it away puts the card
-    // and the check away with it, and typing it back brings both with no
-    // second trip to the server.
-    it('forgets the find on an edit and gets it back on the same address', async () => {
+    // The list is the answer for one username: editing it away puts the list
+    // away with it, and typing it back brings it with no second trip.
+    it('forgets the find on an edit and gets it back on the same username', async () => {
         const { field } = look();
-        await screen.findByRole('img', { name: 'Person found' });
+        await screen.findByRole('button', { name: /^Add / });
 
-        fireEvent.change(field, { target: { value: 'ada@example.co' } });
+        fireEvent.change(field, { target: { value: 'ad' } });
         expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled();
         expect(
-            screen.queryByRole('button', { name: 'Add' })
+            screen.queryByRole('button', { name: /^Add / })
         ).not.toBeInTheDocument();
 
-        fireEvent.change(field, { target: { value: 'ada@example.com' } });
+        fireEvent.change(field, { target: { value: 'ada' } });
         expect(
-            screen.getByRole('img', { name: 'Person found' })
+            screen.getByRole('button', { name: /^Add / })
         ).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
         expect(search).toHaveBeenCalledTimes(1);
     });
 
@@ -112,40 +98,57 @@ describe('MemberSearch', () => {
 
         expect(await screen.findByText('Ada')).toBeInTheDocument();
         expect(screen.getByText('@ada')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: /^Add / })
+        ).toBeInTheDocument();
     });
 
-    it('reports an email no account uses', async () => {
-        answers({ error: 'No account uses that email' });
-        look('nobody@example.com');
+    it('reports a search nobody matches', async () => {
+        answers({ error: 'Nobody matches that' });
+        look('nobody');
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            'No account uses that email'
+            'Nobody matches that'
         );
         expect(
-            screen.queryByRole('button', { name: 'Add' })
+            screen.queryByRole('button', { name: /^Add / })
         ).not.toBeInTheDocument();
     });
 
-    // Already in the routine is the one answer that is neither a find nor a
-    // mistake: it is said plainly, and there is nothing to press.
-    it('says so when the person is already in, and offers no button', async () => {
-        answers({ notice: 'Ada is already on this routine' });
+    // Shown rather than left out, so nobody wonders why the search misses them;
+    // there is nothing to press.
+    it('marks who is already in or invited, with no button', async () => {
+        answers({
+            ok: true,
+            found: [
+                { ...ada, standing: 'member' },
+                { ...adan, standing: 'invited' },
+            ],
+        });
         look();
 
-        expect(await screen.findByRole('status')).toHaveTextContent(
-            'Ada is already on this routine'
-        );
-        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(await screen.findByText('Member')).toBeInTheDocument();
+        expect(screen.getByText('Pending')).toBeInTheDocument();
         expect(
-            screen.queryByRole('button', { name: 'Add' })
+            screen.queryByRole('button', { name: /^Add / })
         ).not.toBeInTheDocument();
+    });
+
+    it('lists everyone found and invites the one pressed', async () => {
+        answers({ ok: true, found: [ada, adan] });
+        look('ad');
+
+        expect(
+            await screen.findByRole('button', { name: 'Add Ada @ada' })
+        ).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Add Adan @adan' }));
+        await waitFor(() => expect(add).toHaveBeenCalledWith('r1', 'adan'));
     });
 
     it('invites the person it found', async () => {
         look();
 
-        fireEvent.click(await screen.findByRole('button', { name: 'Add' }));
+        fireEvent.click(await screen.findByRole('button', { name: /^Add / }));
 
         await waitFor(() => expect(add).toHaveBeenCalledWith('r1', 'ada'));
         await waitFor(() =>
@@ -155,30 +158,53 @@ describe('MemberSearch', () => {
         );
     });
 
+    // Its button is gone by then. A tap is left alone: focusing would raise the
+    // phone's keyboard.
+    it.each([
+        ['the keyboard', 0, true],
+        ['a tap', 1, false],
+    ])(
+        'puts the focus back on the field only from the keyboard (%s)',
+        async (_, detail, focused) => {
+            const { field } = look();
+            fireEvent.click(
+                await screen.findByRole('button', { name: /^Add / }),
+                {
+                    detail,
+                }
+            );
+
+            await waitFor(() => expect(field).toHaveValue(''));
+            expect(document.activeElement === field).toBe(focused);
+        }
+    );
+
     it('raises the refusal and keeps the card when the invite fails', async () => {
         add.mockResolvedValue({ error: 'You cannot add yourself' });
         look();
-        fireEvent.click(await screen.findByRole('button', { name: 'Add' }));
+        fireEvent.click(await screen.findByRole('button', { name: /^Add / }));
 
         await waitFor(() =>
             expect(useToastStore.getState().toasts).toMatchObject([
                 { message: 'You cannot add yourself', kind: 'error' },
             ])
         );
-        expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: /^Add / })
+        ).toBeInTheDocument();
     });
 
     // Once they are standing in the list above, the card has nothing left to
     // say — and pressing Add twice must not read as a second person. The
-    // field empties with it, ready for the next address rather than holding
+    // field empties with it, ready for the next username rather than holding
     // the one that is already in.
     it('puts the card away and empties the field once the person is in', async () => {
         const { field } = look();
-        fireEvent.click(await screen.findByRole('button', { name: 'Add' }));
+        fireEvent.click(await screen.findByRole('button', { name: /^Add / }));
 
         await waitFor(() =>
             expect(
-                screen.queryByRole('button', { name: 'Add' })
+                screen.queryByRole('button', { name: /^Add / })
             ).not.toBeInTheDocument()
         );
         expect(field).toHaveValue('');

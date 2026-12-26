@@ -22,6 +22,7 @@ import {
     SETS,
     WEEKS,
     WEIGHT,
+    RECIPIENTS_MAX,
 } from '@/lib/constants';
 import { isRepMode, isTimed } from '@/lib/reps';
 import {
@@ -56,10 +57,13 @@ import {
     isMember,
     planExercises,
     routineDetail,
+    routineInvites,
+    routineMembers,
+    usersMatching,
     isLockedLog,
     weekDays,
 } from '@/lib/queries';
-import { calendarDay, emailIs } from '@/lib/utils';
+import { calendarDay, normalUsername } from '@/lib/utils';
 import { isRoutineComplete, workoutProblems } from '@/lib/validate';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -428,36 +432,57 @@ export async function saveRoutine(routineId: string) {
 }
 
 /**
- * Who to send a routine to, looked up by email the same way the member search
- * does. Owner-only for the same reason: never a general lookup of the app's
- * users. Being a member already is no bar — they get a copy of their own.
+ * The people a typed name or username, or a piece of one, could mean; or why
+ * there is no answer.
  */
-export async function findRecipient(
-    routineId: string,
-    email: string
-): Promise<{ found?: FoundUser; error?: string }> {
-    const user = await requireUser();
+async function lookUpUsers(
+    typed: string,
+    user: { id: string; username?: string | null },
+    selfError: 'error.memberSelf' | 'error.sendSelf'
+): Promise<{ found: FoundUser[]; error?: undefined } | { error: string }> {
     const t = await getT();
-    await requireRoutine(routineId, user.id);
+    const username = normalUsername(typed);
+    if (!username) return { error: t('error.memberUsername') };
 
-    const found = await userByEmail(email);
-    if (!found) return { error: t('error.memberNotFound') };
-    if (found.id === user.id) return { error: t('error.sendSelf') };
-    return { found };
+    const found = await usersMatching(username, user.id);
+    if (found.length > 0) return { found };
+    return {
+        error: t(
+            username === user.username ? selfError : 'error.memberNotFound'
+        ),
+    };
 }
 
 /**
- * The owner's plan — routine or workout — offered to someone else as one of
- * their own: the same fresh copy `saveRoutine` makes, only pushed rather than
- * pulled. Nothing is copied yet: it waits as a request until they accept it,
- * and sending again before they answer only updates the member choice. Nothing
- * on the sender's side changes, so there is nothing of theirs to revalidate.
+ * Who to send a routine to, looked up the same way the member search does, and
+ * owner-only the same. Being a member already is no bar — they get a copy of
+ * their own.
+ */
+export async function findRecipient(
+    routineId: string,
+    username: string
+): Promise<{ found?: FoundUser[]; error?: string }> {
+    const user = await requireUser();
+    await requireRoutine(routineId, user.id);
+    return lookUpUsers(username, user, 'error.sendSelf');
+}
+
+/**
+ * The owner's plan — routine or workout — offered to other people as one of
+ * their own, to all of them or to none: the same fresh copy `saveRoutine`
+ * makes, only pushed rather than pulled. Nothing is copied yet: it waits as a
+ * request until each accepts it, and sending again before they answer only
+ * updates the member choice. Nothing on the sender's side changes, so there is
+ * nothing of theirs to revalidate.
+ *
+ * `gone` are the ones whose account was deleted since they were picked: the
+ * form still knows who they were, and takes them off its list.
  */
 export async function sendRoutine(
     routineId: string,
-    userId: string,
+    userIds: string[],
     addMe: boolean
-) {
+): Promise<{ error: string; gone?: string[] } | void> {
     const user = await requireUser();
     await requireRoutine(routineId, user.id);
     const [routine, t] = await Promise.all([routineDetail(routineId), getT()]);
@@ -467,21 +492,30 @@ export async function sendRoutine(
     if (!isRoutineComplete(routine, t)) {
         return { error: t('error.routineIncomplete') };
     }
-    if (userId === user.id) return { error: t('error.sendSelf') };
+    const ids = Array.isArray(userIds) ? [...new Set(userIds)] : [];
+    if (ids.length === 0 || ids.length > RECIPIENTS_MAX)
+        return { error: t('error.recipients', { max: RECIPIENTS_MAX }) };
+    if (ids.includes(user.id)) return { error: t('error.sendSelf') };
 
-    // A workout has no people: its copy is the recipient's alone, whatever the
+    const there = await prisma.user.findMany({
+        where: { id: { in: ids } },
+        select: { id: true },
+    });
+    const gone = ids.filter((id) => !there.some((person) => person.id === id));
+    if (gone.length > 0) return { error: t('error.recipientsGone'), gone };
+
+    // A workout has no people: its copy is each recipient's alone, whatever the
     // form sent.
     const addSender = toKind(routine.kind) === 'routine' && addMe;
-    await prisma.routineRequest.upsert({
-        where: requestKey('send', routineId, userId),
-        create: {
-            kind: 'send',
-            routineId,
-            recipientId: userId,
-            addSender,
-        },
-        update: { addSender },
-    });
+    await prisma.$transaction(
+        ids.map((recipientId) =>
+            prisma.routineRequest.upsert({
+                where: requestKey('send', routineId, recipientId),
+                create: { kind: 'send', routineId, recipientId, addSender },
+                update: { addSender },
+            })
+        )
+    );
 }
 
 const requestKey = (
@@ -1443,17 +1477,8 @@ async function finishWorkoutRun(
 // ---------- people on a routine ----------
 
 /**
- * Who to add, looked up by email. The id is unique but nobody knows anyone
- * else's, and names are not unique at all: the address is the one thing a
- * person can be asked for and typed in.
- *
- * Case is folded on both sides because Postgres compares it and BetterAuth
- * stores whatever the provider handed over — `Ada@x.com` and `ada@x.com` are
- * one account, and a search that missed on capitals would be unexplainable.
- *
- * ponytail: answering "no account with that email" tells the asker whether an
- * address is registered. The price of inviting accounts rather than
- * addresses; key the invite by email instead if that ever matters.
+ * Who to add, looked up by name or username or a piece of one: the few closest.
+ * Names are not unique, so the username is what tells two people apart.
  */
 export async function findRoutineMember(
     routineId: string,
@@ -1461,36 +1486,34 @@ export async function findRoutineMember(
     data: FormData
 ): Promise<MemberSearchState> {
     const user = await requireUser();
-    const t = await getT();
-    // Owner-only, so this is never a general lookup of the app's users.
     await requireRoutine(routineId, user.id, 'routine');
 
-    const email = str(data, 'email');
-    if (!email) return { error: t('error.memberEmail') };
+    const answer = await lookUpUsers(
+        str(data, 'username'),
+        user,
+        'error.memberSelf'
+    );
+    if (answer.error !== undefined) return answer;
 
-    const found = await userByEmail(email);
-    if (!found) return { error: t('error.memberNotFound') };
-    if (found.id === user.id) return { error: t('error.memberSelf') };
+    const [members, invites] = await Promise.all([
+        routineMembers(routineId),
+        routineInvites(routineId),
+    ]);
 
-    // Already in: say so and hand back no one.
-    if (await isMember(routineId, found.id))
-        return { notice: t('members.already', { name: found.name }) };
-
-    // Asked already and not answered yet: a second ask would change nothing.
-    const invited = await prisma.routineRequest.findUnique({
-        where: requestKey('member', routineId, found.id),
-        select: { id: true },
-    });
-    if (invited) return { notice: t('members.invited', { name: found.name }) };
-
-    return { ok: true, found };
+    const isIn = (people: { id: string }[], id: string) =>
+        people.some((person) => person.id === id);
+    return {
+        ok: true,
+        found: answer.found.map((person) => ({
+            ...person,
+            standing: isIn(members, person.id)
+                ? 'member'
+                : isIn(invites, person.id)
+                  ? 'invited'
+                  : undefined,
+        })),
+    };
 }
-
-const userByEmail = (email: string) =>
-    prisma.user.findFirst({
-        where: { email: emailIs(email) },
-        select: { id: true, name: true, username: true, image: true },
-    });
 
 /**
  * Asking someone in as a member: once they accept they read, keep a copy, and

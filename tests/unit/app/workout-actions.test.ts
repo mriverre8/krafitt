@@ -41,6 +41,7 @@ const findWorkouts = vi.fn();
 const updateWorkout = vi.fn();
 const requireUnstarted = vi.fn();
 const upsertRequest = vi.fn();
+const findUsers = vi.fn();
 const requireRoutine = vi.fn();
 const routineDetail = vi.fn();
 const isMember = vi.fn();
@@ -55,6 +56,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/lib/db', () => ({
     prisma: {
+        user: { findMany: (...args: unknown[]) => findUsers(...args) },
         routine: {
             findFirst: (...args: unknown[]) => findFirst(...args),
             update: (...args: unknown[]) => update(...args),
@@ -1146,11 +1148,47 @@ describe('createWorkout', () => {
 });
 
 describe('sendRoutine', () => {
+    // Everyone asked for is still there, unless a test says otherwise.
+    beforeEach(() => {
+        findUsers
+            .mockReset()
+            .mockImplementation(async ({ where }) =>
+                where.id.in.map((id: string) => ({ id }))
+            );
+    });
+
+    it.each([
+        ['nobody', []],
+        ['more than fit', Array.from({ length: 21 }, (_, i) => `u${i}`)],
+        ['something that is no list', 'bob' as unknown as string[]],
+    ])('refuses %s', async (_, ids) => {
+        routineDetail.mockResolvedValue(plan('routine'));
+        await expect(sendRoutine('r2', ids, false)).resolves.toEqual({
+            error: 'Choose between 1 and 20 people',
+        });
+        expect(upsertRequest).not.toHaveBeenCalled();
+    });
+
+    it('asks someone named twice only once', async () => {
+        routineDetail.mockResolvedValue(plan('routine'));
+        await sendRoutine('r2', ['bob', 'bob'], false);
+        expect(upsertRequest).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends to nobody, and says who, when an account is gone', async () => {
+        routineDetail.mockResolvedValue(plan('routine'));
+        findUsers.mockResolvedValue([{ id: 'bob' }]);
+        await expect(
+            sendRoutine('r2', ['bob', 'cleo'], false)
+        ).resolves.toEqual({ error: expect.any(String), gone: ['cleo'] });
+        expect(upsertRequest).not.toHaveBeenCalled();
+    });
+
     // A workout has no people: its copy is the recipient's alone, whatever
     // the form asked for.
     it('never adds the sender to a sent workout', async () => {
         routineDetail.mockResolvedValue(plan('workout'));
-        await sendRoutine('r2', 'bob', true);
+        await sendRoutine('r2', ['bob'], true);
         expect(upsertRequest.mock.calls[0][0]).toMatchObject({
             create: { kind: 'send', recipientId: 'bob', addSender: false },
             update: { addSender: false },
@@ -1159,10 +1197,25 @@ describe('sendRoutine', () => {
 
     it('keeps the member choice on a routine', async () => {
         routineDetail.mockResolvedValue(plan('routine'));
-        await sendRoutine('r2', 'bob', true);
+        await sendRoutine('r2', ['bob'], true);
         expect(upsertRequest.mock.calls[0][0]).toMatchObject({
             create: { addSender: true },
         });
+    });
+
+    it('asks everyone at once, in one transaction', async () => {
+        routineDetail.mockResolvedValue(plan('routine'));
+        upsertRequest.mockImplementation(({ create }) => create.recipientId);
+        await sendRoutine('r2', ['bob', 'cleo'], false);
+        expect(transaction).toHaveBeenCalledWith(['bob', 'cleo']);
+    });
+
+    it('sends to nobody when the sender is among them', async () => {
+        routineDetail.mockResolvedValue(plan('routine'));
+        await expect(sendRoutine('r2', ['bob', 'ada'], false)).resolves.toEqual(
+            { error: expect.any(String) }
+        );
+        expect(upsertRequest).not.toHaveBeenCalled();
     });
 });
 
