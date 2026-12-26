@@ -139,6 +139,21 @@ describe('MemberSearch', () => {
         );
     });
 
+    it('keeps the next name, typed while the invite is on its way', async () => {
+        let done!: () => void;
+        invite.mockReturnValue(new Promise((resolve) => (done = resolve)));
+        const { field, add, type, search } = setup();
+        type('ada');
+        search();
+        fireEvent.click(await result('ada'));
+        fireEvent.click(add);
+        type('bob');
+        done();
+
+        await waitFor(() => expect(chosen('ada')).not.toBeInTheDocument());
+        expect(field).toHaveValue('bob');
+    });
+
     // The button is disabled by then. A tap is left alone: focusing would
     // raise the phone's keyboard.
     it.each([

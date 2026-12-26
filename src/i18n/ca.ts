@@ -607,6 +607,8 @@ export const ca: Dict = {
     'error.recipients': 'Tria entre 1 i {max} persones',
     'error.recipientsGone':
         'Algú que has triat ja no té compte i s’ha tret de la llista',
+    'error.recipientsIn':
+        'Algú que has triat ja és membre i s’ha tret de la llista',
     'error.memberNotFound': 'Ningú no coincideix amb la cerca',
     'error.sendSelf': 'No et pots enviar la rutina a tu mateix',
     'error.memberSelf': 'Aquesta rutina ja és teva',

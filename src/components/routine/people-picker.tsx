@@ -90,9 +90,18 @@ export function PeoplePicker({
                     // may have been taken off the routine since.
                     const asked = normalUsername(username);
                     start(async () => {
-                        const answer = await find(asked);
+                        let answer: Awaited<ReturnType<typeof find>>;
+                        try {
+                            answer = await find(asked);
+                        } catch (cause) {
+                            unstable_rethrow(cause);
+                            answer = { error: t('today.genericError') };
+                        }
                         start(() => {
-                            setError(answer.error);
+                            // Not over a name typed while it was on its way.
+                            const now = field.current?.value ?? '';
+                            if (normalUsername(now) === asked)
+                                setError(answer.error);
                             setFound(
                                 answer.found && {
                                     username: asked,
@@ -279,7 +288,9 @@ export function PeoplePicker({
                 <button
                     type="button"
                     disabled={picked.length === 0 || pending}
-                    onClick={(event) =>
+                    onClick={(event) => {
+                        // Before it is disabled, so a refusal keeps it too.
+                        keepFocus(event);
                         start(async () => {
                             try {
                                 const result = await submit(
@@ -304,14 +315,14 @@ export function PeoplePicker({
                                 unstable_rethrow(cause);
                                 return setError(t('today.genericError'));
                             }
-                            setUsername('');
+                            // Unless the next one is being typed already.
+                            setUsername((now) => (now === username ? '' : now));
                             setFound(undefined);
                             setPicked([]);
                             setError(undefined);
-                            keepFocus(event);
                             onDone(picked);
-                        })
-                    }
+                        });
+                    }}
                     className={`${primaryClass} flex items-center justify-center gap-2 py-2.5 text-sm`}
                 >
                     {submitLabel}

@@ -18,13 +18,16 @@ const queryUsers = vi.fn();
 const findMembers = vi.fn();
 const findInvites = vi.fn();
 const findUsers = vi.fn();
+const requireRoutine = vi.fn();
 
 vi.mock('@/lib/auth', () => ({
     requireUser: async () => ({ id: 'ada', username: 'ada_l' }),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
-vi.mock('@/lib/access', () => ({ requireRoutine: vi.fn() }));
+vi.mock('@/lib/access', () => ({
+    requireRoutine: (...args: unknown[]) => requireRoutine(...args),
+}));
 vi.mock('@/lib/db', () => ({
     prisma: {
         $queryRaw: (...args: unknown[]) => queryUsers(...args),
@@ -61,6 +64,7 @@ beforeEach(() => {
         findMembers,
         findInvites,
         findUsers,
+        requireRoutine,
     ])
         mock.mockReset();
     // Everyone asked for is still there, and nobody is in yet, unless a test
@@ -69,6 +73,28 @@ beforeEach(() => {
         where.id.in.map((id: string) => ({ id }))
     );
     findMembers.mockResolvedValue([]);
+});
+
+// `requireRoutine` says no by throwing, before anything is read or written.
+describe('the people of a routine are its owner’s to change', () => {
+    it.each([
+        ['looking someone up', () => findRoutineMember('r1', 'bob')],
+        ['inviting', () => inviteRoutineMembers('r1', ['bob'])],
+    ])('refuses anyone else %s', async (_, act) => {
+        requireRoutine.mockRejectedValue(new Error('No access'));
+        await expect(act()).rejects.toThrow('No access');
+
+        // Theirs, and a routine: a workout has no people.
+        expect(requireRoutine).toHaveBeenCalledWith('r1', 'ada', 'routine');
+        for (const reached of [
+            queryUsers,
+            findUsers,
+            findMembers,
+            upsertRequest,
+            transaction,
+        ])
+            expect(reached).not.toHaveBeenCalled();
+    });
 });
 
 // Exactly these calls: with an empty `update` Prisma no longer writes the row
@@ -112,10 +138,15 @@ describe('inviteRoutineMembers', () => {
     });
 
     // They accepted while they waited on the list.
-    it('leaves out whoever is already in', async () => {
+    it('asks nobody, and says who, when someone is already in', async () => {
         findMembers.mockResolvedValue([{ user: { id: 'bob' } }]);
-        await inviteRoutineMembers('r1', ['bob', 'cleo']);
-        expect(transaction).toHaveBeenCalledWith(['cleo']);
+        await expect(
+            inviteRoutineMembers('r1', ['bob', 'cleo'])
+        ).resolves.toEqual({
+            error: 'Someone you chose is already a member and is off the list',
+            gone: ['bob'],
+        });
+        expect(transaction).not.toHaveBeenCalled();
     });
 
     it.each([

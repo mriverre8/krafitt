@@ -599,6 +599,8 @@ export const en = {
     'error.recipients': 'Choose between 1 and {max} people',
     'error.recipientsGone':
         'Someone you chose no longer has an account and is off the list',
+    'error.recipientsIn':
+        'Someone you chose is already a member and is off the list',
     'error.memberNotFound': 'Nobody matches that',
     'error.sendSelf': "You can't send the routine to yourself",
     'error.memberSelf': 'This routine is already yours',

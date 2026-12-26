@@ -96,6 +96,37 @@ describe('SendRoutineModal', () => {
         expect(sendButton).toBeDisabled();
     });
 
+    it('says so when the search fails, and keeps the list', async () => {
+        const { type, search } = setup();
+        type('ada');
+        search();
+        fireEvent.click(await result('ada'));
+
+        find.mockRejectedValue(new Error('offline'));
+        type('bob');
+        search();
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Something went wrong'
+        );
+        expect(recipient('ada')).toBeInTheDocument();
+    });
+
+    it('says nothing of a search the field has moved on from', async () => {
+        let answer!: (value: { error: string }) => void;
+        find.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        const { type, search } = setup();
+        type('nobody');
+        search();
+        type('ada');
+        answer({ error: 'Nobody matches that' });
+
+        // The search is over once it can be asked again.
+        await waitFor(() =>
+            expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled()
+        );
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
     it('sends to the person found, with the member choice, and closes', async () => {
         const { sendButton, type, search } = setup();
         type('ada');
@@ -229,6 +260,20 @@ describe('SendRoutineModal', () => {
         );
         expect(onClose).not.toHaveBeenCalled();
         expect(useToastStore.getState().toasts).toEqual([]);
+    });
+
+    // The pressed button is disabled meanwhile, and would lose the focus.
+    it('gives the keyboard its place back when the send is refused', async () => {
+        send.mockResolvedValue({ error: 'That routine is not complete' });
+        const { field, sendButton, type, search } = setup();
+        type('ada');
+        search();
+        fireEvent.click(await result('ada'), { detail: 1 });
+        sendButton.focus();
+        fireEvent.click(sendButton);
+
+        await screen.findByRole('alert');
+        expect(field).toHaveFocus();
     });
 });
 

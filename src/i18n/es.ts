@@ -606,6 +606,8 @@ export const es: Dict = {
     'error.recipients': 'Elige entre 1 y {max} personas',
     'error.recipientsGone':
         'Alguien que elegiste ya no tiene cuenta y se ha quitado de la lista',
+    'error.recipientsIn':
+        'Alguien que elegiste ya es miembro y se ha quitado de la lista',
     'error.memberNotFound': 'Nadie coincide con esa búsqueda',
     'error.sendSelf': 'No puedes enviarte la rutina a ti mismo',
     'error.memberSelf': 'Esta rutina ya es tuya',

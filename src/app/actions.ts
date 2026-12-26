@@ -1525,8 +1525,10 @@ export async function findRoutineMember(
  * Asking people in as members, all of them or none: once they accept they
  * read, keep a copy, and walk out. Nobody is let in without their say-so, so
  * this only leaves requests, which the people page lists as pending. Idempotent
- * on purpose — a double click is a no-op, the same way `toggleFollow` is, and
- * so is whoever got in since they were picked.
+ * on purpose — a double click is a no-op, the same way `toggleFollow` is.
+ *
+ * Whoever got in since they were picked is `gone` too: off the form's list, and
+ * said, rather than told they were asked.
  */
 export async function inviteRoutineMembers(
     routineId: string,
@@ -1539,17 +1541,24 @@ export async function inviteRoutineMembers(
     if (checked.error !== undefined) return checked;
 
     const members = await routineMembers(routineId);
+    const gone = checked.ids.filter((id) =>
+        members.some((member) => member.id === id)
+    );
+    if (gone.length > 0) {
+        // The list on screen is from before they got in.
+        revalidatePath(`/routines/${routineId}/people`);
+        return { error: (await getT())('error.recipientsIn'), gone };
+    }
+
     await prisma.$transaction(
-        checked.ids
-            .filter((id) => !members.some((member) => member.id === id))
-            .map((recipientId) =>
-                prisma.routineRequest.upsert({
-                    where: requestKey('member', routineId, recipientId),
-                    create: { kind: 'member', routineId, recipientId },
-                    // Not empty, or two at once fail (see `openSession`).
-                    update: { kind: 'member' },
-                })
-            )
+        checked.ids.map((recipientId) =>
+            prisma.routineRequest.upsert({
+                where: requestKey('member', routineId, recipientId),
+                create: { kind: 'member', routineId, recipientId },
+                // Not empty, or two at once fail (see `openSession`).
+                update: { kind: 'member' },
+            })
+        )
     );
     revalidatePath(`/routines/${routineId}/people`);
 }
