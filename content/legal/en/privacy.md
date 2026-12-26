@@ -1,4 +1,4 @@
-_Last updated: 25 December 2026_
+_Last updated: 26 December 2026_
 
 Krafitt is a public-source personal project, maintained by one individual
 developer ([@mriverre8](https://github.com/mriverre8)). This page says exactly
@@ -79,9 +79,9 @@ the reps and when you trained. Someone who sends you a routine and asks to join
 your copy is a member of it too, if you accept: the request says so before you
 answer. You can remove them whenever you like.
 
-**Anyone with an account** can also find you by typing your username, or a part of
-it, to invite you to a routine or send you one, and sees your name, your username
-and your picture. You cannot be looked up by your email, and the app does not
+**Anyone with an account** can also find you by typing your name or your username,
+or a part of either, to invite you to a routine or send you one, and sees your
+name, your username and your picture. You cannot be looked up by your email, and the app does not
 show it to anyone, but if you signed in with Google or GitHub your username comes
 from what is before the @, and that is seen. You can change it in Settings.
 

@@ -59,37 +59,37 @@ describe('MemberSearch', () => {
         expect(button).toBeDisabled();
     });
 
-    // The answer on screen is already the answer for that username: asking
-    // again is a second trip for nothing. A changed one asks again.
-    it('does not search again for the username it just searched', async () => {
-        answers({ error: 'No username matches that' });
-        const { field } = look('nobody');
-        await screen.findByRole('alert');
-        const button = () => screen.getByRole('button', { name: 'Search' });
+    // Their invitation can be taken back in the list above, with the search
+    // still on screen: asking again has to find them free to add.
+    it('searches again for the same username', async () => {
+        answers({ ok: true, found: [{ ...ada, standing: 'invited' }] });
+        const { button } = look();
+        await screen.findByText('Pending');
 
-        fireEvent.change(field, { target: { value: ' @Nobody ' } });
-        fireEvent.click(button());
-        expect(search).toHaveBeenCalledTimes(1);
-
-        fireEvent.change(field, { target: { value: 'bob' } });
-        fireEvent.click(button());
-        await waitFor(() => expect(search).toHaveBeenCalledTimes(2));
+        answers({ ok: true, found: [ada] });
+        fireEvent.click(button);
+        expect(
+            await screen.findByRole('button', { name: /^Add / })
+        ).toBeInTheDocument();
+        expect(screen.queryByText('Pending')).not.toBeInTheDocument();
     });
 
     // The list is the answer for one username: editing it away puts the list
     // away with it, and typing it back brings it with no second trip.
     it('forgets the find on an edit and gets it back on the same username', async () => {
         const { field } = look();
-        await screen.findByRole('button', { name: 'Add' });
+        await screen.findByRole('button', { name: /^Add / });
 
         fireEvent.change(field, { target: { value: 'ad' } });
         expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled();
         expect(
-            screen.queryByRole('button', { name: 'Add' })
+            screen.queryByRole('button', { name: /^Add / })
         ).not.toBeInTheDocument();
 
         fireEvent.change(field, { target: { value: 'ada' } });
-        expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: /^Add / })
+        ).toBeInTheDocument();
         expect(search).toHaveBeenCalledTimes(1);
     });
 
@@ -98,18 +98,20 @@ describe('MemberSearch', () => {
 
         expect(await screen.findByText('Ada')).toBeInTheDocument();
         expect(screen.getByText('@ada')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: /^Add / })
+        ).toBeInTheDocument();
     });
 
-    it('reports a username nothing matches', async () => {
-        answers({ error: 'No username matches that' });
+    it('reports a search nobody matches', async () => {
+        answers({ error: 'Nobody matches that' });
         look('nobody');
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            'No username matches that'
+            'Nobody matches that'
         );
         expect(
-            screen.queryByRole('button', { name: 'Add' })
+            screen.queryByRole('button', { name: /^Add / })
         ).not.toBeInTheDocument();
     });
 
@@ -128,7 +130,7 @@ describe('MemberSearch', () => {
         expect(await screen.findByText('Member')).toBeInTheDocument();
         expect(screen.getByText('Pending')).toBeInTheDocument();
         expect(
-            screen.queryByRole('button', { name: 'Add' })
+            screen.queryByRole('button', { name: /^Add / })
         ).not.toBeInTheDocument();
     });
 
@@ -136,16 +138,17 @@ describe('MemberSearch', () => {
         answers({ ok: true, found: [ada, adan] });
         look('ad');
 
-        const buttons = await screen.findAllByRole('button', { name: 'Add' });
-        expect(buttons).toHaveLength(2);
-        fireEvent.click(buttons[1]);
+        expect(
+            await screen.findByRole('button', { name: 'Add Ada @ada' })
+        ).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Add Adan @adan' }));
         await waitFor(() => expect(add).toHaveBeenCalledWith('r1', 'adan'));
     });
 
     it('invites the person it found', async () => {
         look();
 
-        fireEvent.click(await screen.findByRole('button', { name: 'Add' }));
+        fireEvent.click(await screen.findByRole('button', { name: /^Add / }));
 
         await waitFor(() => expect(add).toHaveBeenCalledWith('r1', 'ada'));
         await waitFor(() =>
@@ -155,17 +158,40 @@ describe('MemberSearch', () => {
         );
     });
 
+    // Its button is gone by then. A tap is left alone: focusing would raise the
+    // phone's keyboard.
+    it.each([
+        ['the keyboard', 0, true],
+        ['a tap', 1, false],
+    ])(
+        'puts the focus back on the field only from the keyboard (%s)',
+        async (_, detail, focused) => {
+            const { field } = look();
+            fireEvent.click(
+                await screen.findByRole('button', { name: /^Add / }),
+                {
+                    detail,
+                }
+            );
+
+            await waitFor(() => expect(field).toHaveValue(''));
+            expect(document.activeElement === field).toBe(focused);
+        }
+    );
+
     it('raises the refusal and keeps the card when the invite fails', async () => {
         add.mockResolvedValue({ error: 'You cannot add yourself' });
         look();
-        fireEvent.click(await screen.findByRole('button', { name: 'Add' }));
+        fireEvent.click(await screen.findByRole('button', { name: /^Add / }));
 
         await waitFor(() =>
             expect(useToastStore.getState().toasts).toMatchObject([
                 { message: 'You cannot add yourself', kind: 'error' },
             ])
         );
-        expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: /^Add / })
+        ).toBeInTheDocument();
     });
 
     // Once they are standing in the list above, the card has nothing left to
@@ -174,11 +200,11 @@ describe('MemberSearch', () => {
     // the one that is already in.
     it('puts the card away and empties the field once the person is in', async () => {
         const { field } = look();
-        fireEvent.click(await screen.findByRole('button', { name: 'Add' }));
+        fireEvent.click(await screen.findByRole('button', { name: /^Add / }));
 
         await waitFor(() =>
             expect(
-                screen.queryByRole('button', { name: 'Add' })
+                screen.queryByRole('button', { name: /^Add / })
             ).not.toBeInTheDocument()
         );
         expect(field).toHaveValue('');

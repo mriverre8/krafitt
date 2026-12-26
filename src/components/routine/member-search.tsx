@@ -16,7 +16,7 @@ import {
     searchSubmitClass,
 } from '@/lib/ui';
 import { Search, UserPlus } from 'lucide-react';
-import { useActionState, useState } from 'react';
+import { useActionState, useRef, useState } from 'react';
 
 export function MemberSearch({ routineId }: { routineId: string }) {
     const t = useT();
@@ -26,6 +26,10 @@ export function MemberSearch({ routineId }: { routineId: string }) {
     );
     const [username, setUsername] = useState('');
     const [searched, setSearched] = useState<string | null>(null);
+    const field = useRef<HTMLInputElement>(null);
+    /** Adding someone takes the pressed button away, and the focus with it. Only
+        from the keyboard (`detail` 0): on a phone it would raise the keyboard. */
+    const byKeyboard = useRef(false);
 
     const current =
         !pending && searched !== null && normalUsername(username) === searched;
@@ -35,11 +39,9 @@ export function MemberSearch({ routineId }: { routineId: string }) {
         <div className="space-y-3">
             <form
                 action={formAction}
-                onSubmit={(event) => {
-                    const asked = normalUsername(username);
-                    if (asked === searched) event.preventDefault();
-                    else setSearched(asked);
-                }}
+                // The same again is a real question: whoever was pending may
+                // have been taken off the list above since.
+                onSubmit={() => setSearched(normalUsername(username))}
             >
                 <label
                     htmlFor="member-username"
@@ -49,6 +51,7 @@ export function MemberSearch({ routineId }: { routineId: string }) {
                 </label>
                 <div className={searchFrameClass}>
                     <input
+                        ref={field}
                         id="member-username"
                         name="username"
                         type="text"
@@ -58,7 +61,7 @@ export function MemberSearch({ routineId }: { routineId: string }) {
                         required
                         value={username}
                         onChange={(event) => setUsername(event.target.value)}
-                        placeholder={t('auth.username')}
+                        placeholder={t('members.searchPlaceholder')}
                         className={searchInputClass}
                     />
                     <button
@@ -79,7 +82,12 @@ export function MemberSearch({ routineId }: { routineId: string }) {
 
             {current && <FormError message={state.error} />}
             {found.length > 0 && (
-                <ul className="space-y-2">
+                <ul
+                    className="space-y-2"
+                    onClickCapture={(event) => {
+                        byKeyboard.current = event.detail === 0;
+                    }}
+                >
                     {found.map((person) => (
                         <li
                             key={person.id}
@@ -110,6 +118,9 @@ export function MemberSearch({ routineId }: { routineId: string }) {
                                 </span>
                             ) : (
                                 <ActionButton
+                                    label={t('members.addPerson', {
+                                        name: `${person.name} @${person.username}`,
+                                    })}
                                     action={async () => {
                                         const result =
                                             await inviteRoutineMember(
@@ -119,6 +130,8 @@ export function MemberSearch({ routineId }: { routineId: string }) {
                                         if (result) return result;
                                         setUsername('');
                                         setSearched(null);
+                                        if (byKeyboard.current)
+                                            field.current?.focus();
                                     }}
                                     success={t('toast.invited', {
                                         name: person.name,

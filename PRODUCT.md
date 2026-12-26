@@ -24,7 +24,7 @@ A guided cursor over the `week × day` plan: the home screen shows only the pend
 - Set-by-set logging: fields stay locked until the workout is started; a set unlocks only when the previous one of the same exercise is filled; filling the last set closes the session.
 - Routine editor: N weeks (or open-ended) × M days, exercises, sets with rep prescription (range, fixed, AMRAP), technique, drop sets and rest-pause.
 - History: per-exercise grid of sets × weeks, with up/down/missed/upcoming states and summary stats (adherence, volume, records, stalled exercises, effort).
-- Sharing: members by username, requests inbox, public routines and workouts on profiles, follows, send a copy.
+- Sharing: members by name or username, requests inbox, public routines and workouts on profiles, follows, send a copy.
 
 ## Capabilities and Constraints
 

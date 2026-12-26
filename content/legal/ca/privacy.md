@@ -1,4 +1,4 @@
-_Última actualització: 25 de desembre de 2026_
+_Última actualització: 26 de desembre de 2026_
 
 Krafitt és un projecte personal de codi públic, mantingut per una sola persona
 ([@mriverre8](https://github.com/mriverre8)). Aquesta pàgina diu exactament què
@@ -83,9 +83,9 @@ en ella: els pesos, les repeticions i quan vas entrenar. També n'és membre qui
 t'envia una rutina demanant unir-se a la teva còpia, si l'acceptes: la sol·licitud
 ho diu abans que responguis. Els pots treure l'accés quan vulguis.
 
-**Qualsevol persona amb compte** també et pot trobar escrivint el teu nom
-d'usuari, o una part, per convidar-te a una rutina o enviar-te'n una, i veu el
-teu nom, el teu nom d'usuari i la teva foto. No se't pot buscar pel teu correu, i
+**Qualsevol persona amb compte** també et pot trobar escrivint el teu nom o
+el teu nom d'usuari, o una part, per convidar-te a una rutina o enviar-te'n una,
+i veu el teu nom, el teu nom d'usuari i la teva foto. No se't pot buscar pel teu correu, i
 l'aplicació no l'ensenya a ningú, però si vas entrar amb Google o GitHub el teu
 nom d'usuari surt del que hi ha abans de la @, i aquest sí que es veu. El pots
 canviar a Configuració.

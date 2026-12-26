@@ -22,6 +22,7 @@ import {
     SETS,
     WEEKS,
     WEIGHT,
+    RECIPIENTS_MAX,
 } from '@/lib/constants';
 import { isRepMode, isTimed } from '@/lib/reps';
 import {
@@ -62,7 +63,7 @@ import {
     isLockedLog,
     weekDays,
 } from '@/lib/queries';
-import { calendarDay } from '@/lib/utils';
+import { calendarDay, normalUsername } from '@/lib/utils';
 import { isRoutineComplete, workoutProblems } from '@/lib/validate';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -431,35 +432,57 @@ export async function saveRoutine(routineId: string) {
 }
 
 /**
- * Who to send a routine to, looked up by username the same way the member search
- * does, and owner-only the same. Being a member already is no bar — they get a
- * copy of their own.
+ * The people a typed name or username, or a piece of one, could mean; or why
+ * there is no answer.
+ */
+async function lookUpUsers(
+    typed: string,
+    user: { id: string; username?: string | null },
+    selfError: 'error.memberSelf' | 'error.sendSelf'
+): Promise<{ found: FoundUser[]; error?: undefined } | { error: string }> {
+    const t = await getT();
+    const username = normalUsername(typed);
+    if (!username) return { error: t('error.memberUsername') };
+
+    const found = await usersMatching(username, user.id);
+    if (found.length > 0) return { found };
+    return {
+        error: t(
+            username === user.username ? selfError : 'error.memberNotFound'
+        ),
+    };
+}
+
+/**
+ * Who to send a routine to, looked up the same way the member search does, and
+ * owner-only the same. Being a member already is no bar — they get a copy of
+ * their own.
  */
 export async function findRecipient(
     routineId: string,
     username: string
 ): Promise<{ found?: FoundUser[]; error?: string }> {
     const user = await requireUser();
-    const t = await getT();
     await requireRoutine(routineId, user.id);
-
-    const found = await usersMatching(username, user.id);
-    if (found.length === 0) return { error: t('error.memberNotFound') };
-    return { found };
+    return lookUpUsers(username, user, 'error.sendSelf');
 }
 
 /**
  * The owner's plan — routine or workout — offered to other people as one of
- * their own, to all of them or to none: the same fresh copy `saveRoutine` makes, only pushed rather than
- * pulled. Nothing is copied yet: it waits as a request until each accepts it,
- * and sending again before they answer only updates the member choice. Nothing
- * on the sender's side changes, so there is nothing of theirs to revalidate.
+ * their own, to all of them or to none: the same fresh copy `saveRoutine`
+ * makes, only pushed rather than pulled. Nothing is copied yet: it waits as a
+ * request until each accepts it, and sending again before they answer only
+ * updates the member choice. Nothing on the sender's side changes, so there is
+ * nothing of theirs to revalidate.
+ *
+ * `gone` are the ones whose account was deleted since they were picked: the
+ * form still knows who they were, and takes them off its list.
  */
 export async function sendRoutine(
     routineId: string,
     userIds: string[],
     addMe: boolean
-) {
+): Promise<{ error: string; gone?: string[] } | void> {
     const user = await requireUser();
     await requireRoutine(routineId, user.id);
     const [routine, t] = await Promise.all([routineDetail(routineId), getT()]);
@@ -469,13 +492,23 @@ export async function sendRoutine(
     if (!isRoutineComplete(routine, t)) {
         return { error: t('error.routineIncomplete') };
     }
-    if (userIds.includes(user.id)) return { error: t('error.sendSelf') };
+    const ids = Array.isArray(userIds) ? [...new Set(userIds)] : [];
+    if (ids.length === 0 || ids.length > RECIPIENTS_MAX)
+        return { error: t('error.recipients', { max: RECIPIENTS_MAX }) };
+    if (ids.includes(user.id)) return { error: t('error.sendSelf') };
+
+    const there = await prisma.user.findMany({
+        where: { id: { in: ids } },
+        select: { id: true },
+    });
+    const gone = ids.filter((id) => !there.some((person) => person.id === id));
+    if (gone.length > 0) return { error: t('error.recipientsGone'), gone };
 
     // A workout has no people: its copy is each recipient's alone, whatever the
     // form sent.
     const addSender = toKind(routine.kind) === 'routine' && addMe;
     await prisma.$transaction(
-        userIds.map((recipientId) =>
+        ids.map((recipientId) =>
             prisma.routineRequest.upsert({
                 where: requestKey('send', routineId, recipientId),
                 create: { kind: 'send', routineId, recipientId, addSender },
@@ -1444,7 +1477,7 @@ async function finishWorkoutRun(
 // ---------- people on a routine ----------
 
 /**
- * Who to add, looked up by their username or a piece of it: the few closest.
+ * Who to add, looked up by name or username or a piece of one: the few closest.
  * Names are not unique, so the username is what tells two people apart.
  */
 export async function findRoutineMember(
@@ -1453,24 +1486,25 @@ export async function findRoutineMember(
     data: FormData
 ): Promise<MemberSearchState> {
     const user = await requireUser();
-    const t = await getT();
     await requireRoutine(routineId, user.id, 'routine');
 
-    const username = str(data, 'username');
-    if (!username) return { error: t('error.memberUsername') };
+    const answer = await lookUpUsers(
+        str(data, 'username'),
+        user,
+        'error.memberSelf'
+    );
+    if (answer.error !== undefined) return answer;
 
-    const [found, members, invites] = await Promise.all([
-        usersMatching(username, user.id),
+    const [members, invites] = await Promise.all([
         routineMembers(routineId),
         routineInvites(routineId),
     ]);
-    if (found.length === 0) return { error: t('error.memberNotFound') };
 
     const isIn = (people: { id: string }[], id: string) =>
         people.some((person) => person.id === id);
     return {
         ok: true,
-        found: found.map((person) => ({
+        found: answer.found.map((person) => ({
             ...person,
             standing: isIn(members, person.id)
                 ? 'member'

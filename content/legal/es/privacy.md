@@ -1,4 +1,4 @@
-_Última actualización: 25 de diciembre de 2026_
+_Última actualización: 26 de diciembre de 2026_
 
 Krafitt es un proyecto personal de código público, mantenido por una sola
 persona ([@mriverre8](https://github.com/mriverre8)). Esta página dice
@@ -84,8 +84,8 @@ rutina pidiendo unirse a tu copia, si la aceptas: la solicitud lo dice antes de
 que respondas. Puedes quitarles el acceso cuando quieras.
 
 **Cualquier persona con cuenta** también puede encontrarte escribiendo tu nombre
-de usuario, o una parte, para invitarte a una rutina o enviarte una, y ve tu
-nombre, tu nombre de usuario y tu foto. No se te puede buscar por tu correo, y la
+o tu nombre de usuario, o una parte, para invitarte a una rutina o enviarte una,
+y ve tu nombre, tu nombre de usuario y tu foto. No se te puede buscar por tu correo, y la
 aplicación no se lo enseña a nadie, pero si entraste con Google o GitHub tu
 nombre de usuario sale de lo que va antes de la @, y ese sí se ve. Puedes
 cambiarlo en Configuración.

@@ -19,7 +19,7 @@ import {
 } from './progress';
 import type { FoundUser } from './forms';
 import { dayKey } from './training-year';
-import { normalUsername } from './utils';
+import { holds, normalUsername, plain } from './utils';
 
 /**
  * A day's plan: its exercises in order, with their sets. Archived exercises
@@ -337,6 +337,9 @@ const withPlan = {
  * query is the whole list: a status is worked out from the plan, so filtering
  * by one needs them all. Membership has no say here — these are what that
  * person wrote, not what was lent to them.
+ *
+ * A search reads their names first and compares them here, since Prisma cannot
+ * leave accents out.
  */
 export async function routinesOf(
     userId: string,
@@ -346,8 +349,24 @@ export async function routinesOf(
         ...page
     }: { skip?: number; take?: number; q?: string; kind?: RoutineKind } = {}
 ) {
+    const where = { creatorId: userId, kind };
+    const named =
+        q &&
+        (await prisma.routine.findMany({
+            where,
+            select: { id: true, name: true },
+        }));
     return prisma.routine.findMany({
-        where: { creatorId: userId, kind, name: q ? like(q) : undefined },
+        where: named
+            ? {
+                  ...where,
+                  id: {
+                      in: named
+                          .filter(({ name }) => holds(name, q))
+                          .map(({ id }) => id),
+                  },
+              }
+            : where,
         orderBy: { createdAt: 'desc' },
         ...page,
         include: withPlan,
@@ -378,9 +397,6 @@ export function countPublicPlans(userId: string) {
     never matches the user's own. */
 const sharedWith = (userId: string) => ({ members: { some: { userId } } });
 
-/** A case-blind "contains", the one way every search box here matches. */
-const like = (q: string) => ({ contains: q, mode: 'insensitive' as const });
-
 /** What a search on the shared list can be narrowed to. */
 export const SHARED_SEARCH_FIELDS = ['routine', 'person', 'username'] as const;
 export type SharedSearchField = (typeof SHARED_SEARCH_FIELDS)[number];
@@ -388,22 +404,38 @@ export type SharedSearchField = (typeof SHARED_SEARCH_FIELDS)[number];
 /** Routines `userId` was let into that a search on the shared list matches:
     by the routine's own name, or by whose it is — their name or their username.
     `by` narrows it to one of those; left out, any of them will do. No search,
-    no narrowing. */
-function sharedMatching(
+    no narrowing.
+
+    Compared here, since Prisma cannot leave accents out: it reads the names of
+    everything shared with one person, which is never much. */
+async function sharedMatching(
     userId: string,
     q?: string,
     by?: SharedSearchField
-): Prisma.RoutineWhereInput {
+): Promise<Prisma.RoutineWhereInput> {
     if (!q) return sharedWith(userId);
-    const fields = {
-        routine: { name: like(q) },
-        person: { creator: { name: like(q) } },
-        username: { creator: { username: like(normalUsername(q)) } },
-    } satisfies Record<SharedSearchField, Prisma.RoutineWhereInput>;
-    return {
-        ...sharedWith(userId),
-        OR: by ? [fields[by]] : Object.values(fields),
-    };
+    const shared = await prisma.routine.findMany({
+        where: sharedWith(userId),
+        select: {
+            id: true,
+            name: true,
+            creator: { select: { name: true, username: true } },
+        },
+    });
+    // A bare @ is looked for as it is: nothing is left of it otherwise, and
+    // nothing is in every username.
+    const username = normalUsername(q) || q;
+    const ids = shared
+        .filter(({ name, creator }) => {
+            const matches: Record<SharedSearchField, boolean> = {
+                routine: holds(name, q),
+                person: holds(creator.name, q),
+                username: creator.username.includes(username),
+            };
+            return by ? matches[by] : Object.values(matches).some(Boolean);
+        })
+        .map(({ id }) => id);
+    return { ...sharedWith(userId), id: { in: ids } };
 }
 
 /**
@@ -417,7 +449,7 @@ function sharedMatching(
  * about whether it could be set active — that is not a move you have — so
  * there is nothing here to drag its days, exercises and sets along for.
  */
-export function sharingOwners(
+export async function sharingOwners(
     userId: string,
     page: { skip: number; take: number },
     q?: string,
@@ -426,7 +458,7 @@ export function sharingOwners(
     // One filter for the owners, their count and their preview: an owner found
     // by name or username brings every routine they shared, one found through a
     // routine's name brings only the routines that matched.
-    const where = sharedMatching(userId, q, by);
+    const where = await sharedMatching(userId, q, by);
     return prisma.user.findMany({
         where: { routines: { some: where } },
         orderBy: [{ name: 'asc' }, { id: 'asc' }],
@@ -446,19 +478,19 @@ export function sharingOwners(
     });
 }
 
-export function countSharingOwners(
+export async function countSharingOwners(
     userId: string,
     q?: string,
     by?: SharedSearchField
 ) {
     return prisma.user.count({
-        where: { routines: { some: sharedMatching(userId, q, by) } },
+        where: { routines: { some: await sharedMatching(userId, q, by) } },
     });
 }
 
 /** One owner's routines that `userId` was let into, optionally only the ones
     whose name matches a search. */
-export function sharedRoutinesOf(
+export async function sharedRoutinesOf(
     userId: string,
     ownerId: string,
     page: { skip: number; take: number },
@@ -467,8 +499,7 @@ export function sharedRoutinesOf(
     return prisma.routine.findMany({
         where: {
             creatorId: ownerId,
-            ...sharedWith(userId),
-            name: q ? like(q) : undefined,
+            ...(await sharedMatching(userId, q, 'routine')),
         },
         orderBy: { createdAt: 'desc' },
         ...page,
@@ -503,31 +534,57 @@ export async function isMember(routineId: string, userId: string) {
     return member !== null;
 }
 
-/** How many people a search by username answers with. */
+/** How many people a search by name or username answers with. */
 const USER_MATCHES_MAX = 10;
 
 /**
- * The people whose username holds what was typed, closest first: the ones that
- * start with it, then the shorter ones, so a username typed whole always leads.
- * Never `exceptId`, who is the one asking.
+ * The people whose username or name holds what was typed, closest to `userId`
+ * first: whoever has exactly that username, then the ones they follow, then the
+ * ones most of the people they follow do too, and then by the text — the ones
+ * that start with what was typed, and the shorter usernames. Never `userId`.
  *
- * SQL because Prisma cannot order by where a match falls, and cutting to ten
- * before ordering would drop the closest. `strpos` has no wildcards to escape.
+ * Names are compared without accents or capitals, the SQL doing to them what
+ * `plain` does to what was typed.
  *
- * ponytail: reads every user on each search; a pg_trgm index if that gets slow.
+ * SQL because Prisma cannot order by any of that, and cutting to ten before
+ * ordering would drop the closest. `strpos` has no wildcards to escape.
+ *
+ * ponytail: reads every user on each search. If that gets slow, pg_trgm indexes
+ * and an escaped LIKE in the WHERE: no index serves `strpos`.
  */
 export async function usersMatching(
     typed: string,
-    exceptId: string
+    userId: string
 ): Promise<FoundUser[]> {
     const q = normalUsername(typed);
-    // An empty string is found in every username.
-    if (!q) return [];
+    const name = plain(q);
+    // An empty string is found in everyone.
+    if (!name) return [];
     return prisma.$queryRaw<FoundUser[]>`
-        SELECT id, name, username, image
-        FROM "User"
-        WHERE strpos(username, ${q}) > 0 AND id <> ${exceptId}
-        ORDER BY strpos(username, ${q}), length(username), username
+        SELECT u.id, u.name, u.username, u.image
+        FROM "User" u
+        CROSS JOIN LATERAL (
+            SELECT
+                nullif(strpos(u.username, ${q}), 0) AS username,
+                nullif(strpos(lower(regexp_replace(
+                    normalize(u.name, NFD), '[\\u0300-\\u036f]', '', 'g'
+                )), ${name}), 0) AS name
+        ) at
+        LEFT JOIN "Follow" followed
+            ON followed."followerId" = ${userId} AND followed."followingId" = u.id
+        LEFT JOIN (
+            SELECT theirs."followingId" AS id, count(*) AS friends
+            FROM "Follow" mine
+            JOIN "Follow" theirs ON theirs."followerId" = mine."followingId"
+            WHERE mine."followerId" = ${userId}
+            GROUP BY theirs."followingId"
+        ) common ON common.id = u.id
+        WHERE coalesce(at.username, at.name) IS NOT NULL AND u.id <> ${userId}
+        ORDER BY
+            u.username = ${q} DESC,
+            followed."followerId" IS NOT NULL DESC,
+            coalesce(common.friends, 0) DESC,
+            least(at.username, at.name), length(u.username), u.username
         LIMIT ${USER_MATCHES_MAX}`;
 }
 
@@ -638,7 +695,7 @@ export function activeRoutine(userId: string) {
     });
 }
 
-export function countSharedRoutines(
+export async function countSharedRoutines(
     userId: string,
     ownerId: string,
     q?: string
@@ -646,8 +703,7 @@ export function countSharedRoutines(
     return prisma.routine.count({
         where: {
             creatorId: ownerId,
-            ...sharedWith(userId),
-            name: q ? like(q) : undefined,
+            ...(await sharedMatching(userId, q, 'routine')),
         },
     });
 }

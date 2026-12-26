@@ -1,6 +1,7 @@
 'use client';
 
 import { useT } from '@/i18n/use-t';
+import { RECIPIENTS_MAX } from '@/lib/constants';
 import { normalUsername } from '@/lib/utils';
 import type { FoundUser } from '@/lib/forms';
 import type { RoutineKind } from '@/lib/progress';
@@ -19,7 +20,7 @@ import { FormError } from '@/components/ui/form-error';
 import { toast } from '@/store/toast';
 import { Search, Send, X } from 'lucide-react';
 import { unstable_rethrow } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 
 export type SendRoutineModalProps = {
     find: (
@@ -28,7 +29,7 @@ export type SendRoutineModalProps = {
     send: (
         userIds: string[],
         addMe: boolean
-    ) => Promise<{ error?: string } | void>;
+    ) => Promise<{ error?: string; gone?: string[] } | void>;
     /** A workout has no people, so there is no joining its copy to offer. */
     kind?: RoutineKind;
     onClose: () => void;
@@ -51,6 +52,15 @@ export function SendRoutineModal({
     const [addMe, setAddMe] = useState(false);
     const [error, setError] = useState<string>();
     const [pending, start] = useTransition();
+    const field = useRef<HTMLInputElement>(null);
+
+    /** Moving someone on or off the list takes the pressed button away, and the
+        focus with it. Only from the keyboard (`detail` 0): on a phone it would
+        raise the keyboard over the list on every tap. */
+    const pick = (event: React.MouseEvent, picked: FoundUser[]) => {
+        setRecipients(picked);
+        if (event.detail === 0) field.current?.focus();
+    };
 
     const answered =
         found !== undefined && normalUsername(username) === found.username;
@@ -93,6 +103,7 @@ export function SendRoutineModal({
                 </label>
                 <div className={searchFrameClass}>
                     <input
+                        ref={field}
                         id="send-username"
                         type="text"
                         autoComplete="off"
@@ -105,7 +116,7 @@ export function SendRoutineModal({
                             setUsername(event.target.value);
                             setError(undefined);
                         }}
-                        placeholder={t('auth.username')}
+                        placeholder={t('members.searchPlaceholder')}
                         className={searchInputClass}
                     />
                     <button
@@ -134,11 +145,14 @@ export function SendRoutineModal({
                             <li key={user.id}>
                                 <button
                                     type="button"
-                                    disabled={pending}
-                                    onClick={() =>
-                                        setRecipients([...recipients, user])
+                                    disabled={
+                                        pending ||
+                                        recipients.length >= RECIPIENTS_MAX
                                     }
-                                    className={`${cardLinkClass} flex w-full items-center gap-3 p-2! text-left`}
+                                    onClick={(event) =>
+                                        pick(event, [...recipients, user])
+                                    }
+                                    className={`${cardLinkClass} flex w-full items-center gap-3 p-2! text-left disabled:opacity-40`}
                                 >
                                     <Avatar
                                         name={user.name}
@@ -167,7 +181,10 @@ export function SendRoutineModal({
                         role="status"
                         className={`${labelClass} mb-1.5`}
                     >
-                        {t('routine.sendTo', { count: recipients.length })}
+                        {t('routine.sendTo', {
+                            count: recipients.length,
+                            max: RECIPIENTS_MAX,
+                        })}
                     </p>
                     <ul
                         aria-labelledby="send-recipients"
@@ -181,8 +198,9 @@ export function SendRoutineModal({
                                 <button
                                     type="button"
                                     disabled={pending}
-                                    onClick={() =>
-                                        setRecipients(
+                                    onClick={(event) =>
+                                        pick(
+                                            event,
                                             recipients.filter(
                                                 (picked) =>
                                                     picked.id !== user.id
@@ -244,8 +262,21 @@ export function SendRoutineModal({
                                     recipients.map((user) => user.id),
                                     !workout && addMe
                                 );
-                                if (result?.error)
-                                    return setError(result.error);
+                                if (result?.error) {
+                                    const { error, gone = [] } = result;
+                                    const there = (user: FoundUser) =>
+                                        !gone.includes(user.id);
+                                    setRecipients(recipients.filter(there));
+                                    // Off the results too, or they would be
+                                    // offered again.
+                                    setFound(
+                                        found && {
+                                            ...found,
+                                            users: found.users.filter(there),
+                                        }
+                                    );
+                                    return setError(error);
+                                }
                             } catch (cause) {
                                 unstable_rethrow(cause);
                                 return setError(t('today.genericError'));

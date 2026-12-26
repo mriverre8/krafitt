@@ -84,14 +84,14 @@ describe('SendRoutineModal', () => {
         expect(find).toHaveBeenCalledTimes(1);
     });
 
-    it('reports a username nothing matches', async () => {
-        find.mockResolvedValue({ error: 'No username matches that' });
+    it('reports a search nobody matches', async () => {
+        find.mockResolvedValue({ error: 'Nobody matches that' });
         const { sendButton, type, search } = setup();
         type('nobody');
         search();
 
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            'No username matches that'
+            'Nobody matches that'
         );
         expect(sendButton).toBeDisabled();
     });
@@ -128,7 +128,7 @@ describe('SendRoutineModal', () => {
         search();
         fireEvent.click(await result('adan'));
         expect(recipient('ada')).toBeInTheDocument();
-        expect(screen.getByText('Send to (2)')).toBeInTheDocument();
+        expect(screen.getByText('Send to (2 of 20)')).toBeInTheDocument();
 
         fireEvent.click(sendButton);
         await waitFor(() =>
@@ -154,6 +154,69 @@ describe('SendRoutineModal', () => {
         expect(recipient('ada')).not.toBeInTheDocument();
         expect(await result('ada')).toBeInTheDocument();
         expect(sendButton).toBeDisabled();
+    });
+
+    // The pressed button goes away with the move, and would take the focus.
+    it('gives the keyboard its place back after each pick', async () => {
+        const { field, type, search } = setup();
+        type('ada');
+        search();
+        const found = await result('ada');
+        found.focus();
+        fireEvent.click(found);
+        expect(field).toHaveFocus();
+
+        recipient('ada')!.focus();
+        fireEvent.click(recipient('ada')!);
+        expect(field).toHaveFocus();
+    });
+
+    it('leaves the focus alone on a tap', async () => {
+        const { field, type, search } = setup();
+        type('ada');
+        search();
+        const found = await result('ada');
+        found.focus();
+        fireEvent.click(found, { detail: 1 });
+        expect(field).not.toHaveFocus();
+    });
+
+    it('takes no more people than can be sent to at once', async () => {
+        const crowd = Array.from({ length: 21 }, (_, i) => ({
+            ...ada,
+            id: `u${i}`,
+            username: `user${i}`,
+        }));
+        find.mockResolvedValue({ found: crowd });
+        const { type, search } = setup();
+        type('user');
+        search();
+        for (const { username } of crowd.slice(0, 20))
+            fireEvent.click(await result(username));
+
+        expect(screen.getByText('Send to (20 of 20)')).toBeInTheDocument();
+        expect(await result('user20')).toBeDisabled();
+    });
+
+    it('takes whoever is gone off the list, ready to send again', async () => {
+        find.mockResolvedValue({ found: [ada, adan] });
+        send.mockResolvedValue({ error: 'Someone is gone', gone: ['ada'] });
+        const { sendButton, type, search } = setup();
+        type('ada');
+        search();
+        fireEvent.click(await result('ada'));
+        fireEvent.click(await result('adan'));
+        fireEvent.click(sendButton);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Someone is gone'
+        );
+        expect(recipient('ada')).not.toBeInTheDocument();
+        expect(recipient('adan')).toBeInTheDocument();
+        // Nor offered again among the results.
+        expect(screen.queryByText('@ada')).not.toBeInTheDocument();
+        // The error shows a moment before the send is over.
+        await waitFor(() => expect(sendButton).toBeEnabled());
     });
 
     it('stays open with the error when the send is refused', async () => {

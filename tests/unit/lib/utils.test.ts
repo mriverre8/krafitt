@@ -1,5 +1,16 @@
-import { normalUsername } from '@/lib/utils';
+import { normalUsername, plain } from '@/lib/utils';
 import { describe, expect, it } from 'vitest';
+
+describe('plain', () => {
+    it.each([
+        ['María López', 'maria lopez'],
+        ['ÍÑIGO', 'inigo'],
+        ['Jose\u0301', 'jose'],
+        ['Empuje A', 'empuje a'],
+    ])('reads %s as %s', (typed, compared) => {
+        expect(plain(typed)).toBe(compared);
+    });
+});
 
 describe('normalUsername', () => {
     // Looked up exactly: a capital, a stray space or the @ the app shows it

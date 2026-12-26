@@ -1,6 +1,7 @@
 'use client';
 
 import { useT } from '@/i18n/use-t';
+import { holds } from '@/lib/utils';
 import {
     useEffect,
     useId,
@@ -39,9 +40,9 @@ export function ExerciseNameField({
     /** The option the arrow keys are on, or -1 for none. */
     const [active, setActive] = useState(-1);
 
-    const query = value.trim().toLowerCase();
+    const query = value.trim();
     const shown = suggestions
-        .filter((name) => name.toLowerCase().includes(query))
+        .filter((name) => holds(name, query))
         .slice(0, SHOWN);
     const expanded = open && shown.length > 0;
 

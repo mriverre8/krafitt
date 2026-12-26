@@ -14,7 +14,7 @@ export type FormAction = (
     data: FormData
 ) => Promise<FormState>;
 
-/** Someone a search by username turned up. */
+/** Someone a search by name or username turned up. */
 export type FoundUser = {
     id: string;
     name: string;

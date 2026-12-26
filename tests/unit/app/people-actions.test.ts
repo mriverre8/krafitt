@@ -18,7 +18,9 @@ const queryUsers = vi.fn();
 const findMembers = vi.fn();
 const findInvites = vi.fn();
 
-vi.mock('@/lib/auth', () => ({ requireUser: async () => ({ id: 'ada' }) }));
+vi.mock('@/lib/auth', () => ({
+    requireUser: async () => ({ id: 'ada', username: 'ada_l' }),
+}));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 vi.mock('@/lib/access', () => ({ requireRoutine: vi.fn() }));
@@ -126,7 +128,7 @@ describe('acceptRequest', () => {
     });
 });
 
-describe('looking people up by username', () => {
+describe('looking people up', () => {
     const person = (id: string) => ({
         id,
         name: id,
@@ -159,23 +161,55 @@ describe('looking people up by username', () => {
         'asks for what was typed, never for oneself, ten at most, %s',
         async (_, look) => {
             expect(await look(' @Bo_ ')).toEqual({
-                error: 'No username matches that',
+                error: 'Nobody matches that',
             });
             const values = queryUsers.mock.lastCall!.slice(1);
-            expect(values).toEqual(['bo_', 'ada', 'bo_', 10]);
+            expect(new Set(values)).toEqual(new Set(['ada', 'bo_', 10]));
         }
     );
 
     // An empty string is in every username: it would list the whole app.
-    it.each(looks)('asks nothing for a bare @, %s', async (_, look) => {
-        expect(await look(' @ ')).toEqual({ error: expect.any(String) });
-        expect(queryUsers).not.toHaveBeenCalled();
+    describe.each(looks)('%s', (_, look) => {
+        it.each(['', ' @ '])('asks nothing for "%s"', async (typed) => {
+            expect(await look(typed)).toEqual({
+                error: 'Type a name or username',
+            });
+            expect(queryUsers).not.toHaveBeenCalled();
+        });
+
+        // The username is asked for as typed, the name without its accents.
+        it('drops the accents for the name', async () => {
+            await look('María');
+            const values = queryUsers.mock.lastCall!.slice(1);
+            expect(values).toContain('maría');
+            expect(values).toContain('maria');
+        });
+
+        // An accent on its own is nothing once accents are dropped.
+        it('asks nothing for a lone accent', async () => {
+            await look('\u0301');
+            expect(queryUsers).not.toHaveBeenCalled();
+        });
+
+        it('takes a single letter', async () => {
+            await look('b');
+            expect(queryUsers).toHaveBeenCalled();
+        });
+    });
+
+    it('says so when it is their own username', async () => {
+        expect(await findRoutineMember('r1', {}, typing('@Ada_L'))).toEqual({
+            error: 'This routine is already yours',
+        });
+        expect(await findRecipient('r1', 'ada_l')).toEqual({
+            error: "You can't send the routine to yourself",
+        });
     });
 
     it('answers with everyone found, in order', async () => {
-        const found = [person('bo'), person('bob')];
+        const found = [person('bob'), person('bobby')];
         queryUsers.mockResolvedValue(found);
-        expect(await findRecipient('r1', 'bo')).toEqual({ found });
+        expect(await findRecipient('r1', 'bob')).toEqual({ found });
     });
 
     it('marks who is already in or already asked', async () => {
@@ -183,7 +217,7 @@ describe('looking people up by username', () => {
         findMembers.mockResolvedValue([{ user: person('bob') }]);
         findInvites.mockResolvedValue([{ recipient: person('boris') }]);
 
-        const { found } = await findRoutineMember('r1', {}, typing('bo'));
+        const { found } = await findRoutineMember('r1', {}, typing('bob'));
         expect(found!.map(({ id, standing }) => [id, standing])).toEqual([
             ['bo', undefined],
             ['bob', 'member'],

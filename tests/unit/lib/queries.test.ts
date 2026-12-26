@@ -7,6 +7,9 @@ import {
     requestsOf,
     publicPlansOf,
     routinesOf,
+    countSharedRoutines,
+    countSharingOwners,
+    sharedRoutinesOf,
     sharingOwners,
     todayWorkout,
     trainingDays,
@@ -27,6 +30,7 @@ const transaction = vi.fn();
 const findRequests = vi.fn();
 const countRequestRows = vi.fn();
 const findUsers = vi.fn();
+const countUsers = vi.fn();
 
 vi.mock('@/lib/db', () => ({
     prisma: {
@@ -43,6 +47,7 @@ vi.mock('@/lib/db', () => ({
         },
         user: {
             findMany: (...args: unknown[]) => findUsers(...args),
+            count: (...args: unknown[]) => countUsers(...args),
         },
         workoutSession: {
             findMany: (...args: unknown[]) => findSessions(...args),
@@ -341,6 +346,26 @@ describe('routinesOf', () => {
             kind: 'workout',
         });
     });
+
+    it.each([
+        ['traccion', ['r1']],
+        ['TRACCIÓN', ['r1']],
+        ['50%', ['r2']],
+        ['_', []],
+    ])('finds "%s" by name, accents or not', async (q, ids) => {
+        findRoutines.mockReset().mockResolvedValue([
+            { id: 'r1', name: 'Tracción' },
+            { id: 'r2', name: 'Legs 50%' },
+        ]);
+        await routinesOf('ada', { q, kind: 'workout' });
+
+        const where = { creatorId: 'ada', kind: 'workout' };
+        expect(findRoutines.mock.calls[0][0].where).toEqual(where);
+        expect(findRoutines.mock.lastCall![0].where).toEqual({
+            ...where,
+            id: { in: ids },
+        });
+    });
 });
 
 // What a plan is still missing is worked out from these rows: a field left out
@@ -394,20 +419,78 @@ describe('publicPlansOf', () => {
 });
 
 describe('the search on shared routines', () => {
-    // Nobody is shown an owner's email: a match on it would give it away.
-    it.each(['username', undefined] as const)(
-        'matches a piece of the username, never the email (by %s)',
-        async (by) => {
-            findUsers.mockResolvedValue([]);
-            await sharingOwners('ada', { skip: 0, take: 10 }, '@An', by);
+    const shared = [
+        {
+            id: 'r1',
+            name: 'Tracción',
+            creator: { name: 'María López', username: 'mrb_92' },
+        },
+        {
+            id: 'r2',
+            name: 'Legs 50%',
+            creator: { name: 'Bob', username: 'mrbx92' },
+        },
+    ];
+    const page = { skip: 0, take: 10 };
 
-            const { OR } = findUsers.mock.lastCall![0].where.routines.some;
-            expect(OR).toContainEqual({
-                creator: { username: { contains: 'an', mode: 'insensitive' } },
-            });
-            expect(JSON.stringify(OR)).not.toContain('email');
-        }
-    );
+    beforeEach(() => {
+        findRoutines.mockReset().mockResolvedValue(shared);
+        findUsers.mockReset().mockResolvedValue([]);
+        countUsers.mockReset().mockResolvedValue(0);
+        countRoutineRows.mockReset().mockResolvedValue(0);
+    });
+
+    it.each([
+        ['maria', 'person', ['r1']],
+        ['LÓPEZ', 'person', ['r1']],
+        ['traccion', 'routine', ['r1']],
+        ['maria', 'routine', []],
+        ['@MRB', 'username', ['r1', 'r2']],
+        ['maria', undefined, ['r1']],
+        ['traccion', undefined, ['r1']],
+        ['bob', undefined, ['r2']],
+        // As typed: no wildcards, and nothing left over that is in everyone.
+        ['mrb_92', 'username', ['r1']],
+        ['%', undefined, ['r2']],
+        ['@', undefined, []],
+        ['\u0301', undefined, []],
+    ] as const)('finds "%s" by %s', async (q, by, ids) => {
+        await sharingOwners('ada', page, q, by);
+        await countSharingOwners('ada', q, by);
+
+        // Still only what was shared with them, and the same for the count.
+        const some = {
+            members: { some: { userId: 'ada' } },
+            id: { in: ids },
+        };
+        expect(findUsers.mock.lastCall![0].where.routines.some).toEqual(some);
+        expect(countUsers.mock.lastCall![0].where.routines.some).toEqual(some);
+    });
+
+    // Nobody is shown an owner's email: a match on it would give it away.
+    it('never reads the email', async () => {
+        await sharingOwners('ada', page, 'maria');
+        expect(JSON.stringify(findRoutines.mock.lastCall)).not.toContain(
+            'email'
+        );
+    });
+
+    it("looks through one owner's by the routine's name alone", async () => {
+        const where = {
+            creatorId: 'maria',
+            members: { some: { userId: 'ada' } },
+            id: { in: ['r1'] },
+        };
+        await sharedRoutinesOf('ada', 'maria', page, 'traccion');
+        expect(findRoutines.mock.lastCall![0].where).toEqual(where);
+        await countSharedRoutines('ada', 'maria', 'traccion');
+        expect(countRoutineRows.mock.lastCall![0].where).toEqual(where);
+    });
+
+    it('reads nothing first when there is no search', async () => {
+        await sharingOwners('ada', page);
+        expect(findRoutines).not.toHaveBeenCalled();
+    });
 });
 
 describe('todayWorkout', () => {
